@@ -1,0 +1,50 @@
+# Unity generated state
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.bootstrap/
+/.zcode/
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.pidb
+*.booproj
+*.unityproj
+*.opendb
+*.VC.db
+*.pdb
+*.mdb
+*.apk
+*.aab
+*.unitypackage
+*.log
+sysinfo.txt
+# Restore VPM packages with Tools/bootstrap.ps1; keep manifest and lock.
+/Packages/com.vrchat.*/
+# Local VRChat SDK credentials, cache and test artifacts
+/Assets/VRCSDK/
+/Assets/UdonSharp/
+/Assets/SerializedUdonPrograms/
+/Assets/SerializedUdonPrograms.meta
+/Assets/UdonSharp/Editor/CompilerCache/
+/Assets/UdonSharp/Editor/CompilerCache.meta
+/Assets/UdonSharp.meta
+# Local ClientSim PlayerData and test saves are per-machine state
+/ClientSimStorage/
+# Local demo recordings and captures
+/Docs/demo/
+*.mp4
+/Tools/Verification/bin/
+/Tools/Verification/obj/
+.DS_Store
+Thumbs.db
