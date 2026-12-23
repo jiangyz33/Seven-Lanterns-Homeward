@@ -14,9 +14,11 @@ internal sealed class RuntimeFixture
     public readonly Dictionary<int, SLHPlayer> Clients = new Dictionary<int, SLHPlayer>();
     public VRCPlayerApi Owner;
 
-    public RuntimeFixture()
+    public RuntimeFixture(double clock = 100)
     {
         HeadlessWorld.Reset();
+        // Where VRChat's server counter stands when the world is entered: negative on some days, near its wrap on others.
+        HeadlessWorld.Now = clock;
         Owner = HeadlessWorld.AddPlayer(1);
         BuildAuthority();
         AddClient(Owner);
@@ -149,8 +151,14 @@ internal sealed class RuntimeFixture
         Vector3 targetPosition = Game.enemyPositions[target];
         actor.Position = targetPosition + new Vector3(0, 0, 2);
         actor.Rotation = Quaternion.Euler(0, 180, 0);
+        // Nothing strikes without a summoned weapon. As a player would before a fight, the weapon in the quick slot
+        // in use is called for first; the rule that it has to be is examined in SummonAndQuickBar.
+        int slot = Slot(actor);
+        if (slot >= 0 && !Game.weaponOut[slot]) Summon(actor, Game.selectedSlots[slot]);
         Rpc(actor, "RequestAttack", target, skill);
     }
+    // A quick slot summoned through the same local action as the keys, the buckle and the backpack's cards.
+    public void Summon(VRCPlayerApi actor, int slot) { Action(actor, 13, slot); }
     public void RetreatAndStep(double seconds)
     {
         // Explicit positional input, not Unity navigation/locomotion simulation.

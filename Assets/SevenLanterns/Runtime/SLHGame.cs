@@ -26,19 +26,50 @@ public class SLHGame : UdonSharpBehaviour
     public GameObject[] bossNodeUnsolvedVisuals = new GameObject[56];
     public GameObject[] bossNodeSolvedVisuals = new GameObject[56];
     public GameObject[] collectibleVisuals = new GameObject[14];
-    public UnityEngine.UI.Text[] globalBoards = new UnityEngine.UI.Text[8];
-    public int[] globalBoardChapters = new int[8];
+    // Each chapter's lamp and its way home, as things to press: out of the arena until the guardian is quiet, so that
+    // no swing at the guardian is swallowed by their volumes.
+    public GameObject[] lampZones = new GameObject[7];
+    // The camp's status board: the objective and the latest notice. The chapters have none (the HUD and the wrist
+    // strip say the same), and neither has a guardian: its life and posture are read over its head.
     public UnityEngine.UI.Text worldBoard;
+    // The words that float over each chapter's forge, its refining and its two shortcuts, rewritten as the reader's
+    // stock and the party's progress change.
+    public UnityEngine.UI.Text[] forgeCaptions = new UnityEngine.UI.Text[7];
+    public UnityEngine.UI.Text[] refineCaptions = new UnityEngine.UI.Text[7];
+    public UnityEngine.UI.Text[] shortcutCaptions = new UnityEngine.UI.Text[7];
+    public UnityEngine.UI.Text[] shortcutBackCaptions = new UnityEngine.UI.Text[7];
+    // Floating notes whose wording depends on the reader's hint preference: text, hint kind and the chapter it
+    // belongs to. The camp's boards are among them.
+    public UnityEngine.UI.Text[] hintBoards = new UnityEngine.UI.Text[80];
+    public int[] hintKinds = new int[80];
+    public int[] hintChapters = new int[80];
+    public int hintCount;
+    // Button captions and lamp of the three difficulty choices; the lamp of the host's choice is lit.
+    public UnityEngine.UI.Text[] difficultyCaptions = new UnityEngine.UI.Text[3];
+    public GameObject[] difficultyLamps = new GameObject[3];
+    // The camp's hint toggle names the wording it will switch away from.
+    public UnityEngine.UI.Text hintCaption;
+    // Puzzle and guardian node buttons, named by what they look like until the reader asks for plain wording.
+    public UnityEngine.UI.Text[] nodeCaptions = new UnityEngine.UI.Text[56];
+    public UnityEngine.UI.Text[] bossNodeCaptions = new UnityEngine.UI.Text[56];
+    private int lastHintMode = -1;
 
     // Stages: 0 camp, 1 entrance, 2 route waves, 3 elite, 4 forge,
     // 5 ability puzzle, 6 sanctuary, 7 boss, 8 lamp/victory.
     [UdonSynced] public int epoch;
     [UdonSynced] public int revision;
+    // VRChat's server clock is a signed 32-bit counter of milliseconds: it runs negative for weeks at a time and wraps
+    // from its largest value to its smallest every 49.7 days, so a zero on it cannot mean "never". Every deadline in
+    // this snapshot is therefore read on a clock of the game's own (Now): seconds counted forward from this reading of
+    // the counter when the authority first ticked. That count only grows, so 0 stays free to mean "not set".
+    [UdonSynced] public double clockBase;
     [UdonSynced] public int hostId = -1;
     [UdonSynced] public int chapter;
     [UdonSynced] public int stage;
     [UdonSynced] public int checkpoint;
-    [UdonSynced] public bool assistMode;
+    // 0 easy, 1 normal, 2 hard. Chosen by the host in camp; harder runs drop more and unlock echo crystals.
+    [UdonSynced] public int difficulty = 1;
+    [UdonSynced] public int wipes;
     [UdonSynced] public bool lampLit;
     [UdonSynced] public int encounterMask;
     [UdonSynced] public int routeSpawned;
@@ -54,7 +85,9 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public string[] departedRecords = new string[4] { "", "", "", "" };
     [UdonSynced] public double[] ringReturnAt = new double[4];
     [UdonSynced] public Vector3[] ringReturnOrigins = new Vector3[4];
-    [UdonSynced] public string notice = "等待存档恢复，点击加入冒险队。";
+    // Weapon behind a pending boomerang return, plus 100 when it was the skill throw.
+    [UdonSynced] public int[] returnWeapon = new int[4];
+    [UdonSynced] public string notice = "按下「加入」，点亮第一盏灯。";
     [UdonSynced] public int pingKind = -1;
     [UdonSynced] public int pingPlayer = -1;
     [UdonSynced] public Vector3 pingPosition;
@@ -70,12 +103,46 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public int[] giftMasks = new int[4];
     [UdonSynced] public int[] savedCheckpoints = new int[4];
     [UdonSynced] public int[] essence = new int[4];
+    // Crafted equipment: bit 0..11 is weapon 8..19.
+    [UdonSynced] public int[] gearMasks = new int[4];
+    // Echo crystals drop from guardians on hard only.
+    [UdonSynced] public int[] crystals = new int[4];
     // Personal-major: slot*7 + (chapter-1). Mandatory receipt bits 0..7
     // are the eight ordinary enemies; bit8 is the elite. Never reset on wipe.
     [UdonSynced] public int[] materials = new int[28];
     [UdonSynced] public int[] receipts = new int[28];
     [UdonSynced] public int[] weaponSlots = new int[12];
     [UdonSynced] public int[] selectedSlots = new int[4];
+    // The shield carried in the left hand: 0 bare, 20 the traveller's round shield, or a crafted shield by its id.
+    [UdonSynced] public int[] offHands = new int[4];
+    // The hidden staff: whether this traveller has redeemed it at the stele. It is kept apart from the crafted masks,
+    // so that it never closes the one-time choice of a starting weapon.
+    [UdonSynced] public int[] staffOwned = new int[4];
+    // The stele's answer to the last code a traveller cut into it: 1 it kept silent, 2 the staff is already theirs,
+    // 3 it was given. Its number changes with every answer, so that the stele knows a new one has come.
+    [UdonSynced] public int[] redeemSerial = new int[4];
+    [UdonSynced] public int[] redeemAnswer = new int[4];
+    // The authority's own: when a traveller may cut another code, and how many wrong ones they have cut in a row.
+    public double[] redeemAgain = new double[4];
+    public int[] redeemMisses = new int[4];
+    // Where the stele stands, set by the generator; a code is only taken from beside it.
+    public Vector3 steleAt = new Vector3(35.6f, 0f, -25.6f);
+    // The last blow each enemy took, for everyone to draw: its number, how much it hurt (0 none yet), and whether it
+    // was a skill (1) or struck while the enemy stood broken (2). Several blows between two snapshots are one number.
+    [UdonSynced] public int[] enemyHitSerial = new int[7];
+    [UdonSynced] public float[] enemyHitAmount = new float[7];
+    [UdonSynced] public int[] enemyHitKind = new int[7];
+    // The parts an enemy has had knocked off it, bit by bit, and how many times that has happened.
+    [UdonSynced] public int[] enemyPartLost = new int[7];
+    [UdonSynced] public int[] enemyPartSerial = new int[7];
+    // How many blows each player's guard has stopped. The local player turns a change into a block sound and pulse.
+    [UdonSynced] public int[] guardStops = new int[4];
+    // A dodge, as the traveller who dashed reports it: how many blows have passed them by while it lasted (the local
+    // player turns a change into a sound and a pulse), until when no blow lands on them, and when the authority next
+    // takes such a report. The last two are the authority's own: a report that comes too often buys nothing.
+    [UdonSynced] public int[] dodgeStops = new int[4];
+    public double[] dodgeUntil = new double[4];
+    public double[] dodgeReadyAt = new double[4];
     [UdonSynced] public float[] health = new float[4];
     [UdonSynced] public float[] focus = new float[4];
     [UdonSynced] public int[] potions = new int[4];
@@ -92,6 +159,31 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public Vector3 wardCenter;
     [UdonSynced] public double wardUntil;
     [UdonSynced] public int wardUsedMask;
+    // Equipment states: floating-shield charges, the twin-shield guard zone, the tower-shield barrier,
+    // the spiked-shield counter stance and the twin-blade hit chain.
+    [UdonSynced] public int[] shieldCharges = new int[4];
+    [UdonSynced] public Vector3 guardCentre;
+    [UdonSynced] public double guardUntil;
+    [UdonSynced] public double[] barrierUntil = new double[4];
+    [UdonSynced] public double[] counterUntil = new double[4];
+    [UdonSynced] public int[] comboCount = new int[4];
+    [UdonSynced] public int[] comboTarget = new int[4] { -1, -1, -1, -1 };
+    // The summoned weapon: whether one is out for this player, whether it is in a hand, and where it floats untended.
+    // A player has one weapon at a time; summoning another replaces it.
+    [UdonSynced] public bool[] weaponOut = new bool[4];
+    [UdonSynced] public bool[] weaponHeld = new bool[4];
+    [UdonSynced] public Vector3[] weaponRest = new Vector3[4];
+    // The left-hand shield, a pickup in VR as the weapon is: whether it is in its owner's hand, and where it waits
+    // beside them when it is not.
+    [UdonSynced] public bool[] offHandHeld = new bool[4];
+    [UdonSynced] public Vector3[] offHandRest = new Vector3[4];
+    // The last skill each player cast, for everyone to draw: its number, weapon, target, the enemies it touched
+    // (bit e is enemy e) and where it landed.
+    [UdonSynced] public int[] castSerial = new int[4];
+    [UdonSynced] public int[] castWeapon = new int[4];
+    [UdonSynced] public int[] castTarget = new int[4] { -1, -1, -1, -1 };
+    [UdonSynced] public int[] castHits = new int[4];
+    [UdonSynced] public Vector3[] castPoint = new Vector3[4];
 
     // Fixed reusable enemy pool. 0..5 regular/elite, 6 boss.
     [UdonSynced] public bool[] enemyActive = new bool[7];
@@ -111,6 +203,13 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public double[] enemyBreakUntil = new double[7];
     [UdonSynced] public double[] enemyMarkedUntil = new double[7];
     [UdonSynced] public double[] enemySlowUntil = new double[7];
+    // Held in place by vines until then; and where a strike carries the enemy, until when.
+    [UdonSynced] public double[] enemyRootUntil = new double[7];
+    [UdonSynced] public Vector3[] enemyLungeTo = new Vector3[7];
+    [UdonSynced] public double[] enemyLungeUntil = new double[7];
+    // How many casts of each enemy have been called off before they landed, by the vines or by a break. Every view
+    // counts it too, and plays no strike and no rush for a cast that was taken out of the enemy.
+    [UdonSynced] public int[] enemyCancels = new int[7];
     [UdonSynced] public int bossPhase = 1;
     [UdonSynced] public int bossCycle;
     [UdonSynced] public int bossMechanicMask;
@@ -135,18 +234,50 @@ public class SLHGame : UdonSharpBehaviour
         if (combat == null) combat = GetComponent<SLHCombat>();
         if (combat != null) combat.game = this;
         if (localPlayer != null) localPlayer.game = this;
-        if (Networking.IsOwner(gameObject) && epoch == 0)
+        if (Networking.IsOwner(gameObject))
         {
-            epoch = Random.Range(1, 2000000000);
-            Dirty();
+            if (epoch == 0) { epoch = Random.Range(1, 2000000000); Dirty(); }
+            SetClockBase();
         }
-        previousTick = Networking.GetServerTimeInSeconds();
+        previousTick = Now();
         ApplyView();
+    }
+
+    // The game's clock; see clockBase. The extra minute keeps every real timestamp positive, leaving zero free to mean
+    // "not set" for initial deadlines such as the last attack. Until the base reaches this client, time still counts
+    // forward from the raw reading without treating a negative server counter as time before the game began.
+    public double Now()
+    {
+        double raw = Networking.GetServerTimeInSeconds();
+        return 60 + (clockBase == 0 ? (raw < 0 ? 0 : raw) : Since(clockBase, raw));
+    }
+
+    // Seconds from an earlier reading of VRChat's server counter to a later one. The counter is a signed 32-bit count
+    // of milliseconds: it is negative for weeks and wraps every 49.7 days. Compare readings by the shorter arc so
+    // either sign of the wrap yields a small positive elapsed time.
+    public double Since(double earlier, double later)
+    {
+        double seconds = later - earlier;
+        if (seconds < -2147483.648) seconds += 4294967.296;
+        else if (seconds > 2147483.648) seconds -= 4294967.296;
+        return seconds;
+    }
+
+    // The authority fixes the base once. A reading of zero is passed over: the counter reads zero for a single
+    // millisecond, and zero keeps meaning here that the base is not known yet.
+    private void SetClockBase()
+    {
+        double raw = Networking.GetServerTimeInSeconds();
+        if (clockBase != 0 || raw == 0) return;
+        clockBase = raw;
+        Dirty();
     }
 
     private void Update()
     {
-        double now = Networking.GetServerTimeInSeconds();
+        // An owner that is handed the world before its clock has a base gives it one.
+        if (Networking.IsOwner(gameObject) && clockBase == 0) SetClockBase();
+        double now = Now();
         if (Networking.IsOwner(gameObject) && Time.time >= ownerWarmup)
         {
             if (reconcileOwner || Time.time >= nextRosterAudit)
@@ -190,8 +321,8 @@ public class SLHGame : UdonSharpBehaviour
         for (int i = 0; i < 4; i++)
         {
             if (rosterIds[i] < 0 || Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i]))) continue;
-            if (health[i] != 0 || downUntil[i] != 0 || blockUntil[i] != 0 || reviveBy[i] != 0)
-            { health[i] = 0; downUntil[i] = 0; blockUntil[i] = 0; reviveBy[i] = 0; ringReturnAt[i] = 0; changed = true; }
+            if (health[i] != 0 || downUntil[i] != 0 || blockUntil[i] != 0 || reviveBy[i] != 0 || weaponOut[i])
+            { health[i] = 0; downUntil[i] = 0; blockUntil[i] = 0; reviveBy[i] = 0; ringReturnAt[i] = 0; dodgeUntil[i] = 0; dodgeReadyAt[i] = 0; weaponOut[i] = false; weaponHeld[i] = false; changed = true; }
             if (SafeToJoin()) { rosterIds[i] = -1; changed = true; }
         }
         if (!Utilities.IsValid(VRCPlayerApi.GetPlayerById(hostId)) || FindSlot(hostId) < 0)
@@ -207,7 +338,7 @@ public class SLHGame : UdonSharpBehaviour
             // are absolute server times in the latest synchronized snapshot.
             ownerWarmup = Time.time + 0.6f;
             reconcileOwner = true;
-            previousTick = Networking.GetServerTimeInSeconds();
+            previousTick = Now();
             dirty = true;
             nextSerialize = ownerWarmup;
         }
@@ -224,6 +355,9 @@ public class SLHGame : UdonSharpBehaviour
             downUntil[s] = 0;
             blockUntil[s] = 0;
             reviveBy[s] = 0;
+            dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
+            weaponOut[s] = false; weaponHeld[s] = false;
+            offHandHeld[s] = false; offHandRest[s] = Vector3.zero;
             // Preserve the locked boss roster and its difficulty until this round
             // ends. The now-unused personal slot may only be reused at safety.
             if (SafeToJoin()) rosterIds[s] = -1;
@@ -244,17 +378,97 @@ public class SLHGame : UdonSharpBehaviour
         if (localPlayer != null) localPlayer.AcceptSnapshot();
         if (Time.time >= nextBoard)
         {
-            nextBoard = Time.time + 0.2f;
-            string board = ChapterName(chapter) + "\n" + Objective() + "\n" + notice;
-            if (worldBoard != null) worldBoard.text = board;
-            for (int i = 0; i < globalBoards.Length; i++)
-            {
-                if (globalBoards[i] == null) continue;
-                int boardChapter = i < globalBoardChapters.Length ? globalBoardChapters[i] : i;
-                globalBoards[i].text = boardChapter == 0 || boardChapter == chapter ? board : ChapterName(boardChapter) + "\n在营地选择本区灯座；正式队最低进度决定入口。";
-            }
+            nextBoard = Time.time + 0.25f;
+            RefreshBoards();
             RefreshWorldVisuals();
         }
+    }
+
+    // The camp's status board changes with the run; the floating notes only with the chapter, the stage and the
+    // reader's hint preference; the words over the forges and the shortcuts with the reader's stock and the party's
+    // progress.
+    private void RefreshBoards()
+    {
+        if (worldBoard != null)
+        {
+            string text = Objective() + "\n" + notice;
+            if (worldBoard.text != text) worldBoard.text = text;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            string choice = i == difficulty ? "<color=#F5C95C>» " + NameOfDifficulty(i) + "</color>" : "<color=#9AA39A>  " + NameOfDifficulty(i) + "</color>";
+            if (i < difficultyCaptions.Length && difficultyCaptions[i] != null && difficultyCaptions[i].text != choice) difficultyCaptions[i].text = choice;
+            if (i < difficultyLamps.Length && difficultyLamps[i] != null && difficultyLamps[i].activeSelf != (i == difficulty)) difficultyLamps[i].SetActive(i == difficulty);
+        }
+        bool explicitText = ExplicitHints();
+        if (hintCaption != null)
+        {
+            string toggle = explicitText ? "<color=#F5C95C>» 提示 · 明示</color>" : "» 提示 · 谜语";
+            if (hintCaption.text != toggle) hintCaption.text = toggle;
+        }
+        // Node names carry the order only in plain wording, so they change with the hint mode alone.
+        int mode = explicitText ? 1 : 0;
+        if (mode != lastHintMode)
+        {
+            lastHintMode = mode;
+            for (int i = 0; i < nodeCaptions.Length; i++)
+            {
+                if (nodeCaptions[i] == null) continue;
+                nodeCaptions[i].text = NodeCaption(1 + i / 8, i % 8, false, explicitText);
+            }
+            for (int i = 0; i < bossNodeCaptions.Length; i++)
+            {
+                if (bossNodeCaptions[i] == null) continue;
+                bossNodeCaptions[i].text = NodeCaption(1 + i / 8, i % 8, true, explicitText);
+            }
+        }
+        int local = -1;
+        if (Utilities.IsValid(Networking.LocalPlayer)) local = FindSlot(Networking.LocalPlayer.playerId);
+        RefreshForgeWords(local);
+        for (int i = 0; i < hintCount && i < hintBoards.Length; i++)
+        {
+            if (hintBoards[i] == null) continue;
+            int kind = i < hintKinds.Length ? hintKinds[i] : 0;
+            int c = i < hintChapters.Length ? hintChapters[i] : 0;
+            string text = Hint(kind, c, local);
+            if (hintBoards[i].text != text) hintBoards[i].text = text;
+        }
+    }
+
+    // What floats over the chapter's forge, its refining and its two shortcuts: for whoever is reading, with what
+    // they carry. A word in gold is done; a word after the mark is there to be pressed.
+    private void RefreshForgeWords(int local)
+    {
+        int c = chapter;
+        if (c < 1 || c > 7) return;
+        int i = c - 1, w = c;
+        string name = WeaponName(w), material = MaterialName(c);
+        bool mine = local >= 0;
+        int carried = mine ? materials[local * 7 + c - 1] : 0, essenceCarried = mine ? essence[local] : 0;
+        if (i < forgeCaptions.Length && forgeCaptions[i] != null)
+        {
+            string text;
+            if (mine && HasWeapon(local, w)) text = "<color=#F5C95C>" + name + "</color>\n已锻造";
+            else if (mine) text = "» 锻造 " + name + "\n" + material + " " + Mathf.Min(carried, 12) + "/12 · 精粹 " + Mathf.Min(essenceCarried, 3) + "/3";
+            else text = "» 锻造 " + name + "\n12 " + material + " · 3 精粹";
+            if (forgeCaptions[i].text != text) forgeCaptions[i].text = text;
+        }
+        if (i < refineCaptions.Length && refineCaptions[i] != null)
+        {
+            bool cleared = mine && (clearMasks[local] & (1 << (c - 1))) != 0;
+            bool refined = mine && (refineMasks[local] & (1 << (c - 1))) != 0;
+            string text;
+            if (refined) text = "<color=#F5C95C>" + name + "</color>\n已精炼";
+            else if (cleared) text = "» 精炼 " + name + "\n8 " + material + " · 你带着 " + carried;
+            else text = "精炼 · 点亮本章的灯后";
+            if (refineCaptions[i].text != text) refineCaptions[i].text = text;
+        }
+        // The shortcuts open with the mechanism, and stay open.
+        bool open = checkpoint >= 2;
+        string word = open ? "» 去锻台" : "近路 · 修好机关后开启";
+        if (i < shortcutCaptions.Length && shortcutCaptions[i] != null && shortcutCaptions[i].text != word) shortcutCaptions[i].text = word;
+        word = open ? "» 去圣所" : "近路 · 修好机关后开启";
+        if (i < shortcutBackCaptions.Length && shortcutBackCaptions[i] != null && shortcutBackCaptions[i].text != word) shortcutBackCaptions[i].text = word;
     }
 
     private void RefreshWorldVisuals()
@@ -271,6 +485,7 @@ public class SLHGame : UdonSharpBehaviour
                 if (i < progressionGates.Length && progressionGates[i] != null) progressionGates[i].SetActive(!current || stage < threshold);
             }
             if (c < shortcutBarriers.Length && shortcutBarriers[c] != null) shortcutBarriers[c].SetActive(!current || checkpoint < 2);
+            if (c < lampZones.Length && lampZones[c] != null) lampZones[c].SetActive(current && stage == 8);
             for (int n = 0; n < 8; n++)
             {
                 int i = c * 8 + n;
@@ -340,11 +555,137 @@ public class SLHGame : UdonSharpBehaviour
         return 1f + 0.65f * (Mathf.Clamp(encounterPlayers, 1, 4) - 1);
     }
 
+    // ---------------------------------------------------------------- equipment catalogue
+
     public int EquippedWeapon(int s) { return weaponSlots[s * 3 + Mathf.Clamp(selectedSlots[s], 0, 2)]; }
-    public bool HasWeapon(int s, int w) { return w == 0 || (w >= 1 && w <= 7 && (unlockMasks[s] & (1 << (w - 1))) != 0); }
+    // The weapon this player has summoned, or none: nothing is in hand until its owner calls for it.
+    public int WeaponInHand(int s) { return weaponOut[s] ? EquippedWeapon(s) : -1; }
+
+    // ---------------------------------------------------------------- left hand
+
+    // The traveller's round shield is everyone's first off-hand item; it has no id among the weapons.
+    public const int RoundShield = 20;
+    // The hidden staff stands outside the catalogue: not forged, not crafted, only redeemed at the stele. Ids run to
+    // it, so every table indexed by weapon has a place for it (and an empty one for the round shield's id).
+    public const int Staff = 21, WeaponCount = 22;
+    public bool IsShield(int item)
+    {
+        return item == RoundShield || item == 10 || item == 11 || item == 12 || item == 17 || item == 18 || item == 19;
+    }
+    // One-handed weapons leave the left hand free for a shield. Bows need that hand for the string, greatswords and
+    // twin blades need both hands, and a shield held as a weapon already fills the hand it would hang from.
+    public bool OffHandAllowed(int w)
+    {
+        return w == 0 || w == 1 || w == 2 || w == 3 || w == 4 || w == 6 || w == 7 || w == 15 || w == 16 || w == Staff;
+    }
+    public int OffHand(int s) { int item = offHands[s]; return IsShield(item) ? item : 0; }
+    // Whether the shield is actually worn: it stays on the rack of the mind while a two-handed weapon is out.
+    public bool OffHandShown(int s) { return OffHand(s) > 0 && (!weaponOut[s] || OffHandAllowed(EquippedWeapon(s))); }
+    // Whether the shield is in its owner's hand. In VR it is a pickup, and only stops a blow while it is held; on
+    // desktop it never leaves the left hand.
+    public bool OffHandInHand(int s)
+    {
+        if (!OffHandShown(s)) return false;
+        VRCPlayerApi owner = VRCPlayerApi.GetPlayerById(rosterIds[s]);
+        return !Utilities.IsValid(owner) || !owner.IsUserInVR() || offHandHeld[s];
+    }
+    // The item that stops a blow for this player: the left-hand shield while it is in that hand and the weapon
+    // leaves it free, otherwise the weapon itself, and nothing when neither is out.
+    public int GuardItem(int s) { return OffHandInHand(s) ? OffHand(s) : weaponOut[s] ? EquippedWeapon(s) : -1; }
+    public int GuardQuality(int s) { int item = GuardItem(s); return item < 0 ? 0 : BlockQuality(item); }
+    public string OffHandName(int item)
+    {
+        if (item == 0) return "空手";
+        return item == RoundShield ? "圆盾" : WeaponName(item);
+    }
+    // What the left hand is doing when the weapon in hand takes it up.
+    public string OffHandBusyName(int w)
+    {
+        if (w == 5 || w == 13) return "持弓";
+        if (w == 10 || w == 11 || w == 12 || w == 17 || w == 18 || w == 19) return "持盾";
+        return "握柄";
+    }
+    public bool HasWeapon(int s, int w)
+    {
+        if (w == 0) return true;
+        if (w == Staff) return staffOwned[s] != 0;
+        if (w >= 1 && w <= 7) return (unlockMasks[s] & (1 << (w - 1))) != 0;
+        if (w >= 8 && w <= 19) return (gearMasks[s] & (1 << (w - 8))) != 0;
+        return false;
+    }
+
+    // Chapter whose material a crafted item costs; it can be crafted once the player has reached that chapter.
+    public int CraftTier(int w)
+    {
+        if (w == 10 || w == 14) return 1;
+        if (w == 16 || w == 19) return 2;
+        if (w == 8 || w == 13) return 3;
+        if (w == 9 || w == 15) return 4;
+        if (w == 11 || w == 18) return 5;
+        return 6;
+    }
+    public int CraftCost(int w)
+    {
+        if (w == 10 || w == 13) return 12;
+        if (w == 14 || w == 16) return 10;
+        if (w == 8 || w == 15 || w == 18) return 14;
+        if (w == 9 || w == 11 || w == 17) return 16;
+        if (w == 19) return 12;
+        return 18;
+    }
+    public int CraftCrystals(int w)
+    {
+        if (w == 12) return 2;
+        if (w == 9 || w == 11 || w == 17 || w == 19) return 1;
+        return 0;
+    }
+    public int CraftEssence(int w)
+    {
+        if (w == 13 || w == 16 || w == 19) return 0;
+        return 1;
+    }
+    public int WeaponFamily(int w)
+    {
+        if (w == Staff) return 6;
+        if (w == 0 || w == 1) return 0;
+        if (w == 2 || w == 5 || w == 13 || w == 16) return 1;
+        if (w == 3 || w == 7) return 2;
+        if (w == 4 || w == 8 || w == 9 || w == 15) return 3;
+        if (w == 6 || w == 14) return 4;
+        return 5;
+    }
+    public string FamilyName(int family)
+    {
+        if (family == 0) return "近战";
+        if (family == 1) return "远程";
+        if (family == 2) return "辅助";
+        if (family == 3) return "重击";
+        if (family == 4) return "迅捷";
+        if (family == 6) return "秘藏";
+        return "盾系";
+    }
+
+    // Whether the one-time choice of a starting weapon is still to be made: nothing owned or cleared yet.
+    public bool StarterOpen(int s) { return gearMasks[s] == 0 && unlockMasks[s] == 0 && clearMasks[s] == 0; }
     public bool SafeToJoin() { return stage == 0 || stage == 1 || stage == 4 || stage == 6 || (stage == 8 && lampLit); }
     public bool SafeToEquip() { return stage == 0 || stage == 1 || stage == 4 || stage == 6 || (stage == 8 && lampLit); }
     public bool IsCombat() { return stage == 2 || stage == 3 || stage == 7; }
+
+    // Difficulty tables. Health stacks with the player-count scale; drops are per source and per run.
+    public float EnemyHealthScale() { if (difficulty == 0) return 0.8f; return difficulty == 2 ? 1.45f : 1f; }
+    public float DamageScale() { if (difficulty == 0) return 0.65f; return difficulty == 2 ? 1.3f : 1f; }
+    public float TelegraphScale() { if (difficulty == 0) return 1.5f; return difficulty == 2 ? 0.85f : 1f; }
+    public int EnemyDrop() { return difficulty == 2 ? 2 : 1; }
+    public int EliteDrop() { return difficulty == 2 ? 2 : 1; }
+    public int BossDrop() { if (difficulty == 0) return 2; return difficulty == 2 ? 8 : 5; }
+    public int BossEssenceDrop() { return difficulty == 0 ? 0 : 1; }
+    public int BossCrystalDrop() { return difficulty == 2 ? 2 : 0; }
+    public string DifficultyName() { return NameOfDifficulty(difficulty); }
+    public string NameOfDifficulty(int d)
+    {
+        if (d == 0) return "简单";
+        return d == 2 ? "困难" : "普通";
+    }
 
     private int SenderSlot()
     {
@@ -371,7 +712,7 @@ public class SLHGame : UdonSharpBehaviour
     {
         if (localPlayer == null) return;
         if (action == 0) { localPlayer.JoinParty(); return; }
-        if (!localPlayer.restored) { localPlayer.LocalNotice("存档正在恢复，请稍候。"); return; }
+        if (!localPlayer.restored) { localPlayer.LocalNotice("稍等片刻，行囊马上取回。"); return; }
         if (action == 1)
         {
             localPlayer.AcceptSnapshot(); localPlayer.FlushSave();
@@ -388,14 +729,78 @@ public class SLHGame : UdonSharpBehaviour
         else if (action == 10) localPlayer.ToggleBlock();
         else if (action == 11) localPlayer.Attack(false);
         else if (action == 12) localPlayer.Attack(true);
-        else if (action == 13) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestSlot), argument);
+        // A quick slot summoned: the weapon in it comes to hand in place of whatever was out.
+        else if (action == 13) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestSummon), argument);
         else if (action == 14) localPlayer.BeginRevive(argument);
+        // The weapon called to hand, or brought back from wherever it was left.
         else if (action == 15) localPlayer.RecallWeapon();
-        else if (action == 16) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestAssist));
         else if (action == 17) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestCollectible), requestedChapter == 0 ? chapter : requestedChapter, argument);
-        else if (action == 18) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestLoadout), argument / 10, argument % 10);
+        // Loadout argument packs the slot in the hundreds and a weapon id of up to two digits.
+        else if (action == 18) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestLoadout), argument / 100, argument % 100);
         else if (action == 19) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestTrait), argument / 10, argument % 10);
         else if (action == 20) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestPing), argument);
+        else if (action == 23) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestCraft), argument);
+        else if (action == 25) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestDifficulty), argument);
+        else if (action == 26) localPlayer.ToggleHints();
+        else if (action == 27) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestStarter), argument);
+        // The left-hand shield, chosen in the backpack.
+        else if (action == 28) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestOffHand), argument);
+        // The backpack: argument packs the page in the hundreds and the card's place on it.
+        else if (action == 29) localPlayer.BackpackSelect(argument / 100, argument % 100);
+        else if (action == 30) NetworkCalling.SendCustomNetworkEvent(this, NetworkEventTarget.Owner, nameof(RequestDismiss));
+        // A key of the stele: argument is the digit, 10 to wipe what was cut, 11 to cut it in.
+        else if (action == 31) localPlayer.SteleKey(argument);
+    }
+
+    // Version 3 added the left-hand shield; version 4 adds whether the hidden staff was redeemed. Version 1, 2 and 3
+    // records are still accepted, and start with the round shield and no staff.
+    private int[] ReadRecord(string record)
+    {
+        if (record == null || record.Length > 600) return null;
+        string[] parts = record.Split(new char[] { '|' });
+        int count = parts.Length;
+        if (count != 26 && count != 28 && count != 29 && count != 30) return null;
+        int[] values = new int[30];
+        for (int i = 0; i < count; i++)
+        {
+            int parsed;
+            if (!int.TryParse(parts[i], out parsed) || parsed < 0 || parsed > 999999) return null;
+            values[i] = parsed;
+        }
+        if (count == 26) { if (values[0] != 1) return null; }
+        else if (count == 28) { if (values[0] != 2) return null; }
+        else if (count == 29) { if (values[0] != 3) return null; }
+        else if (values[0] != 4) return null;
+        if (values[1] > 127 || values[2] > 127 || values[3] > 127 || values[4] > 127 || values[5] > 16383 || values[6] > 127 || values[7] > 21) return null;
+        if (values[26] > 4095) return null;
+        if ((values[3] & ~values[2]) != 0) return null;
+        for (int i = 9; i < 12; i++) if (!OwnedInRecord(values, values[i])) return null;
+        for (int i = 19; i < 26; i++) if (values[i] > 511) return null;
+        if (count >= 29)
+        {
+            if (!OwnedOffHand(values, values[28])) return null;
+        }
+        else values[28] = RoundShield;
+        if (count == 30)
+        {
+            if (values[29] > 1) return null;
+        }
+        return values;
+    }
+
+    private bool OwnedOffHand(int[] values, int item)
+    {
+        if (item == 0 || item == RoundShield) return true;
+        return IsShield(item) && (values[26] & (1 << (item - 8))) != 0;
+    }
+
+    private bool OwnedInRecord(int[] values, int w)
+    {
+        if (w == 0) return true;
+        if (w == Staff) return values[29] != 0;
+        if (w >= 1 && w <= 7) return (values[2] & (1 << (w - 1))) != 0;
+        if (w >= 8 && w <= 19) return (values[26] & (1 << (w - 8))) != 0;
+        return false;
     }
 
     [NetworkCallable(maxEventsPerSecond: 4)]
@@ -406,37 +811,29 @@ public class SLHGame : UdonSharpBehaviour
         if (!Utilities.IsValid(caller) || token <= 0) return;
         int existing = FindSlot(caller.playerId);
         if (existing >= 0) { Dirty(); return; }
-        if (!SafeToJoin()) { notice = "战斗名单已锁定；请在营地等候下一个检查点。"; Dirty(); return; }
-        if (record == null || record.Length > 512) return;
-        string[] parts = record.Split(new char[] { '|' });
-        if (parts.Length != 26) return;
-        int[] values = new int[26];
-        for (int i = 0; i < 26; i++)
-        {
-            int parsed;
-            if (!int.TryParse(parts[i], out parsed) || parsed < 0 || parsed > 999999) return;
-            values[i] = parsed;
-        }
-        if (values[0] != 1 || values[1] > 127 || values[2] > 127 || values[3] > 127 || values[4] > 127 || values[5] > 16383 || values[6] > 127 || values[7] > 21) return;
-        if ((values[3] & ~values[2]) != 0) return;
-        if (chapter > 0 && Progress(values[1]) < chapter - 1) { notice = "加入失败：需要先修复前面的界灯。"; Dirty(); return; }
-        for (int i = 9; i < 12; i++)
-            if (values[i] > 7 || (values[i] > 0 && (values[2] & (1 << (values[i] - 1))) == 0)) return;
-        for (int i = 19; i < 26; i++) if (values[i] > 511) return;
+        if (!SafeToJoin()) { notice = "队伍正在途中，等他们回到营地或圣所再加入。"; Dirty(); return; }
+        int[] values = ReadRecord(record);
+        if (values == null) return;
+        if (chapter > 0 && Progress(values[1]) < chapter - 1) { notice = "前面的灯还没点亮，这一程暂时进不去。"; Dirty(); return; }
         int s = -1;
         for (int i = 0; i < 4; i++)
             if (rosterIds[i] < 0 || !Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i]))) { s = i; break; }
-        if (s < 0) { notice = "正式冒险队最多四人；请在营地等候。"; Dirty(); return; }
+        if (s < 0) { notice = "队伍已满四人，请在营地等候。"; Dirty(); return; }
         clearMasks[s] = values[1]; unlockMasks[s] = values[2]; refineMasks[s] = values[3];
         traitMasks[s] = values[4]; collectibleMasks[s] = values[5]; giftMasks[s] = values[6];
         savedCheckpoints[s] = values[7]; essence[s] = values[8];
         for (int i = 0; i < 3; i++) weaponSlots[s * 3 + i] = values[9 + i];
         for (int i = 0; i < 7; i++) { materials[s * 7 + i] = values[12 + i]; receipts[s * 7 + i] = values[19 + i]; }
+        gearMasks[s] = values[26]; crystals[s] = values[27]; offHands[s] = values[28]; staffOwned[s] = values[29];
+        redeemSerial[s] = 0; redeemAnswer[s] = 0; redeemAgain[s] = 0; redeemMisses[s] = 0;
         rosterIds[s] = caller.playerId; saveTokens[s] = token; selectedSlots[s] = 0;
         health[s] = MaxHealth(s); focus[s] = 100f; potions[s] = 2;
-        downUntil[s] = 0; invulnerableUntil[s] = Networking.GetServerTimeInSeconds() + 3;
+        downUntil[s] = 0; invulnerableUntil[s] = Now() + 3;
         blockUntil[s] = 0; blockStarted[s] = 0; reviveBy[s] = 0; reviveUntil[s] = 0;
+        dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
         lastAttack[s] = 0; lastSkill[s] = 0; requestTimes[s] = 0;
+        weaponOut[s] = false; weaponHeld[s] = false; weaponRest[s] = Vector3.zero;
+        offHandHeld[s] = false; offHandRest[s] = Vector3.zero;
         if (hostId < 0 || !Utilities.IsValid(VRCPlayerApi.GetPlayerById(hostId))) hostId = caller.playerId;
         if (chapter > 0)
         {
@@ -444,7 +841,7 @@ public class SLHGame : UdonSharpBehaviour
             if (encounterMask != 0) giftMasks[s] |= 1 << (chapter - 1);
             SaveCheckpoint(s);
         }
-        notice = caller.displayName + " 已在检查点加入队伍。";
+        notice = caller.displayName + " 加入了队伍。";
         Dirty();
     }
 
@@ -452,9 +849,11 @@ public class SLHGame : UdonSharpBehaviour
     public void RequestLeave()
     {
         int s = SenderSlot(); if (s < 0) return;
-        if (!SafeToJoin()) { notice = "战斗中不能改变名单；可在失败重试后离队。"; Dirty(); return; }
+        if (!SafeToJoin()) { notice = "交战中不能离队，等这一场结束再走。"; Dirty(); return; }
         departedIds[s] = rosterIds[s]; departedTokens[s] = saveTokens[s]; departedRecords[s] = PackSlot(s);
-        rosterIds[s] = -1; health[s] = 0; saveTokens[s] = 0; ringReturnAt[s] = 0;
+        rosterIds[s] = -1; health[s] = 0; saveTokens[s] = 0; ringReturnAt[s] = 0; dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
+        weaponOut[s] = false; weaponHeld[s] = false;
+        offHandHeld[s] = false; offHandRest[s] = Vector3.zero;
         if (hostId >= 0 && FindSlot(hostId) < 0) ChooseHost();
         if (PartyCount() == 0) ReturnCamp();
         Dirty();
@@ -464,15 +863,17 @@ public class SLHGame : UdonSharpBehaviour
     public void RequestChapter(int desired)
     {
         int s = SenderSlot(); if (!HostRequest(s) || stage != 0) return;
-        if (desired < 1 || desired > 7 || desired > PartyFloor() + 1) { notice = "章节受正式队员最低进度限制。"; Dirty(); return; }
+        if (desired < 1 || desired > 7 || desired > PartyFloor() + 1) { notice = "前面的灯还没点亮，这一程还去不了。"; Dirty(); return; }
+        // Hard is a replay challenge: everyone present must already have cleared the chapter.
+        if (difficulty == 2 && desired > PartyFloor()) { notice = "要选困难，全队都得先点亮过这盏灯。"; Dirty(); return; }
         StartChapter(desired, false);
     }
 
     private void StartChapter(int desired, bool resume)
     {
-        chapter = desired; stage = 1; checkpoint = 0; encounterMask = 0;
+        chapter = desired; stage = 1; checkpoint = 0; encounterMask = 0; wipes = 0;
         routeSpawned = 0; routeKilled = 0; puzzleMask = 0; puzzleStep = 0;
-        puzzleUntil = 0; lampLit = false; wardUntil = 0;
+        puzzleUntil = 0; lampLit = false; wardUntil = 0; guardUntil = 0;
         encounterPlayers = Mathf.Max(1, PartyCount());
         StopEnemies();
         if (resume)
@@ -493,10 +894,9 @@ public class SLHGame : UdonSharpBehaviour
         {
             if (rosterIds[i] < 0) continue;
             if (encounterMask != 0) GrantReceipt(i, encounterMask);
-            Rest(i); SaveCheckpoint(i);
+            Rest(i); SaveCheckpoint(i); WeaponsRecalled(i);
         }
-        travelRevision++; notice = "入口准备完毕。主机点击继续，开始必经遭遇。";
-        Dirty();
+        travelRevision++; notice = "已抵达" + ChapterName(desired) + "。"; Dirty();
     }
 
     [NetworkCallable(maxEventsPerSecond: 4)]
@@ -515,23 +915,16 @@ public class SLHGame : UdonSharpBehaviour
             encounterPlayers = Mathf.Max(1, PartyCount());
             stage = 2; routeSpawned = 0; routeKilled = 0;
             if (combat != null) combat.SpawnWave();
-            notice = "清理八只必经敌人；每只固定奖励两份本区材料。"; Dirty();
+            notice = "清理道路上的守卫。"; Dirty();
         }
-        else if (stage == 4)
-        {
-            for (int i = 0; i < 4; i++)
-                if (Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i])) && !HasWeapon(i, chapter))
-                { notice = "每位队员先在锻台制造本章武器（12材料＋3精粹）。"; Dirty(); return; }
-            stage = 5; puzzleStep = 0; puzzleMask = 0; puzzleUntil = 0;
-            notice = "用武器或回响护符操作固定节点；无需占用旧武器槽。"; Dirty();
-        }
+        else if (stage == 4) ContinueToMechanism();
         else if (stage == 6)
         {
             encounterPlayers = Mathf.Max(1, PartyCount());
             for (int i = 0; i < 4; i++) { bossRosterIds[i] = rosterIds[i]; if (rosterIds[i] >= 0) Rest(i); }
-            stage = 7; wardUntil = 0;
+            stage = 7; wardUntil = 0; guardUntil = 0;
             if (combat != null) combat.BeginBoss();
-            notice = "Boss 名单已锁定；留意地面形状与完整真身环印。"; Dirty();
+            notice = "守护者苏醒。"; Dirty();
         }
     }
 
@@ -544,7 +937,8 @@ public class SLHGame : UdonSharpBehaviour
             if (ordinal >= 0 && ordinal < 8)
             {
                 encounterMask |= 1 << ordinal;
-                for (int s = 0; s < 4; s++) if (rosterIds[s] >= 0) GrantReceipt(s, 1 << ordinal);
+                for (int s = 0; s < 4; s++)
+                    if (rosterIds[s] >= 0) CreditKill(s, 1 << ordinal);
                 routeKilled++;
             }
             bool any = false;
@@ -552,24 +946,52 @@ public class SLHGame : UdonSharpBehaviour
             if (!any)
             {
                 if (routeKilled < 8) { if (combat != null) combat.SpawnWave(); }
-                else { stage = 3; if (combat != null) combat.SpawnElite(); notice = "击败必经精英，取得三份精粹。"; }
+                else { stage = 3; if (combat != null) combat.SpawnElite(); notice = "击败精英。"; Dirty(); }
             }
         }
         else if (stage == 3)
         {
             encounterMask |= 256;
-            for (int s = 0; s < 4; s++) if (rosterIds[s] >= 0) GrantReceipt(s, 256);
+            for (int s = 0; s < 4; s++) if (rosterIds[s] >= 0) CreditKill(s, 256);
             checkpoint = 1; stage = 4; ReachCheckpoint();
-            notice = "锻台：已保底16材料＋3精粹。制造本区武器再继续。";
+            notice = "前往锻台。";
         }
         else if (stage == 7 && index == 6)
         {
             StopEnemies(); stage = 8; lampLit = false;
-            notice = "守护者平静了。操作界灯，为本轮参战成员结算首通。";
+            notice = "守护者平静了。修复界灯。";
         }
         Dirty();
     }
 
+    // What the forge says of the way on, once the last of the party has a weapon: on to the next room in most
+    // chapters, back along the road in the last, whose mechanism lies over rooms crossed before the forge.
+    private static string ForgeDoneWords(int chapter, bool armed)
+    {
+        if (!armed) return "";
+        return chapter == 7 ? "机关在来时的路上，回去触发它。" : "往下一间房走，去触发机关。";
+    }
+
+    // Whether every traveller of the party holds the chapter's weapon, forged at its forge: what opens the way
+    // from the forge to the mechanism.
+    private bool AllForged()
+    {
+        for (int i = 0; i < 4; i++)
+            if (Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i])) && !HasWeapon(i, chapter)) return false;
+        return true;
+    }
+
+    // From the forge to the mechanism: the leader's continue, the way into the mechanism's room, or the first node
+    // pressed. Refused, with a word, while someone has not forged the chapter's weapon.
+    private bool ContinueToMechanism()
+    {
+        if (!AllForged()) { notice = "还有人没在锻台锻造本章的武器。"; Dirty(); return false; }
+        stage = 5; puzzleStep = 0; puzzleMask = 0; puzzleUntil = 0;
+        notice = "带着锻造的武器去触发机关。"; Dirty();
+        return true;
+    }
+
+    // The guaranteed first credit, paid at kills, checkpoints and late joins. Bits already paid give nothing.
     public void GrantReceipt(int s, int mask)
     {
         if (chapter < 1 || s < 0 || s > 3) return;
@@ -580,6 +1002,18 @@ public class SLHGame : UdonSharpBehaviour
         receipts[p] |= fresh;
     }
 
+    // A kill pays the guaranteed reward the first time and the repeat drop of the current difficulty afterwards.
+    public void CreditKill(int s, int mask)
+    {
+        if (chapter < 1 || s < 0 || s > 3) return;
+        int p = s * 7 + chapter - 1;
+        int fresh = mask & ~receipts[p] & 511;
+        if ((mask & 256) != 0) essence[s] = Mathf.Min(999999, essence[s] + ((fresh & 256) != 0 ? 3 : EliteDrop()));
+        for (int i = 0; i < 8; i++)
+            if ((mask & (1 << i)) != 0) materials[p] = Mathf.Min(999999, materials[p] + ((fresh & (1 << i)) != 0 ? 2 : EnemyDrop()));
+        receipts[p] |= mask & 511;
+    }
+
     [NetworkCallable(maxEventsPerSecond: 4)]
     public void RequestForge(int weapon)
     {
@@ -587,10 +1021,12 @@ public class SLHGame : UdonSharpBehaviour
         int w = weapon == 0 ? chapter : weapon;
         if (w < 1 || w > 7 || HasWeapon(s, w) || w > Progress(clearMasks[s]) + 1) return;
         int p = s * 7 + w - 1;
-        if (materials[p] < 12 || essence[s] < 3) { notice = "材料不足：需要本区材料12和精粹3，必经敌人与精英会保底。"; Dirty(); return; }
+        if (materials[p] < 12 || essence[s] < 3) { notice = "材料不够：锻造需要 12 份本章材料和 3 份精粹。"; Dirty(); return; }
         materials[p] -= 12; essence[s] -= 3; unlockMasks[s] |= 1 << (w - 1);
         weaponSlots[s * 3 + selectedSlots[s]] = w;
-        notice = WeaponName(w) + " 已制造；回响护符永久记录基础机关能力。"; Dirty();
+        // Once the whole party is armed the way on is walked, and no word at the forge's door says so any more:
+        // this word does. The last chapter lays its mechanism over the rooms crossed before the forge.
+        notice = WeaponName(w) + " 已锻造。" + ForgeDoneWords(chapter, AllForged()); Dirty();
     }
 
     [NetworkCallable(maxEventsPerSecond: 4)]
@@ -600,9 +1036,51 @@ public class SLHGame : UdonSharpBehaviour
         int w = weapon == 0 ? chapter : weapon;
         if (w < 1 || w > 7 || !HasWeapon(s, w) || (clearMasks[s] & (1 << (w - 1))) == 0 || (refineMasks[s] & (1 << (w - 1))) != 0) return;
         int p = s * 7 + w - 1;
-        if (materials[p] < 8) { notice = "精炼需要8份本区材料；Boss首通奖励8份。"; Dirty(); return; }
+        if (materials[p] < 8) { notice = "精炼需要 8 份本章材料。"; Dirty(); return; }
         materials[p] -= 8; refineMasks[s] |= 1 << (w - 1);
-        notice = WeaponName(w) + " 已精炼。可在安全处免费切换两种特性。"; Dirty();
+        notice = WeaponName(w) + " 已精炼。"; Dirty();
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 4)]
+    public void RequestCraft(int item)
+    {
+        int s = SenderSlot(); if (s < 0 || !SafeToEquip() || item < 8 || item > 19 || HasWeapon(s, item)) return;
+        int tier = CraftTier(item);
+        if (tier > Progress(clearMasks[s]) + 1) return;
+        int p = s * 7 + tier - 1;
+        if (materials[p] < CraftCost(item) || crystals[s] < CraftCrystals(item) || essence[s] < CraftEssence(item))
+        {
+            notice = "材料不够，还需要 " + CraftCostText(item) + "。"; Dirty(); return;
+        }
+        materials[p] -= CraftCost(item); crystals[s] -= CraftCrystals(item); essence[s] -= CraftEssence(item);
+        gearMasks[s] |= 1 << (item - 8);
+        // The new piece goes to the selected slot unless that slot holds a forged weapon; then to the
+        // first slot still carrying the traveller sword, and only as a last resort over the selected slot.
+        int slot = selectedSlots[s];
+        if (weaponSlots[s * 3 + slot] != 0)
+            for (int i = 0; i < 3; i++) if (weaponSlots[s * 3 + i] == 0) { slot = i; break; }
+        weaponSlots[s * 3 + slot] = item;
+        notice = WeaponName(item) + " 已合成，放入快捷位 " + (slot + 1) + "。"; Dirty();
+    }
+
+    // A new traveller picks one of three starting weapons, once, before owning or clearing anything.
+    [NetworkCallable(maxEventsPerSecond: 3)]
+    public void RequestStarter(int weapon)
+    {
+        int s = SenderSlot(); if (s < 0 || !SafeToEquip()) return;
+        if (weapon != 0 && weapon != 13 && weapon != 14) return;
+        if (!StarterOpen(s)) { notice = "起步武器只能选一次。"; Dirty(); return; }
+        if (weapon != 0) gearMasks[s] |= 1 << (weapon - 8);
+        weaponSlots[s * 3] = weapon; selectedSlots[s] = 0;
+        notice = WeaponName(weapon) + " 已入手。"; Dirty();
+    }
+
+    public string CraftCostText(int item)
+    {
+        string text = MaterialName(CraftTier(item)) + " " + CraftCost(item);
+        if (CraftEssence(item) > 0) text += " · 精粹 " + CraftEssence(item);
+        if (CraftCrystals(item) > 0) text += " · 回响结晶 " + CraftCrystals(item);
+        return text;
     }
 
     [NetworkCallable(maxEventsPerSecond: 5)]
@@ -621,11 +1099,71 @@ public class SLHGame : UdonSharpBehaviour
         Dirty();
     }
 
+    [NetworkCallable(maxEventsPerSecond: 3)]
+    public void RequestDifficulty(int level)
+    {
+        int s = SenderSlot(); if (!HostRequest(s) || !SafeToEquip() || level < 0 || level > 2) return;
+        difficulty = level;
+        notice = "难度设为" + DifficultyName() + (level == 2 ? "，守护者会留下回响结晶。" : "。"); Dirty();
+    }
+
+    // A quick slot summoned: the weapon in it comes to hand in place of whatever was out. One player keeps one
+    // weapon, so this may be done in a fight, unlike changing what the quick slots hold.
     [NetworkCallable(maxEventsPerSecond: 8)]
-    public void RequestSlot(int slot)
+    public void RequestSummon(int slot)
     {
         int s = SenderSlot(); if (s < 0 || slot < 0 || slot > 2 || health[s] <= 0) return;
-        selectedSlots[s] = slot; Dirty();
+        selectedSlots[s] = slot;
+        weaponOut[s] = true; weaponHeld[s] = false; weaponRest[s] = Vector3.zero;
+        Dirty();
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 4)]
+    public void RequestDismiss()
+    {
+        int s = SenderSlot(); if (s < 0 || !weaponOut[s]) return;
+        weaponOut[s] = false; weaponHeld[s] = false;
+        Dirty();
+    }
+
+    // Where the summoned weapon floats untended, or that it is back in a hand. Its owner reports it as they take it
+    // up and let it go; it shows other players where to look for it, so it is kept near its owner.
+    [NetworkCallable(maxEventsPerSecond: 4)]
+    public void RequestWeaponRest(bool held, Vector3 where)
+    {
+        int s = SenderSlot(); if (s < 0 || !weaponOut[s]) return;
+        VRCPlayerApi owner = VRCPlayerApi.GetPlayerById(rosterIds[s]);
+        if (!Utilities.IsValid(owner)) return;
+        if (!held && Vector3.Distance(where, owner.GetPosition()) > 3.5f) where = owner.GetPosition() + Vector3.up;
+        weaponHeld[s] = held;
+        if (!held) weaponRest[s] = where;
+        Dirty();
+    }
+
+    // The same for the left-hand shield: in a hand, or waiting beside its owner. Kept near its owner as the weapon's
+    // place is.
+    [NetworkCallable(maxEventsPerSecond: 4)]
+    public void RequestOffHandRest(bool held, Vector3 where)
+    {
+        int s = SenderSlot(); if (s < 0 || !OffHandShown(s)) return;
+        VRCPlayerApi owner = VRCPlayerApi.GetPlayerById(rosterIds[s]);
+        if (!Utilities.IsValid(owner)) return;
+        if (!held && Vector3.Distance(where, owner.GetPosition()) > 3.5f) where = owner.GetPosition() + Vector3.up;
+        offHandHeld[s] = held;
+        if (!held) offHandRest[s] = where;
+        Dirty();
+    }
+
+    // What the left hand carries: nothing, the round shield every traveller owns, or a crafted shield.
+    [NetworkCallable(maxEventsPerSecond: 5)]
+    public void RequestOffHand(int item)
+    {
+        int s = SenderSlot(); if (s < 0 || !SafeToEquip()) return;
+        if (item != 0 && item != RoundShield && !(IsShield(item) && HasWeapon(s, item))) return;
+        if (offHands[s] == item) return;
+        offHands[s] = item;
+        notice = item == 0 ? "左手空出。" : OffHandName(item) + " 装备到左手。";
+        Dirty();
     }
 
     [NetworkCallable(maxEventsPerSecond: 8)]
@@ -634,30 +1172,34 @@ public class SLHGame : UdonSharpBehaviour
         int s = SenderSlot(); if (s < 0 || health[s] <= 0 || region != chapter || node < 0 || node > 7) return;
         VRCPlayerApi player = VRCPlayerApi.GetPlayerById(rosterIds[s]);
         if (!Utilities.IsValid(player) || Vector3.Distance(player.GetPosition(), NodePosition(node)) > 4.5f) return;
-        double now = Networking.GetServerTimeInSeconds();
+        double now = Now();
         if (now - requestTimes[s] < 0.45) return;
         requestTimes[s] = now;
         if (stage == 7) { if (combat != null) combat.UseBossNode(s, node, now); return; }
+        // The way from the forge to the mechanism is walked, not pressed: whoever reaches a node first brings the
+        // party on, once every one of them has forged the chapter's weapon. A button at the forge's door used to do
+        // it, and in a headset nobody found it (2026-12-23).
+        if (stage == 4 && !ContinueToMechanism()) return;
         if (stage != 5) return;
         if (chapter == 3 && puzzleUntil > 0 && now > puzzleUntil)
         { puzzleStep = 0; puzzleMask = 0; puzzleUntil = 0; }
         int expected = ExpectedPuzzleNode();
         if (node != expected)
         {
-            if (chapter == 6) { puzzleStep = 0; puzzleMask = 0; notice = "线路重置：按墙面图示0 → 2 → 1操作，无伤害惩罚。"; }
-            else notice = "寻找当前提示中的真实节点。";
+            if (chapter == 6) { puzzleStep = 0; puzzleMask = 0; notice = ExplicitHints() ? "雷落错了柱子，线路从头再来：左 → 右 → 中。" : "雷落错了柱子，线路从头再来。"; }
+            else notice = "这里没有响应。换个节点试试。";
             Dirty(); return;
         }
         int ability = PuzzleAbility(node);
-        if (!HasWeapon(s, ability)) { notice = "需要先制造对应武器，护符才会记录能力。"; Dirty(); return; }
+        if (!HasWeapon(s, ability)) { notice = "你身上还没有能触发它的武器。"; Dirty(); return; }
         puzzleMask |= 1 << node; puzzleStep++;
         if (chapter == 3) puzzleUntil = now + 20;
         if (puzzleStep >= PuzzleLength())
         {
             checkpoint = 2; stage = 6; puzzleUntil = 0; ReachCheckpoint();
-            notice = "捷径与圣所已开启，生命、专注和两瓶药已补满。主机可开始Boss。";
+            notice = "近路和圣所已开启。";
         }
-        else notice = "机关已响应；" + PuzzleHint();
+        else notice = "机关响应了。";
         Dirty();
     }
 
@@ -675,16 +1217,6 @@ public class SLHGame : UdonSharpBehaviour
         if (chapter == 5 && node == 3) return 0;
         return chapter;
     }
-    public string PuzzleHint()
-    {
-        if (chapter == 1) return "断开藤结0、1。";
-        if (chapter == 2) return "风闸0 → 去程开关1 → 回程开关2。";
-        if (chapter == 3) return "先冻结水道0，再在20秒内冻结水道1。平台失效前回安全岸。";
-        if (chapter == 4) return "节点0凝潮冷却，再用节点1裂炉破壳。";
-        if (chapter == 5) return "实心月纹0 → 镜门3 → 对应实心月纹2；虚线是假。";
-        if (chapter == 6) return "参考导线：节点0 → 2 → 1，错误仅重置线路。";
-        return "三组回响依次0断根、1驻风、2凝潮、3裂炉、4照影、5跃雷。";
-    }
 
     [NetworkCallable(maxEventsPerSecond: 3)]
     public void RequestLamp()
@@ -696,14 +1228,17 @@ public class SLHGame : UdonSharpBehaviour
         {
             if (rosterIds[i] < 0 || bossRosterIds[i] != rosterIds[i]
                 || !Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i]))) continue;
-            if ((clearMasks[i] & bit) == 0)
-            {
-                clearMasks[i] |= bit;
-                materials[i * 7 + chapter - 1] = Mathf.Min(999999, materials[i * 7 + chapter - 1] + 8);
-            }
+            int p = i * 7 + chapter - 1;
+            bool first = (clearMasks[i] & bit) == 0;
+            if (first) { clearMasks[i] |= bit; materials[p] = Mathf.Min(999999, materials[p] + 8); }
+            // Every clear pays the guardian's tribute for the current difficulty.
+            materials[p] = Mathf.Min(999999, materials[p] + BossDrop());
+            essence[i] = Mathf.Min(999999, essence[i] + BossEssenceDrop());
+            crystals[i] = Mathf.Min(999999, crystals[i] + BossCrystalDrop());
             savedCheckpoints[i] = 0; Rest(i);
         }
-        notice = chapter == 7 ? "七灯归途完成：获得引灯者称号与初火外观；在线参战成员已结算。掉线成员可重返检查点继续冒险。" : "界灯已修复！在线参战成员获得首通材料并开放精炼；掉线成员可重返检查点继续冒险。";
+        notice = "界灯重燃。守护者的馈赠：" + MaterialName(chapter) + " ×" + BossDrop()
+            + (BossEssenceDrop() > 0 ? " · 精粹 ×" + BossEssenceDrop() : "") + (BossCrystalDrop() > 0 ? " · 回响结晶 ×" + BossCrystalDrop() : "");
         Dirty();
     }
 
@@ -715,9 +1250,9 @@ public class SLHGame : UdonSharpBehaviour
     }
     private void ReturnCamp()
     {
-        chapter = 0; stage = 0; checkpoint = 0; StopEnemies(); wardUntil = 0;
-        for (int i = 0; i < 4; i++) if (rosterIds[i] >= 0) Rest(i);
-        travelRevision++; notice = "余灯驿站：最低队员进度决定可选章节；继续可恢复共同安全检查点。"; Dirty();
+        chapter = 0; stage = 0; checkpoint = 0; StopEnemies(); wardUntil = 0; guardUntil = 0;
+        for (int i = 0; i < 4; i++) if (rosterIds[i] >= 0) { Rest(i); WeaponsRecalled(i); }
+        travelRevision++; notice = "余灯驿站。"; Dirty();
     }
 
     [NetworkCallable(maxEventsPerSecond: 4)]
@@ -731,7 +1266,9 @@ public class SLHGame : UdonSharpBehaviour
     public void RequestBlock(bool active)
     {
         int s = SenderSlot(); if (s < 0 || health[s] <= 0) return;
-        double now = Networking.GetServerTimeInSeconds();
+        // The guard is the left-hand shield when the weapon leaves that hand free; else the weapon itself.
+        if (active && GuardQuality(s) == 0) return;
+        double now = Now();
         if (active)
         {
             if (blockUntil[s] < now) blockStarted[s] = now;
@@ -741,18 +1278,32 @@ public class SLHGame : UdonSharpBehaviour
         Dirty();
     }
 
+    // The traveller who dashed says so, and for a moment no blow lands on them. The moment covers the dash and the
+    // trip of the report; the pause is the dash's own, a little shorter so a dash made the instant the traveller's own
+    // pause ends is never refused here.
+    [NetworkCallable(maxEventsPerSecond: 2)]
+    public void RequestDodge()
+    {
+        int s = SenderSlot(); if (s < 0 || health[s] <= 0) return;
+        double now = Now();
+        if (now < dodgeReadyAt[s]) return;
+        dodgeReadyAt[s] = now + SLHPlayer.DashCooldown - 0.3;
+        dodgeUntil[s] = now + SLHPlayer.DashSeconds + 0.15;
+        Dirty();
+    }
+
     [NetworkCallable(maxEventsPerSecond: 12)]
     public void RequestAttack(int target, bool skill)
     {
         int s = SenderSlot(); if (s < 0 || combat == null || !IsCombat() || health[s] <= 0) return;
-        combat.PlayerAttack(s, target, skill, Networking.GetServerTimeInSeconds());
+        combat.PlayerAttack(s, target, skill, Now());
     }
 
     [NetworkCallable(maxEventsPerSecond: 8)]
     public void RequestRevive(int target)
     {
         int s = SenderSlot(); if (s < 0 || target < 0 || target > 3 || target == s || health[s] <= 0 || health[target] > 0) return;
-        double now = Networking.GetServerTimeInSeconds();
+        double now = Now();
         if (downUntil[target] <= now) return;
         VRCPlayerApi a = VRCPlayerApi.GetPlayerById(rosterIds[s]);
         VRCPlayerApi b = VRCPlayerApi.GetPlayerById(rosterIds[target]);
@@ -768,7 +1319,7 @@ public class SLHGame : UdonSharpBehaviour
         int s = SenderSlot(); if (s < 0) return;
         VRCPlayerApi player = VRCPlayerApi.GetPlayerById(rosterIds[s]);
         if (!Utilities.IsValid(player) || player.GetPosition().y > CheckpointPosition().y - 5f) return;
-        double now = Networking.GetServerTimeInSeconds();
+        double now = Now();
         if (health[s] > 0 && invulnerableUntil[s] <= now)
         {
             health[s] = Mathf.Max(0, health[s] - 10);
@@ -778,24 +1329,17 @@ public class SLHGame : UdonSharpBehaviour
         recoverySerials[s]++; Dirty();
     }
 
-    [NetworkCallable(maxEventsPerSecond: 3)]
-    public void RequestAssist()
-    {
-        int s = SenderSlot(); if (!HostRequest(s) || !SafeToEquip()) return;
-        assistMode = !assistMode; notice = assistMode ? "辅助：敌人伤害降低35%，预警延长。奖励完整。" : "标准：原始伤害与预警。"; Dirty();
-    }
-
     [NetworkCallable(maxEventsPerSecond: 4)]
     public void RequestCollectible(int region, int index)
     {
         int s = SenderSlot(); if (s < 0 || region != chapter || region < 1 || region > 7 || index < 0 || index > 1) return;
         int required = 0;
         if (index == 1) { if (region == 1) required = 4; else if (region == 3) required = 5; else if (region == 5) required = 6; else required = Mathf.Min(7, region + 1); }
-        if (!HasWeapon(s, required)) { notice = "收藏印记需要后期回响能力，可稍后回访。"; Dirty(); return; }
+        if (!HasWeapon(s, required)) { notice = "这处回响还锁着，需要 " + WeaponName(required) + " 才能打开。"; Dirty(); return; }
         VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]);
         if (!Utilities.IsValid(p) || Vector3.Distance(p.GetPosition(), PuzzleNodePosition(6 + index)) > 5) return;
         collectibleMasks[s] |= 1 << ((region - 1) * 2 + index);
-        notice = "已记录秘宝/守灯手记；收藏不消耗主线锻造材料。"; Dirty();
+        notice = "守灯手记已记录。"; Dirty();
     }
 
     [NetworkCallable(maxEventsPerSecond: 5)]
@@ -804,33 +1348,88 @@ public class SLHGame : UdonSharpBehaviour
         int s = SenderSlot(); if (s < 0 || kind < 0 || kind > 3) return;
         VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]); if (!Utilities.IsValid(p)) return;
         pingKind = kind; pingPlayer = rosterIds[s]; pingPosition = p.GetPosition();
-        pingUntil = Networking.GetServerTimeInSeconds() + 5; Dirty();
+        pingUntil = Now() + 5; Dirty();
+    }
+
+    // The stele's code, which is nowhere written as itself: its two halves are put together only here. This hides it
+    // from anyone who only reads the world's text; it is no lock against someone who takes the bundle apart.
+    private int SteleCode() { return 289036 ^ 513243; }
+
+    // A code cut into the stele. One attempt every four seconds, and five wrong ones in a row close it for a minute:
+    // six digits cannot be found by trying them at that pace. The answer is left for the stele to show; the staff
+    // itself goes only to the one who cut the code, and is saved with their record.
+    [NetworkCallable(maxEventsPerSecond: 1)]
+    public void RequestRedeem(int code)
+    {
+        int s = SenderSlot(); if (s < 0 || code < 0 || code > 999999) return;
+        VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]);
+        if (!Utilities.IsValid(p) || Vector3.Distance(p.GetPosition(), steleAt) > 6f) return;
+        double now = Now();
+        if (now < redeemAgain[s]) return;
+        redeemAgain[s] = now + 4;
+        int answer = 1;
+        if (staffOwned[s] != 0) answer = 2;
+        else if (code == SteleCode()) { staffOwned[s] = 1; answer = 3; redeemMisses[s] = 0; }
+        else
+        {
+            redeemMisses[s]++;
+            if (redeemMisses[s] >= 5) { redeemAgain[s] = now + 60; redeemMisses[s] = 0; }
+        }
+        redeemAnswer[s] = answer; redeemSerial[s]++;
+        Dirty();
+    }
+
+    // Guard value of an item on its own: 0 cannot block, 1 a blade catch, 2 a shield, 3 a heavy shield. A one-handed
+    // sword catches blows with its blade; the shield it may carry in the left hand has a value of its own.
+    public int BlockQuality(int w)
+    {
+        if (w == RoundShield || w == 18 || w == 19) return 2;
+        if (w == 9 || w == 13 || w == 14) return 0;
+        if (w == 10 || w == 11 || w == 12 || w == 17) return 3;
+        return 1;
     }
 
     public void Hurt(int s, float amount, Vector3 origin, int attacker)
     {
         if (!Networking.IsOwner(gameObject) || s < 0 || s > 3 || health[s] <= 0) return;
-        double now = Networking.GetServerTimeInSeconds();
+        double now = Now();
         if (now < invulnerableUntil[s]) return;
+        // A dodge in progress: the blow passes the traveller by.
+        if (now < dodgeUntil[s]) { dodgeStops[s]++; Dirty(); return; }
         VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]); if (!Utilities.IsValid(p)) return;
-        float damage = amount * (assistMode ? 0.65f : 1f);
+        float damage = amount * DamageScale();
+        // The guard is the left-hand shield when there is one, else the weapon itself.
+        int guard = GuardItem(s);
+        // Floating shields stop one hit each, from any direction.
+        if (guard == 12 && shieldCharges[s] > 0)
+        {
+            shieldCharges[s]--; invulnerableUntil[s] = now + 0.4; guardStops[s]++;
+            notice = "浮盾挡下一击。"; Dirty(); return;
+        }
         Vector3 toSource = origin - p.GetPosition(); toSource.y = 0;
         Vector3 facing = p.GetRotation() * Vector3.forward;
-        if (blockUntil[s] > now && (toSource.sqrMagnitude < 0.1f || Vector3.Dot(facing, toSource.normalized) > 0.1f))
+        int quality = BlockQuality(guard);
+        // The tower shield wall covers every direction; other guards need the player to face the blow.
+        bool turned = guard == 17 || toSource.sqrMagnitude < 0.1f || Vector3.Dot(facing, toSource.normalized) > 0.1f;
+        if (blockUntil[s] > now && quality > 0 && turned)
         {
-            if (now - blockStarted[s] <= 0.3)
+            bool perfect = now - blockStarted[s] <= 0.3f || counterUntil[s] > now;
+            if (perfect)
             {
                 damage = 0;
-                if (attacker >= 0 && combat != null) combat.AddPosture(attacker, 28f, now);
+                if (attacker >= 0 && combat != null) combat.AddPosture(attacker, guard == 18 ? 58f : 28f, now);
                 if ((refineMasks[s] & 1) != 0 && (traitMasks[s] & 1) != 0) focus[s] = Mathf.Min(100, focus[s] + 12);
             }
-            else damage *= 0.3f;
+            else damage *= quality == 3 ? 0.12f : quality == 2 ? 0.3f : 0.55f;
+            guardStops[s]++;
         }
+        if (barrierUntil[s] > now) damage *= 0.25f;
         if (wardUntil > now && (wardUsedMask & (1 << s)) == 0 && Vector3.Distance(p.GetPosition(), wardCenter) < 4.5f)
         { damage *= 0.5f; wardUsedMask |= 1 << s; }
+        if (guardUntil > now && Vector3.Distance(p.GetPosition(), guardCentre) < 5f) damage *= 0.5f;
         health[s] = Mathf.Max(0f, health[s] - damage);
         if (damage > 0) invulnerableUntil[s] = now + 0.45;
-        if (health[s] <= 0) { downUntil[s] = now + 20; blockUntil[s] = 0; notice = "队员倒地：靠近持续救援3秒，20秒后失去本轮救援资格。"; }
+        if (health[s] <= 0) { downUntil[s] = now + 20; blockUntil[s] = 0; notice = "有队友倒下了，靠近把他扶起。"; }
         Dirty();
     }
 
@@ -858,7 +1457,7 @@ public class SLHGame : UdonSharpBehaviour
                 else if (now >= reviveUntil[s])
                 {
                     health[s] = MaxHealth(s) * 0.35f; downUntil[s] = 0; reviveBy[s] = 0; invulnerableUntil[s] = now + 3;
-                    notice = "救援成功，获得三秒保护。"; Dirty();
+                    notice = "救援成功。"; Dirty();
                 }
             }
         }
@@ -868,12 +1467,14 @@ public class SLHGame : UdonSharpBehaviour
     public void RestartCheckpoint()
     {
         if (!Networking.IsOwner(gameObject)) return;
-        StopEnemies(); wardUntil = 0;
+        StopEnemies(); wardUntil = 0; guardUntil = 0;
         stage = checkpoint == 2 ? 6 : checkpoint == 1 ? 4 : 1;
         routeSpawned = 0; routeKilled = 0;
-        for (int i = 0; i < 4; i++) if (rosterIds[i] >= 0) Rest(i);
+        for (int i = 0; i < 4; i++) if (rosterIds[i] >= 0) { Rest(i); WeaponsRecalled(i); }
         travelRevision++;
-        notice = "全队失败，已返回检查点。材料、收据、武器及首通奖励保留，不会重复刷取。"; Dirty();
+        // Repeated wipes relax the hints for the whole party.
+        wipes++;
+        notice = "全队倒下了，回到上一个休息处。拿到的东西都还在。"; Dirty();
     }
 
     private void ReachCheckpoint()
@@ -881,17 +1482,25 @@ public class SLHGame : UdonSharpBehaviour
         for (int i = 0; i < 4; i++)
         {
             if (rosterIds[i] < 0) continue;
-            GrantReceipt(i, encounterMask); Rest(i); SaveCheckpoint(i);
+            GrantReceipt(i, encounterMask); Rest(i); SaveCheckpoint(i); WeaponsRecalled(i);
         }
         travelRevision++; Dirty();
+    }
+    // Everyone has just been moved: a summoned weapon stays summoned but floats in front of its owner again, not
+    // where it was left in the room they have left.
+    private void WeaponsRecalled(int s)
+    {
+        weaponHeld[s] = false; weaponRest[s] = Vector3.zero;
+        offHandHeld[s] = false; offHandRest[s] = Vector3.zero;
     }
     private void SaveCheckpoint(int s) { if (chapter > 0) savedCheckpoints[s] = (chapter - 1) * 3 + checkpoint + 1; }
     public void Rest(int s)
     {
-        health[s] = MaxHealth(s); focus[s] = 100; potions[s] = 2;
+        health[s] = MaxHealth(s); focus[s] = 100; potions[s] = 2; shieldCharges[s] = 3;
         downUntil[s] = 0; reviveBy[s] = 0; blockUntil[s] = 0;
-        invulnerableUntil[s] = Networking.GetServerTimeInSeconds() + 3;
-        ringReturnAt[s] = 0;
+        dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
+        invulnerableUntil[s] = Now() + 3;
+        ringReturnAt[s] = 0; barrierUntil[s] = 0; counterUntil[s] = 0; comboCount[s] = 0; comboTarget[s] = -1;
     }
     public void StopEnemies()
     {
@@ -942,11 +1551,12 @@ public class SLHGame : UdonSharpBehaviour
 
     public string PackSlot(int s)
     {
-        string record = "1|" + clearMasks[s] + "|" + unlockMasks[s] + "|" + refineMasks[s] + "|" + traitMasks[s] + "|" + collectibleMasks[s] + "|" + giftMasks[s] + "|" + savedCheckpoints[s] + "|" + essence[s];
+        // Version 4: whether the hidden staff was redeemed follows the left-hand shield.
+        string record = "4|" + clearMasks[s] + "|" + unlockMasks[s] + "|" + refineMasks[s] + "|" + traitMasks[s] + "|" + collectibleMasks[s] + "|" + giftMasks[s] + "|" + savedCheckpoints[s] + "|" + essence[s];
         for (int i = 0; i < 3; i++) record += "|" + weaponSlots[s * 3 + i];
         for (int i = 0; i < 7; i++) record += "|" + materials[s * 7 + i];
         for (int i = 0; i < 7; i++) record += "|" + receipts[s * 7 + i];
-        return record;
+        return record + "|" + gearMasks[s] + "|" + crystals[s] + "|" + offHands[s] + "|" + staffOwned[s];
     }
 
     public string ChapterName(int c)
@@ -955,11 +1565,54 @@ public class SLHGame : UdonSharpBehaviour
         if (c == 4) return "赤炉铸城"; if (c == 5) return "镜月行馆"; if (c == 6) return "雷冠高塔";
         if (c == 7) return "归灯圣所"; return "余灯驿站";
     }
+    public string BossName(int c)
+    {
+        if (c == 1) return "缠根鹿王"; if (c == 2) return "裂翼石鹫"; if (c == 3) return "深铃水母";
+        if (c == 4) return "废炉巨匠"; if (c == 5) return "无面舞者"; if (c == 6) return "断翼雷使";
+        return "最后的守灯人";
+    }
     public string WeaponName(int w)
     {
         if (w == 1) return "芽纹剑"; if (w == 2) return "回风环"; if (w == 3) return "潮汐杖";
         if (w == 4) return "炉心锤"; if (w == 5) return "照影弓"; if (w == 6) return "雷索枪";
-        if (w == 7) return "归火灯"; return "旅者短剑＋圆盾";
+        if (w == 7) return "归火灯";
+        if (w == 8) return "守誓大剑"; if (w == 9) return "裂岳大剑"; if (w == 10) return "冲撞盾";
+        if (w == 11) return "双子盾"; if (w == 12) return "浮游三盾"; if (w == 13) return "猎弓";
+        if (w == 14) return "双刃"; if (w == 15) return "战斧"; if (w == 16) return "投枪";
+        if (w == 17) return "塔盾"; if (w == 18) return "刺盾"; if (w == 19) return "链盾";
+        if (w == Staff) return "爆裂法杖";
+        return "旅者剑";
+    }
+    // How a shield behaves in the left hand, for the shield rack.
+    public string OffHandNote(int item)
+    {
+        if (item == 0) return "左手空着。\n单手武器都可以配一面盾。";
+        if (item == RoundShield) return "旅者的圆盾。\n格挡时减伤七成。";
+        if (item == 10) return "重盾。\n格挡时减伤近九成。";
+        if (item == 11) return "重盾。\n格挡时减伤近九成。";
+        if (item == 12) return "休息后带三面浮盾，\n各挡一击，不分方向。";
+        if (item == 17) return "重盾。\n任何方向的攻击都挡得住。";
+        if (item == 18) return "完美格挡时\n反过来削敌人的架势。";
+        return "轻盾。\n格挡时减伤七成。";
+    }
+    // One line on how a weapon handles, for the loadout and crafting menus.
+    public string WeaponNote(int w)
+    {
+        if (w == 0) return "单手 · 可配盾";
+        if (w == 8) return "重击 · 可用剑身格挡";
+        if (w == 9) return "重击 · 伤害更高 · 不能格挡";
+        if (w == 10) return "盾攻 · 最快打破架势";
+        if (w == 11) return "盾盾 · 格挡最强 · 技能为队友张开盾墙";
+        if (w == 12) return "多盾 · 三面浮盾各挡一击";
+        if (w == 13) return "远程 · 不能格挡";
+        if (w == 14) return "迅捷 · 不能格挡 · 连击削架势";
+        if (w == 15) return "重击 · 破甲 · 可配盾";
+        if (w == 16) return "远程 · 贯穿一线 · 可配盾";
+        if (w == 17) return "塔盾 · 任何方向都能格挡";
+        if (w == 18) return "盾攻 · 完美格挡反削架势";
+        if (w == 19) return "盾攻 · 掷出后回手";
+        if (w == Staff) return "远程 · 爆裂魔法：落点六米内巨额伤害，冷却 10 秒";
+        return FamilyName(WeaponFamily(w)) + " · " + (BlockQuality(w) == 0 ? "不能格挡" : OffHandAllowed(w) ? "可配盾" : "可格挡");
     }
     public string MaterialName(int c)
     {
@@ -967,17 +1620,203 @@ public class SLHGame : UdonSharpBehaviour
         if (c == 4) return "熔芯铁片"; if (c == 5) return "镜银碎片"; if (c == 6) return "雷纹晶片";
         return "星烬碎片";
     }
+
+    // ---------------------------------------------------------------- hints and objectives
+
+    // Riddles by default; explicit wording on request, or for the whole party after two wipes in the same run.
+    public bool ExplicitHints()
+    {
+        if (localPlayer != null && localPlayer.explicitHints) return true;
+        return wipes >= 2;
+    }
+
+    public string ChapterRiddle(int c)
+    {
+        if (c == 1) return "藤蔓缠门，先断其结。";
+        if (c == 2) return "风起之处，闸门自闭。";
+        if (c == 3) return "潮水退去，路才浮出来。";
+        if (c == 4) return "先让它冷，再把它敲裂。";
+        if (c == 5) return "镜里的月，不是月。";
+        if (c == 6) return "雷走三柱，中间那根留到最后。";
+        if (c == 7) return "六盏灯乱了序，黑暗里要点灯。";
+        return "灯灭了，归途就断了。";
+    }
+    private string ChapterTeaching(int c)
+    {
+        if (c == 1) return "快剑 · 斩断藤结";
+        if (c == 2) return "飞环 · 关闭风闸、触发远处机关";
+        if (c == 3) return "法杖 · 冻结水面、减速";
+        if (c == 4) return "重锤 · 蓄力破甲";
+        if (c == 5) return "长弓 · 标记弱点、辨认幻象";
+        if (c == 6) return "长枪 · 连锁导电";
+        return "提灯 · 护盾与显形";
+    }
+
+    public string PuzzleRiddle(int c)
+    {
+        if (c == 1) return "藤结有粗有细。\n先断细的，再断粗的。";
+        if (c == 2) return "风闸先落；\n顺风去，逆风归。";
+        if (c == 3) return "它吸水时只有一次机会：\n暗流先冻，明流后凝。";
+        if (c == 4) return "先用潮息降温，\n再用重锤破壳。";
+        if (c == 5) return "真月先照，镜门再开，末了仍归真月。\n断环莫碰。";
+        if (c == 6) return "雷先击左柱，再走右柱，最后归中。";
+        return "六盏回响，依灯序而行。";
+    }
+    public string PuzzleTeaching(int c)
+    {
+        if (c == 1) return "按 一 → 二 的顺序切断藤结。";
+        if (c == 2) return "风闸 一 → 去程开关 二 → 回程开关 三。";
+        if (c == 3) return "20 秒内先冻结水道 一，再冻结水道 二。";
+        if (c == 4) return "先用潮汐杖给节点 一 降温，\n再用炉心锤敲裂节点 二。";
+        if (c == 5) return "实心月纹 一 → 镜门 四\n→ 实心月纹 三；断环是假身。";
+        if (c == 6) return "左柱 → 右柱 → 中柱。";
+        return "依次点亮 一、二、三、四、五、六。";
+    }
+    public string BossRiddle(int c)
+    {
+        if (c == 1) return "断其所恋，诱其怒奔，\n让它自己撞上断根。";
+        if (c == 2) return "闭其风路，\n它便飞不起来。";
+        if (c == 3) return "趁它吸水，\n冻住两条水脉。";
+        if (c == 4) return "先冷，后裂；\n两面皆开，胸核自现。";
+        if (c == 5) return "完整的环才是它。\n两次认出真身。";
+        if (c == 6) return "借雷充柱，\n三柱齐鸣。";
+        if (c == 7) return "先守，后应六灯；\n黑暗中点灯。";
+        return "";
+    }
+    public string BossTeaching(int c)
+    {
+        if (c == 1) return "切断三处藤结，再站到粗根另一侧，引它直线冲撞。";
+        if (c == 2) return "拉下三处风闸；石鹫落到关着闸的栖点就会跌落。";
+        if (c == 3) return "抽水蓄能的 12 秒内，冻结任意两道水流。";
+        if (c == 4) return "冷却口 一 降温，矿渣壳 二 破左；\n冷却口 三 降温，矿渣壳 四 破右。";
+        if (c == 5) return "依次踩下两处实心环印；断环是假身，别碰。";
+        if (c == 6) return "引落雷击中三根避雷柱，或用雷索枪为它们充能。";
+        return "先靠格挡撑住，依次点亮回响对 一二、三四、五六；\n熄灯后 8 秒内按 一 → 二 → 三 点亮安全灯，\n再站到亮着的灯旁。";
+    }
+
+    // Kind: 0 camp main, 1 portal teaser, 2 arrival, 3 forge costs, 4 puzzle, 5 sanctuary, 6 boss, 7 training,
+    // 8 party rules, 9 difficulty, 11 shortcut, 12 secret, 13 loadout, 15 starter, 17 the collectible that waits for a
+    // later weapon. Kind 13 stands on no board in the camp: it closes the weapons page of the backpack. The crafting,
+    // refinement and left-hand boards (10, 14, 18) are gone with the camp's menus; their pages write their own lines.
+    public string Hint(int kind, int c, int local)
+    {
+        bool explicitText = ExplicitHints();
+        // Plain wording still reads as the camp's own voice: no tables, key names or builder's terms.
+        if (kind == 0) return explicitText ? "先加入队伍，再由领队选一盏灯出发。\n最多四人同行。" : "七盏灯灭了，归途就断了七截。\n执灯的人，先在这里聚齐。";
+        if (kind == 1) return explicitText ? "本章武器：" + WeaponName(c) + "\n" + ChapterTeaching(c) : ChapterRiddle(c);
+        if (kind == 2) return explicitText ? "清理道路 → 精英 → 锻造 → 机关\n→ 圣所 → 守护者 → 点亮界灯\n本章武器：" + WeaponName(c) : ChapterRiddle(c) + "\n路上有东西拦着。";
+        if (kind == 3)
+        {
+            // What each source leaves behind; the per-kill amount depends on the difficulty, so it is not spelled out.
+            string costs = "路上的守卫会留下材料，精英留下精粹。\n锻造要 12 份材料和 3 份精粹；\n点亮本章的灯后，8 份材料可精炼武器。";
+            if (local >= 0) costs += "\n你带着 " + MaterialName(c) + " " + materials[local * 7 + Mathf.Max(1, c) - 1] + " 份 · 精粹 " + essence[local];
+            return costs;
+        }
+        if (kind == 4) return explicitText ? PuzzleTeaching(c) : PuzzleRiddle(c);
+        if (kind == 5) return explicitText ? "生命、专注和药水都已补满，\n可以换装备与特性。\n挑战开始后，队伍成员不再变动。" : "歇口气。\n这里的火不烧人。";
+        if (kind == 6) return explicitText ? BossTeaching(c) : BossRiddle(c);
+        if (kind == 7) return explicitText ? "长条是直线冲撞，扇形是横扫，环形是范围重击。\n看清地上的纹路：侧移、后退，或走进缺口。" : "地上的纹路\n在告诉你往哪躲。";
+        if (kind == 8) return explicitText ? "队伍能走多远，由走得最慢的人决定。\n交战中不能入队，要等到下一个休息处。" : "走得最慢的人，\n决定大家能走多远。";
+        if (kind == 9) return explicitText ? "简单、普通、困难，由领队决定。\n越难，守护者留下的馈赠越丰厚。" : "灯火越险，回响越沉。";
+        if (kind == 11) return explicitText ? "修好机关，就能在锻台\n与圣所之间往返。" : "修好机关，近路自开。";
+        if (kind == 12) return "支路藏着秘藏，\n不影响归途。";
+        if (kind == 17)
+        {
+            int required = 0;
+            if (c == 1) required = 4; else if (c == 3) required = 5; else if (c == 5) required = 6; else required = Mathf.Min(7, c + 1);
+            return explicitText ? "回响还锁着，需要\n" + WeaponName(required) + " 才能打开。" : "上了锁的回响。\n需要一件更晚才到手的武器。";
+        }
+        // The closing line of the backpack's weapons page: three quick slots, and a card puts its weapon into the one in use.
+        if (kind == 13) return explicitText ? "快捷位放三把，随时召唤。\n点武器：放进当前快捷位。" : "三件随身，招之即来。\n点一件，它就浮到面前。";
+        if (kind == 15) return "剑与盾稳妥，双刃凶险，长弓遥远。\n只能选一次。";
+        return "";
+    }
+
+    // What the pack's hints page says of a kind: the same words as the note, except the forge's, which the page holds
+    // in three lines with the reader's own stock at the end.
+    public string HintPage(int kind, int c, int local)
+    {
+        if (kind != 3) return Hint(kind, c, local);
+        string lines = "路上的守卫留下材料，精英留下精粹。\n锻造 12 材料 · 3 精粹；点灯后 8 材料可精炼。";
+        if (local >= 0 && c >= 1 && c <= 7) lines += "\n你带着 " + MaterialName(c) + " " + materials[local * 7 + c - 1] + " 份 · 精粹 " + essence[local];
+        return lines;
+    }
+
+    // What the words over a node say. Riddle wording names only what can be seen, after the mark of a thing to
+    // press; plain wording drops the mark and adds the order.
+    public string NodeCaption(int c, int node, bool boss, bool plain)
+    {
+        if (c < 1 || c > 7) return "»";
+        string mark = plain ? "" : "» ";
+        if (boss)
+        {
+            string[] order = { "一", "二", "三", "四", "五", "六", "七", "八" };
+            if (c == 1 && node < 3) return plain ? "种床 " + order[node] : mark + "种床藤结";
+            if (c == 2)
+            {
+                if (node < 3) return plain ? "风闸 " + order[node] : mark + "风闸";
+                if (node >= 4 && node <= 6) return plain ? "栖点 " + order[node - 4] : mark + "栖点";
+            }
+            if (c == 3 && node < 3) return plain ? "水流 " + order[node] : mark + "水流";
+            if (c == 4 && node < 4)
+            {
+                bool cooling = node % 2 == 0, left = node < 2;
+                if (plain) return (cooling ? "冷却口 " : "矿渣壳 ") + order[node];
+                return mark + (left ? "左" : "右") + (cooling ? "冷却口" : "矿渣壳");
+            }
+            if (c == 5 && node < 3) return plain ? "环印 " + order[node] : mark + "环印";
+            if (c == 6 && node < 3) return mark + "避雷柱 · " + "左中右".Substring(node, 1);
+            if (c == 7)
+            {
+                if (node < 6) return plain ? "灯序 " + order[node] + " · " + EchoName(node) : mark + "回响 · " + EchoName(node);
+                if (node < 8) return plain ? "安全灯 " + order[node - 6] : mark + "安全灯";
+            }
+            return plain ? "印记 " + (node + 1) : mark + "印记";
+        }
+        if (c == 1) return node > 1 ? Spare(plain, node) : plain ? (node == 0 ? "藤结 一 · 细" : "藤结 二 · 粗") : mark + (node == 0 ? "细藤结" : "粗藤结");
+        if (c == 2)
+        {
+            if (node == 0) return plain ? "风闸 一" : mark + "风闸";
+            if (node == 1) return plain ? "开关 二 · 去程" : mark + "去程印记";
+            if (node == 2) return plain ? "开关 三 · 回程" : mark + "回程印记";
+            return Spare(plain, node);
+        }
+        if (c == 3) return node > 1 ? Spare(plain, node) : plain ? (node == 0 ? "水道 一 · 暗流" : "水道 二 · 明流") : mark + (node == 0 ? "暗流" : "明流");
+        if (c == 4) return node > 1 ? Spare(plain, node) : plain ? (node == 0 ? "冷却口 一" : "矿渣壳 二") : mark + (node == 0 ? "冷却口" : "矿渣壳");
+        if (c == 5)
+        {
+            if (node == 3) return plain ? "镜门 四" : mark + "镜门";
+            if (node == 1) return plain ? "断环 · 假身" : mark + "断环";
+            if (node > 3) return Spare(plain, node);
+            return plain ? (node == 0 ? "月纹 一 · 实心" : "月纹 三 · 实心") : mark + "实心月纹";
+        }
+        if (c == 6) return node < 3 ? mark + "避雷柱 · " + "左中右".Substring(node, 1) : Spare(plain, node);
+        return node < 6 ? plain ? "灯序 " + "一二三四五六".Substring(node, 1) + " · " + EchoName(node) : mark + "回响 · " + EchoName(node) : Spare(plain, node);
+    }
+
+    // A node the chapter's mechanism does not use: a plain seal, which says so only in plain wording.
+    private string Spare(bool plain, int node)
+    {
+        return plain ? "印记 " + (node + 1) + " · 无关" : "» 印记";
+    }
+
+    private string EchoName(int node)
+    {
+        if (node == 0) return "林"; if (node == 1) return "风"; if (node == 2) return "潮";
+        if (node == 3) return "炉"; if (node == 4) return "镜"; return "雷";
+    }
+
     public string Objective()
     {
-        if (stage == 0) return "加入队伍 → 主机选择章节；继续可恢复共同检查点。";
-        if (stage == 1) return "入口：主机点击继续，清理必经道路。";
-        if (stage == 2) return "击败必经敌人 " + routeKilled + "/8（单人4只/合作6只同时活动）。";
-        if (stage == 3) return "击败精英，取得3份精粹；侧后攻击或完美格挡制造破绽。";
-        if (stage == 4) return "每人锻造" + WeaponName(chapter) + "（12本区材料＋3精粹），主机继续。";
-        if (stage == 5) return "回响机关 " + puzzleStep + "/" + PuzzleLength() + "：" + PuzzleHint();
-        if (stage == 6) return "圣所：补给/配置三槽/切换特性；主机继续挑战Boss。";
-        if (stage == 7 && combat != null) return combat.BossHint();
-        if (!lampLit) return "Boss已平静：操作界灯结算首通！";
-        return chapter == 7 ? "七盏界灯全部重燃。引灯者，欢迎回家。" : "界灯修复，精炼消耗8材料；主机可带队返回营地。";
+        if (stage == 0) return "营地 · 入队、选关";
+        if (stage == 1) return "入口 · 等领队出发";
+        if (stage == 2) return "清理道路 " + routeKilled + "/8";
+        if (stage == 3) return "击败精英";
+        if (stage == 4) return AllForged() ? "锻台 · 都已锻造，去触发机关" : "锻台 · 锻造" + WeaponName(chapter);
+        if (stage == 5) return "机关 " + puzzleStep + "/" + PuzzleLength();
+        if (stage == 6) return "圣所 · 准备后挑战守护者";
+        if (stage == 7) return "守护者 · " + BossName(chapter);
+        if (!lampLit) return "修复界灯";
+        return "回到营地";
     }
 }

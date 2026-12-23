@@ -1,232 +1,1054 @@
 #if UNITY_EDITOR
+using System;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+using UnityEditor;
 using VRC.SDK3.Components;
 
 public static partial class SevenLanternsWorldBuilder
 {
-    private static void BuildLocalEquipment()
+    private static readonly System.Collections.Generic.Dictionary<string, Mesh> ActorMeshes = new System.Collections.Generic.Dictionary<string, Mesh>();
+    private static Material weaponSkin;
+
+    private static void PrepareActorMaterials()
     {
-        Transform pickupRoot=Group(persistent.transform,"LocalPhysicalWeapon",new Vector3(.5f,1,-17));
-        SetLayer(pickupRoot,13); // VRChat Pickup layer; combat line tests only include Default.
-        Rigidbody body=pickupRoot.gameObject.AddComponent<Rigidbody>(); body.isKinematic=true; body.useGravity=false;
-        BoxCollider grip=pickupRoot.gameObject.AddComponent<BoxCollider>(); grip.size=new Vector3(.16f,.22f,.16f); grip.isTrigger=false;
-        VRCPickup pickup=pickupRoot.gameObject.AddComponent<VRCPickup>();
-        pickup.pickupable=true; pickup.proximity=1.5f;
-        pickup.InteractionText="拿起武器 / Pick up"; pickup.UseText="轻按攻击 / 按住蓄力";
-        weapon=Proxy<SLHWeapon>(pickupRoot.gameObject); weapon.player=player; weapon.pickup=pickup;
-        weapon.bladeTip=Group(pickupRoot,"BladeTip",new Vector3(0,0,1.05f));
-        weapon.swingSpeed=1.1f; weapon.swingDistance=.12f;
-        GameObject[] models=new GameObject[8];
-        for(int w=0;w<8;w++)
-        {
-            Transform m=Group(pickupRoot,"WeaponModel_"+w+"_"+WeaponNames[w]); BuildWeaponModel(m,w,1f);
-            SetLayer(m,2); models[w]=m.gameObject; models[w].SetActive(w==0);
-        }
-        Required(weapon,"weaponModels",models);
-        Transform shield=Group(pickupRoot,"RoundShield",new Vector3(-.22f,.05f,-.08f));
-        Part(shield,"ShieldDisk","Column",Vector3.zero,new Vector3(.48f,.09f,.48f),green,false,new Vector3(90,0,0));
-        Part(shield,"ShieldRim","Ring",new Vector3(0,0,-.055f),new Vector3(.51f,.7f,.51f),gold,false,new Vector3(90,0,0));
-        Part(shield,"ShieldBoss","Orb",new Vector3(0,0,-.11f),Vector3.one*.15f,gold);
-        SetLayer(shield,2); Required(weapon,"shieldModel",shield.gameObject);
-        Required(weapon,"attackBeam",MakeTrail(pickupRoot,"AttackBeam",gold,.035f));
-        ParticleSystem effect=Group(pickupRoot,"SkillEffect").gameObject.AddComponent<ParticleSystem>();
-        var main=effect.main; main.playOnAwake=false; main.duration=.4f; main.startLifetime=.3f; main.startSpeed=.8f;
-        main.startSize=.065f; main.startColor=new Color(1,.8f,.3f); main.maxParticles=18; main.simulationSpace=ParticleSystemSimulationSpace.World;
-        var emission=effect.emission; emission.rateOverTime=0; emission.SetBursts(new[]{new ParticleSystem.Burst(0,12)});
-        var shape=effect.shape; shape.shapeType=ParticleSystemShapeType.Cone; shape.angle=25f; shape.radius=.15f;
-        ParticleSystemRenderer pr=effect.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial=glow;
-        pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows=false;
-        effect.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear); Required(weapon,"skillEffect",effect);
-        player.weapon=weapon;
-        // Player's Recall uses this only outside a registered chapter; during adventure it recalls by the local hand.
-        player.weaponHome=Group(persistent.transform,"WeaponHome_Camp",new Vector3(.5f,1,-17));
-        Transform hud=Group(persistent.transform,"LocalHUD_HeadFollow"); hud.localScale=Vector3.one*.22f;
-        player.hudRoot=hud;
-        player.hudText=Label(hud,"HealthFocusLoadout",new Vector3(0,0,0),"生命 100 / 100　专注100\n治疗瓶2　快捷位1/2/3\nJ攻击 K技能 L格挡 H治疗\nQ/E切换 F召回 R持续救援",5.2f,1.55f,25);
-        player.objectiveText=Label(hud,"CurrentObjective",new Vector3(0,-1.23f,0),"加入队伍后开始归途",5.2f,.8f,25);
-        player.partyText=Label(hud,"PartyAndMessages",new Vector3(0,-2.55f,0),"等待存档恢复",5.2f,1.7f,24);
-        Transform[] remoteRoots=new Transform[4]; GameObject[] remoteModels=new GameObject[32];
-        for(int slot=0;slot<4;slot++)
-        {
-            Transform root=Group(persistent.transform,"RemoteWeapon_"+slot); remoteRoots[slot]=root;
-            for(int w=0;w<8;w++)
-            {
-                Transform m=Group(root,"RemoteModel_"+w); BuildWeaponModel(m,w,1f); remoteModels[slot*8+w]=m.gameObject; m.gameObject.SetActive(w==0);
-            }
-            SetLayer(root,2); root.gameObject.SetActive(false);
-        }
-        player.remoteWeaponRoots=remoteRoots; player.remoteWeaponModels=remoteModels;
+        ActorMeshes.Clear();
+        weaponSkin = SLHGeneratedArt.Actor("WeaponSkin", 1.6f);
     }
 
-    private static void BuildWeaponModel(Transform parent,int w,float scale)
+    private static void BuildLocalEquipment()
     {
-        parent.localScale=Vector3.one*scale;
-        Material accent=w==0?white:SLHGeneratedArt.Material("Chapter"+w+"_Accent",RegionColors[w],.12f);
-        // Grip at origin; weapon points along local+Z, matching hand tracking and desktop aiming.
-        if(w==0||w==1)
+        // The local copy has its own material so attack feedback never tints what other players see.
+        Material localSkin = SLHGeneratedArt.Actor("WeaponSkin_Local", 1.6f);
+        // The words in the air over the route, every one of them, turned to the reader and sorted by a single driver.
+        // The chapters are built by now, so the lists are whole.
+        SLHPrompts prompts = Proxy<SLHPrompts>(Group(persistent.transform, "LocalPrompts").gameObject);
+        Required(prompts, "lines", PromptTexts.ToArray()); Required(prompts, "reach", PromptReach.ToArray());
+        // The weapon is not in the world until its owner calls for it. Where it is put when they do is the runtime's
+        // (SLHWeapon.Recall); the generator only needs a resting transform for the few frames before it is placed.
+        Vector3 home = new Vector3(-2f, 1.22f, -16f);
+        Quaternion homeTurn = Quaternion.Euler(-108f, 50f, 0f);
+        Transform pickupRoot = Group(persistent.transform, "LocalPhysicalWeapon", home);
+        pickupRoot.localRotation = homeTurn;
+        SetLayer(pickupRoot, 13); // VRChat Pickup layer; combat line tests only include Default.
+        Rigidbody body = pickupRoot.gameObject.AddComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
+        BoxCollider grip = pickupRoot.gameObject.AddComponent<BoxCollider>(); grip.size = new Vector3(.24f, .3f, .22f); grip.isTrigger = false;
+        VRCPickup pickup = pickupRoot.gameObject.AddComponent<VRCPickup>();
+        pickup.pickupable = true; pickup.proximity = 1.5f;
+        // VRChat Auto Hold: grab once and the weapon stays attached to the hand; grab it again to put it down. The
+        // use key keeps attacking while it is held. (creators.vrchat.com/worlds/components/vrc_pickup)
+        pickup.AutoHold = VRCPickup.AutoHoldMode.Yes;
+        // Taken freely. "Any" is VRChat's free hold: the weapon keeps whatever orientation the hand gives it as it takes
+        // hold, so it can be held by the haft or by the blade, swung from the head of a hammer or pointed like a staff,
+        // as the player likes. No Exact Grip. (The other orientations are Grip, Gun and Sacred: all of them fixed.)
+        pickup.orientation = VRCPickup.PickupOrientation.Any;
+        pickup.InteractionText = "拿起武器 / Grab"; pickup.UseText = "点按攻击 / 按住技能";
+        weapon = Proxy<SLHWeapon>(pickupRoot.gameObject); weapon.player = player; weapon.pickup = pickup;
+        weapon.bladeTip = Group(pickupRoot, "BladeTip", new Vector3(0, 0, 1.05f));
+        weapon.swingSpeed = 1.1f; weapon.swingDistance = .12f;
+        // Twenty-two places: the traveller's set, the seven chapter weapons, the twelve crafted pieces, the round shield's
+        // id left empty (it rides in the left hand on its own), and the hidden staff.
+        GameObject[] models = new GameObject[SLHGame.WeaponCount];
+        for (int w = 0; w < SLHGame.WeaponCount; w++)
         {
-            Part(parent,"SwordGrip","Column",new Vector3(0,0,-.12f),new Vector3(.09f,.28f,.09f),wood,false,new Vector3(90,0,0));
-            Box(parent,"SwordGuard",new Vector3(0,0,.06f),new Vector3(.32f,.06f,.08f),gold,false);
-            Part(parent,"SwordBlade","Crystal",new Vector3(0,0,.55f),new Vector3(w==1?.18f:.13f,.055f,.92f),accent,false,new Vector3(90,0,0));
-            if(w==1) for(int s=-1;s<=1;s+=2) Part(parent,"SproutLeaf","Crystal",new Vector3(s*.1f,0,.22f),new Vector3(.18f,.045f,.35f),green,false,new Vector3(0,s*30,0));
+            if (w == SLHGame.RoundShield) { models[w] = Group(pickupRoot, "WeaponModel_20_empty").gameObject; models[w].SetActive(false); continue; }
+            Transform m = WeaponModel(pickupRoot, "WeaponModel_" + w + "_" + GearNames[w], w, 1f, localSkin);
+            SetLayer(m, 2); models[w] = m.gameObject; models[w].SetActive(w == 0);
         }
-        else if(w==2)
+        Required(weapon, "weaponModels", models);
+        Required(weapon, "attackBeam", MakeTrail(pickupRoot, "AttackBeam", gold, .035f));
+        // Slash trail: a ribbon that follows the blade tip for a moment after every swing. Its colour is the weapon's
+        // element, set by the runtime.
+        LineRenderer slash = Group(pickupRoot, "SlashTrail").gameObject.AddComponent<LineRenderer>();
+        slash.sharedMaterial = SLHGeneratedArt.Overlay("Trail_Additive", SLHGeneratedArt.AdditiveShaderName, new Color(1f, .84f, .5f), "LightPool");
+        slash.positionCount = 12; slash.startWidth = .09f; slash.endWidth = .01f; slash.useWorldSpace = true;
+        slash.shadowCastingMode = ShadowCastingMode.Off; slash.receiveShadows = false; slash.enabled = false;
+        for (int i = 0; i < 12; i++) slash.SetPosition(i, Vector3.zero);
+        Required(weapon, "slashTrail", slash);
+        // While the weapon floats untended, a few motes of its element's light rise from it: a thing waiting to be taken.
+        ParticleSystem aura = Group(pickupRoot, "Aura").gameObject.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule auraMain = aura.main; auraMain.playOnAwake = false; auraMain.loop = true; auraMain.duration = 2.4f;
+        auraMain.startLifetime = new ParticleSystem.MinMaxCurve(.9f, 1.6f); auraMain.startSpeed = new ParticleSystem.MinMaxCurve(.12f, .3f);
+        auraMain.startSize = new ParticleSystem.MinMaxCurve(.02f, .045f); auraMain.maxParticles = 40; auraMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        auraMain.startColor = new Color(1f, .86f, .5f);
+        ParticleSystem.EmissionModule auraEmission = aura.emission; auraEmission.rateOverTime = 14f;
+        ParticleSystem.ShapeModule auraShape = aura.shape; auraShape.shapeType = ParticleSystemShapeType.Box; auraShape.scale = new Vector3(.12f, .5f, .12f);
+        ParticleSystemRenderer auraRenderer = aura.GetComponent<ParticleSystemRenderer>();
+        auraRenderer.sharedMaterial = SLHGeneratedArt.Particles("Aura_Additive", new Color(1f, .86f, .5f), "LightPool");
+        auraRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; auraRenderer.receiveShadows = false;
+        aura.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); Required(weapon, "aura", aura);
+        // Hit sparks burst wherever an attack lands.
+        ParticleSystem sparks = Group(persistent.transform, "HitSparks").gameObject.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule sparkMain = sparks.main; sparkMain.playOnAwake = false; sparkMain.loop = false; sparkMain.duration = .1f;
+        sparkMain.startLifetime = new ParticleSystem.MinMaxCurve(.22f, .45f); sparkMain.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 5f);
+        sparkMain.startSize = new ParticleSystem.MinMaxCurve(.04f, .09f); sparkMain.maxParticles = 160; sparkMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        sparkMain.startColor = new ParticleSystem.MinMaxGradient(Color.white);
+        ParticleSystem.EmissionModule sparkEmission = sparks.emission; sparkEmission.rateOverTime = 0;
+        ParticleSystem.ShapeModule sparkShape = sparks.shape; sparkShape.shapeType = ParticleSystemShapeType.Sphere; sparkShape.radius = .12f;
+        Gradient sparkFade = new Gradient();
+        sparkFade.SetKeys(new[] { new GradientColorKey(new Color(1f, .98f, .9f), 0f), new GradientColorKey(new Color(1f, .62f, .2f), 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .4f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.ColorOverLifetimeModule sparkColour = sparks.colorOverLifetime; sparkColour.enabled = true; sparkColour.color = new ParticleSystem.MinMaxGradient(sparkFade);
+        ParticleSystemRenderer sparkRenderer = sparks.GetComponent<ParticleSystemRenderer>();
+        sparkRenderer.sharedMaterial = SLHGeneratedArt.Particles("Sparks_Additive", new Color(1f, .84f, .5f), "LightPool");
+        sparkRenderer.shadowCastingMode = ShadowCastingMode.Off; sparkRenderer.receiveShadows = false;
+        sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); Required(weapon, "hitEffect", sparks);
+        ParticleSystem effect = Group(pickupRoot, "SkillEffect").gameObject.AddComponent<ParticleSystem>();
+        var main = effect.main; main.playOnAwake = false; main.duration = .4f; main.startLifetime = .3f; main.startSpeed = .8f;
+        main.startSize = .065f; main.startColor = new Color(1, .8f, .3f); main.maxParticles = 18; main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var emission = effect.emission; emission.rateOverTime = 0; emission.SetBursts(new[] { new ParticleSystem.Burst(0, 12) });
+        var shape = effect.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 25f; shape.radius = .15f;
+        ParticleSystemRenderer pr = effect.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = glowParticle();
+        pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); Required(weapon, "skillEffect", effect);
+        // The hidden staff's burst gathering at the tip while its skill is held for: a ball of crimson light the
+        // runtime swells over the hold.
+        Transform charge = Group(pickupRoot, "ChargeOrb");
+        charge.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Orb");
+        MeshRenderer chargeSkin = charge.gameObject.AddComponent<MeshRenderer>();
+        Material chargeMaterial = SLHGeneratedArt.Fx("FxChargeOrb");
+        chargeMaterial.color = new Color(1f, .24f, .16f, 1f); chargeMaterial.SetFloat("_Mode", 2f);
+        chargeSkin.sharedMaterial = chargeMaterial;
+        chargeSkin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; chargeSkin.receiveShadows = false;
+        charge.gameObject.SetActive(false); weapon.chargeOrb = chargeSkin; Required(weapon, "chargeOrb", chargeSkin);
+        // Skill ring: a band of light that races out from under the player when a skill fires.
+        // The ring is a band of light drawn with the marks' shader, soft across its band and fading by its alpha.
+        Material ringMaterial = SLHGeneratedArt.Fx("SkillRing");
+        ringMaterial.color = new Color(1f, .8f, .4f, 1f); ringMaterial.SetFloat("_Mode", 3f); ringMaterial.SetFloat("_Ring", .95f); ringMaterial.SetFloat("_Band", .07f); ringMaterial.SetFloat("_Power", 1.8f);
+        GameObject ring = Group(persistent.transform, "SkillRing", new Vector3(0, -30, 0)).gameObject;
+        ring.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("ThinRing");
+        MeshRenderer ringRenderer = ring.AddComponent<MeshRenderer>(); ringRenderer.sharedMaterial = ringMaterial;
+        ringRenderer.shadowCastingMode = ShadowCastingMode.Off; ringRenderer.receiveShadows = false;
+        ring.SetActive(false);
+        Required(weapon, "skillRing", ring); Required(weapon, "ringMaterial", ringMaterial);
+        player.weapon = weapon;
+        // Out of the world until called for: the runtime brings it in (SLHWeapon.ShowWeapon).
+        // What other players hold: one model per weapon per party slot.
+        Transform[] remoteRoots = new Transform[4]; GameObject[] remoteModels = new GameObject[4 * SLHGame.WeaponCount];
+        for (int slot = 0; slot < 4; slot++)
         {
-            Part(parent,"ReturningRingBlade","Ring",new Vector3(0,0,.3f),new Vector3(.64f,.5f,.64f),gold);
-            for(int i=0;i<3;i++) Part(parent,"WindBlade","Crystal",new Vector3(Mathf.Sin(i*2.0944f)*.31f,0,.3f+Mathf.Cos(i*2.0944f)*.31f),new Vector3(.2f,.06f,.32f),accent,false,new Vector3(0,i*120,0));
+            Transform root = Group(persistent.transform, "RemoteWeapon_" + slot); remoteRoots[slot] = root;
+            for (int w = 0; w < SLHGame.WeaponCount; w++)
+            {
+                if (w == SLHGame.RoundShield) { remoteModels[slot * SLHGame.WeaponCount + w] = Group(root, "RemoteModel_20_empty").gameObject; continue; }
+                Transform m = WeaponModel(root, "RemoteModel_" + w + "_" + GearNames[w], w, 1f, weaponSkin);
+                remoteModels[slot * SLHGame.WeaponCount + w] = m.gameObject; m.gameObject.SetActive(w == 0);
+            }
+            SetLayer(root, 2); root.gameObject.SetActive(false);
         }
-        else if(w==3||w==6)
+        player.remoteWeaponRoots = remoteRoots; player.remoteWeaponModels = remoteModels;
+        // The left hand: the traveller's round shield and the six crafted shields, on a pickup of their own as the
+        // weapon is: taken up freely with the grip and held as the player likes, waiting by the hip while it is not
+        // (SLHShield). It is not in the world until a shield is equipped. Every shield's face is turned to the root's
+        // +Z, which looks the way the player faces while the shield waits.
+        Transform shieldRoot = Group(persistent.transform, "LocalPhysicalShield", home + Vector3.up);
+        SetLayer(shieldRoot, 13); // VRChat Pickup layer; combat line tests only include Default.
+        Rigidbody shieldBody = shieldRoot.gameObject.AddComponent<Rigidbody>(); shieldBody.isKinematic = true; shieldBody.useGravity = false;
+        BoxCollider shieldGrip = shieldRoot.gameObject.AddComponent<BoxCollider>(); shieldGrip.size = new Vector3(.46f, .56f, .1f); shieldGrip.isTrigger = false;
+        VRCPickup shieldPickup = shieldRoot.gameObject.AddComponent<VRCPickup>();
+        shieldPickup.pickupable = true; shieldPickup.proximity = 1.2f;
+        // Grab once and it stays in the hand; grip again to put it down. Taken freely, as the weapon is.
+        shieldPickup.AutoHold = VRCPickup.AutoHoldMode.Yes;
+        shieldPickup.orientation = VRCPickup.PickupOrientation.Any;
+        shieldPickup.InteractionText = "拿起盾 / Grab"; shieldPickup.UseText = "按住格挡";
+        SLHShield shield = Proxy<SLHShield>(shieldRoot.gameObject); shield.game = game; shield.player = player; shield.pickup = shieldPickup;
+        GameObject[] shields = new GameObject[OffHandOrder.Length];
+        AddShieldModels(shieldRoot, shields, 0, localSkin);
+        Required(shield, "models", shields); Required(shield, "items", OffHandOrder);
+        shieldRoot.gameObject.SetActive(false);
+        player.shield = shield; Required(player, "shield", shield);
+        Transform[] remoteOffHands = new Transform[4]; GameObject[] remoteShields = new GameObject[4 * OffHandOrder.Length];
+        for (int slot = 0; slot < 4; slot++)
         {
-            Part(parent,"LongShaft","Column",new Vector3(0,0,.35f),new Vector3(.08f,1.8f,.08f),w==3?wood:gold,false,new Vector3(90,0,0));
-            Part(parent,w==3?"TideCrystal":"LightningSpearHead","Crystal",new Vector3(0,0,1.3f),new Vector3(w==3?.3f:.2f,.1f,w==3?.4f:.65f),accent,false,new Vector3(90,0,0));
-            if(w==3) Part(parent,"TideCrown","Ring",new Vector3(0,0,1.1f),new Vector3(.42f,.5f,.42f),gold,false,new Vector3(90,0,0));
-            if(w==6) for(int s=-1;s<=1;s+=2) Box(parent,"ConductorFork",new Vector3(s*.14f,0,1.08f),new Vector3(.05f,.05f,.4f),gold,false);
+            Transform root = Group(persistent.transform, "RemoteOffHand_" + slot); remoteOffHands[slot] = root;
+            AddShieldModels(root, remoteShields, slot * OffHandOrder.Length, weaponSkin);
+            SetLayer(root, 2); root.gameObject.SetActive(false);
         }
-        else if(w==4)
+        player.remoteOffHandRoots = remoteOffHands; player.remoteOffHandModels = remoteShields;
+        Required(player, "offHandItems", OffHandOrder);
+        BuildHud();
+        BuildFeedbackAudio();
+        BuildBelt();
+        BuildCombatFX();
+        BuildBackpack();
+        pickupRoot.gameObject.SetActive(false);
+    }
+
+    // What a left hand can carry besides nothing, in the order of SLHPlayer.offHandItems and the shield rack.
+    private static readonly int[] OffHandOrder = { SLHGame.RoundShield, 10, 11, 12, 17, 18, 19 };
+
+    // Seven shield models under one root, each switched on by itself; the root shows or hides them all.
+    private static void AddShieldModels(Transform root, GameObject[] models, int offset, Material skin)
+    {
+        // The round shield is lathed face-up; tipped forward, its face looks out of the fist and its grip lies in it.
+        Transform round = Group(root, "OffHand_" + SLHGame.RoundShield + "_圆盾", new Vector3(0f, 0f, .04f));
+        round.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        Skinned(round, Stored("Shield", -1, false, -1, -1), skin);
+        SetLayer(round, 2); models[offset] = round.gameObject; round.gameObject.SetActive(false);
+        for (int i = 1; i < OffHandOrder.Length; i++)
         {
-            Part(parent,"HammerHaft","Column",new Vector3(0,0,.3f),new Vector3(.12f,1.15f,.12f),wood,false,new Vector3(90,0,0));
-            Box(parent,"MassiveHammerHead",new Vector3(0,0,.86f),new Vector3(.72f,.38f,.35f),gold,false);
-            for(int s=-1;s<=1;s+=2) Box(parent,"HammerFace",new Vector3(s*.37f,0,.86f),new Vector3(.06f,.42f,.39f),accent,false);
+            int item = OffHandOrder[i];
+            Transform m = WeaponModel(root, "OffHand_" + item + "_" + GearNames[item], item, 1f, skin);
+            SetLayer(m, 2); models[offset + i] = m.gameObject; m.gameObject.SetActive(false);
         }
-        else if(w==5)
+    }
+
+    // One voice for what only the local player should hear: their own swing, the coin, the tick of a button. It plays
+    // in two dimensions from a plain source, so nothing in the world needs a spatial mixer. The clips are synthesised
+    // by the generator (SLHGeneratedAudio): the world carries no recorded audio.
+    private static void BuildFeedbackAudio()
+    {
+        AudioSource audio = Group(persistent.transform, "LocalFeedbackAudio").gameObject.AddComponent<AudioSource>();
+        audio.playOnAwake = false; audio.loop = false; audio.spatialBlend = 0f; audio.volume = .85f;
+        audio.dopplerLevel = 0f;
+        player.feedbackAudio = audio;
+        Required(player, "feedbackAudio", audio);
+        AudioClip[] clips = Sounds();
+        Required(player, "soundSwing", clips[0]); Required(player, "soundHit", clips[1]); Required(player, "soundSkill", clips[2]);
+        Required(player, "soundBlock", clips[3]); Required(player, "soundHurt", clips[4]); Required(player, "soundDown", clips[5]);
+        Required(player, "soundPickup", clips[6]); Required(player, "soundCollect", clips[7]); Required(player, "soundClick", clips[8]);
+        Required(player, "soundLamp", clips[9]); Required(player, "soundDash", clips[10]);
+    }
+
+    // The synthesised clips, built once per generation in the order of SLHGeneratedAudio.Names: the first eleven are
+    // the player's own feedback, the rest what an enemy's attack sounds like from where it stands.
+    private static AudioClip[] sounds;
+    private static AudioClip[] Sounds()
+    {
+        if (sounds != null && sounds.Length == SLHGeneratedAudio.Names.Length) return sounds;
+        sounds = SLHGeneratedAudio.Build();
+        if (sounds.Length != SLHGeneratedAudio.Names.Length) throw new InvalidOperationException("The sound generator returned " + sounds.Length + " clips; expected " + SLHGeneratedAudio.Names.Length + ".");
+        return sounds;
+    }
+
+    // Three one-shot items hang on the left hip, where a hand finds them without looking: grip one to use it.
+    // Each is a plain VRChat pickup without auto hold, so it acts at once and lets go of the hand again.
+    private static void BuildBelt()
+    {
+        string[] names = { "PotionBottle", "SlotBuckle", "RescueBuckle" };
+        Vector3[] offsets = { new Vector3(-.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f) };
+        string[] texts = { "药瓶：抓一下喝一瓶", "换位扣：抓一下召唤下一个快捷位的武器", "扶起扣：抓一下扶起身边的队友" };
+        Vector3 start = game.campSpawn != null ? game.campSpawn.position : Vector3.zero;
+        for (int kind = 0; kind < 3; kind++)
         {
-            Part(parent,"MoonBowLimbs","Bow",new Vector3(0,0,.3f),new Vector3(.7f,.7f,1.5f),gold,false,new Vector3(0,0,90));
-            Box(parent,"BowString",new Vector3(.09f,0,.3f),new Vector3(.025f,.025f,1.3f),white,false);
-            Box(parent,"EnergyArrow",new Vector3(0,0,.6f),new Vector3(.035f,.035f,.9f),accent,false);
-            Part(parent,"ArrowPoint","Crystal",new Vector3(0,0,1.08f),new Vector3(.12f,.12f,.2f),white,false,new Vector3(90,0,0));
+            Transform item = Group(persistent.transform, "Belt_" + names[kind], start + offsets[kind]);
+            Rigidbody body = item.gameObject.AddComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
+            BoxCollider grip = item.gameObject.AddComponent<BoxCollider>(); grip.size = new Vector3(.14f, .22f, .14f); grip.isTrigger = false;
+            VRCPickup pickup = item.gameObject.AddComponent<VRCPickup>();
+            pickup.pickupable = true; pickup.proximity = .8f;
+            pickup.AutoHold = VRCPickup.AutoHoldMode.No;
+            pickup.orientation = VRCPickup.PickupOrientation.Any;
+            pickup.InteractionText = texts[kind]; pickup.UseText = "";
+            SLHGear gear = Proxy<SLHGear>(item.gameObject);
+            gear.game = game; gear.player = player; gear.pickup = pickup; gear.kind = kind;
+            Required(gear, "hangOffset", offsets[kind]);
+            Skinned(Group(item, "Mesh"), GearMesh(kind), weaponSkin);
+            SetLayer(item, 13); // VRChat Pickup layer, as the weapon.
+        }
+    }
+
+    private static Mesh GearMesh(int kind)
+    {
+        Mesh mesh;
+        string name = "Gear_" + kind;
+        if (ActorMeshes.TryGetValue(name, out mesh)) return mesh;
+        SLHGeneratedArt.MeshBuilderClass builder = SLHGeneratedArt.Builder();
+        builder.Actor();
+        SLHActorArt.BuildGear(builder, kind);
+        mesh = SLHGeneratedArt.StoreMesh(builder, SLHGeneratedArt.WeaponFolder, name);
+        ActorMeshes.Add(name, mesh);
+        return mesh;
+    }
+
+    // ---------------------------------------------------------------- HUD
+
+    // One compact panel in the lower right of the view: bars and short coloured lines on a single ink plate.
+    // Layout units are 0.58 mm (the root is scaled by 0.00058), so the plate is 1120 × 594 units, 65 × 34 cm, and a
+    // 36-unit character subtends about 1.45 degrees at the 0.82 m reading distance. The plate only shows once the
+    // player has joined; the lines are separate canvases, so the first step can float on its own before that.
+    // Legacy UI.Text drops a whole line that does not fit, and one line of this font is always 48 canvas units
+    // tall whatever the scale: every box here is sized as (48 × lines + padding) × em / 32.
+    private const float HudUnit = .00058f;
+    private static Sprite hudSprite;
+    // Every bar and line of the HUD draws with one material that ignores depth: the desktop view models stand between
+    // the eyes and the plate, and the plate has to read over them.
+    private static Material hudMaterial;
+
+    // The one material that ignores depth, whoever asks for it first: the enemy pool, with its plates, is built
+    // before the HUD, and both draw with it.
+    private static Material InterfaceMaterial()
+    {
+        if (hudMaterial == null) hudMaterial = SLHGeneratedArt.Interface();
+        return hudMaterial;
+    }
+
+    private static void BuildHud()
+    {
+        Transform hud = Group(persistent.transform, "LocalHUD_HeadFollow"); hud.localScale = Vector3.one * HudUnit;
+        player.hudRoot = hud;
+        hudSprite = BarSprite();
+        hudMaterial = InterfaceMaterial();
+        GameObject plate = new GameObject("Plate", typeof(RectTransform), typeof(Canvas));
+        plate.transform.SetParent(hud, false);
+        Canvas canvas = plate.GetComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace;
+        // The plate runs from the top of the vitals line (+272) to under the party lines (-322). The weapon line sits
+        // under the bars, where the eye goes to see what is in hand.
+        RectTransform plateRect = plate.GetComponent<RectTransform>();
+        plateRect.anchoredPosition = new Vector2(0f, -25f);
+        plateRect.sizeDelta = new Vector2(1120f, 594f);
+        Transform face = plate.transform;
+        // The plate, the spine and the bars are drawn with the generator's own sliced panel and round-ended bar, as
+        // the enemy plates are, so the ink covers every line the plate was sized for.
+        Sprite panel = SLHGeneratedIcons.Icon("Panel"), bar = SLHGeneratedIcons.Icon("Bar");
+        HudImage(face, "InkPlate", 0, 0, 1120, 594, new Color(.05f, .07f, .065f, .86f), false, panel);
+        HudImage(face, "Spine", -552, 0, 6, 570, Jade, false, bar);
+        HudImage(face, "HealthBack", 0, 197, 1052, 30, new Color(.24f, .07f, .06f, .92f), false, bar);
+        player.healthFill = HudImage(face, "HealthFill", 0, 197, 1052, 30, new Color(1f, .36f, .3f), true, bar);
+        HudImage(face, "FocusBack", 0, 169, 600, 18, new Color(.05f, .13f, .17f, .92f), false, bar);
+        player.focusFill = HudImage(face, "FocusFill", 0, 169, 600, 18, new Color(.45f, .84f, .92f), true, bar);
+        // The dash recovers along the rest of the focus row: its chevrons, then a gold bar that is full when the next
+        // dash is ready.
+        HudImage(face, "DashIcon", 322, 169, 30, 30, GoldText, false, SLHGeneratedIcons.Icon("Dash"));
+        HudImage(face, "DashBack", 436, 169, 180, 18, new Color(.17f, .14f, .06f, .92f), false, bar);
+        player.dashFill = HudImage(face, "DashFill", 436, 169, 180, 18, GoldText, true, bar);
+        HudImage(face, "Divider", 0, 152, 1060, 2, new Color(.96f, .79f, .36f, .34f));
+        HudImage(face, "Divider2", 0, -61, 1060, 2, new Color(.96f, .79f, .36f, .34f));
+        player.hudText = HudText(hud, "Vitals", 0, 272, 1060, 57, 36, IvoryText, TextAnchor.MiddleLeft);
+        // What is in hand: the weapon in gold, then what the left hand carries. Its colour comes from rich text.
+        player.weaponText = HudText(hud, "Weapon", 0, 146, 1060, 48, 30, IvoryText, TextAnchor.MiddleLeft);
+        player.slotText = HudText(hud, "Slots", 0, 94, 1060, 58, 36, Tide, TextAnchor.MiddleLeft);
+        // Two lines each: every kind of material a returning party carries, and a notice after the objective.
+        player.lootText = HudText(hud, "Loot", 0, 32, 1080, 88, 28, Ember, TextAnchor.UpperLeft);
+        player.objectiveText = HudText(hud, "Objective", 0, -66, 1060, 100, 32, IvoryText, TextAnchor.UpperLeft);
+        // Teammates, a marker call, and the controls of the device in hand: at most four lines.
+        player.partyText = HudText(hud, "Party", 0, -170, 1080, 150, 24, Slate, TextAnchor.UpperLeft);
+        player.hudPlate = plate;
+    }
+
+    // The sprite every thin rule of the HUD is drawn with; the bars carry the generator's own sprite instead. A filled
+    // Image needs a sprite too, or it falls back to a full quad and ignores fillAmount. The enemy pool is built before
+    // the HUD, so whichever needs it first fetches it.
+    private static Sprite BarSprite()
+    {
+        if (hudSprite == null) hudSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
+        if (hudSprite == null) throw new InvalidOperationException("Unity's built-in UI sprite is missing; the bars need it to clip their fill.");
+        return hudSprite;
+    }
+
+    // `top` is the upper edge in layout units; the image is centred at (x, y).
+    private static Image HudImage(Transform parent, string name, float x, float y, float width, float height, Color colour, bool filled = false, Sprite sprite = null)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(x, y); rect.sizeDelta = new Vector2(width, height);
+        Image image = go.GetComponent<Image>(); image.sprite = sprite != null ? sprite : hudSprite; image.color = colour; image.raycastTarget = false;
+        image.material = hudMaterial;
+        if (filled) { image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.fillAmount = 1f; }
+        else if (image.sprite != null && image.sprite.border.sqrMagnitude > 0f) image.type = Image.Type.Sliced;
+        return image;
+    }
+
+    // A HUD line in its own small canvas, so every glyph still comes from the single 32 px font atlas.
+    // `em` is the character height in layout units.
+    private static Text HudText(Transform hud, string name, float x, float top, float width, float height, int em, Color colour, TextAnchor anchor)
+    {
+        return WorldText(hud, name, x, top, width, height, em, colour, anchor, hudMaterial);
+    }
+
+    // A line of text in its own small canvas under any parent, in front of what the parent draws. With a material it
+    // draws over everything, as the HUD does; without one it is part of the world and a wall still hides it.
+    private static Text WorldText(Transform parent, string name, float x, float top, float width, float height, int em, Color colour, TextAnchor anchor, Material material)
+    {
+        GameObject canvasObject = new GameObject(name, typeof(RectTransform), typeof(Canvas));
+        canvasObject.transform.SetParent(parent, false);
+        canvasObject.transform.localPosition = new Vector3(x, top - height * .5f, -3f);
+        Canvas canvas = canvasObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace;
+        float stretch = 32f / em;                                   // canvas units per layout unit
+        RectTransform rect = canvasObject.GetComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(width * stretch, height * stretch); rect.localScale = Vector3.one * (em / 32f);
+        GameObject textObject = new GameObject("ChineseText", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        textObject.transform.SetParent(canvasObject.transform, false);
+        // The HUD material only ignores depth; the glyph texture still comes from the font.
+        Text label = textObject.GetComponent<Text>(); label.font = font; label.fontSize = 32;
+        if (material != null) label.material = material;
+        label.supportRichText = true; label.text = ""; label.color = colour; label.alignment = anchor;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Truncate; label.raycastTarget = false;
+        RectTransform tr = label.rectTransform; tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one;
+        tr.offsetMin = new Vector2(8f * stretch, 1f * stretch); tr.offsetMax = new Vector2(-8f * stretch, -1f * stretch);
+        // A thin dark outline keeps the first step readable over bright ground, before there is a plate behind it.
+        Outline outline = textObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, .8f); outline.effectDistance = new Vector2(1.1f, -1.1f);
+        return label;
+    }
+
+    // ---------------------------------------------------------------- skills, strikes and the backpack
+
+    // The shapes a skill is drawn with (SLHCombatFX): twelve shapes of light that take any form and colour, three
+    // pillars and a dome, six lines in two strokes each, six travelling shapes with their streaks, seven hues of
+    // burst in three weights, white sparks and smoke, three point lights, ten lines of number text, the hunter's
+    // mark and a voice for the staff's burst. None casts a shadow, none is synchronised: every client draws the same
+    // record of a cast.
+    private static void BuildCombatFX()
+    {
+        AudioClip[] sounds = Sounds();
+        Transform root = Group(persistent.transform, "CombatFX");
+        SLHCombatFX fx = Proxy<SLHCombatFX>(root.gameObject);
+        fx.game = game; fx.player = player;
+        MeshRenderer[] flashes = new MeshRenderer[12];
+        for (int i = 0; i < flashes.Length; i++)
+        {
+            Transform flash = Group(root, "Flash_" + i);
+            flash.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Disc");
+            MeshRenderer renderer = flash.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = SLHGeneratedArt.Fx("FxFlash_" + i);
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
+            flash.gameObject.SetActive(false); flashes[i] = renderer;
+        }
+        Required(fx, "flashes", flashes);
+        Required(fx, "discShapes", new Mesh[] { SLHGeneratedArt.Mesh("Disc"), SLHGeneratedArt.Mesh("Ring"), SLHGeneratedArt.Mesh("ThinRing"), SLHGeneratedArt.Mesh("Cracks"), SLHGeneratedArt.Mesh("Vines"), SLHGeneratedArt.Mesh("SlashArc") });
+        MeshRenderer[] pillars = new MeshRenderer[3];
+        for (int i = 0; i < pillars.Length; i++)
+        {
+            Transform pillar = Group(root, "Pillar_" + i);
+            pillar.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Pillar");
+            MeshRenderer renderer = pillar.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = SLHGeneratedArt.Fx("FxPillar_" + i);
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
+            pillar.gameObject.SetActive(false); pillars[i] = renderer;
+        }
+        Required(fx, "pillars", pillars);
+        Transform dome = Group(root, "Dome");
+        dome.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Dome");
+        MeshRenderer domeSkin = dome.gameObject.AddComponent<MeshRenderer>();
+        domeSkin.sharedMaterial = SLHGeneratedArt.Fx("FxDome");
+        domeSkin.shadowCastingMode = ShadowCastingMode.Off; domeSkin.receiveShadows = false;
+        dome.gameObject.SetActive(false); fx.dome = domeSkin; Required(fx, "dome", domeSkin);
+        LineRenderer[] lines = new LineRenderer[6], halos = new LineRenderer[6];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            LineRenderer line = Group(root, "Line_" + i).gameObject.AddComponent<LineRenderer>();
+            line.sharedMaterial = SLHGeneratedArt.Fx("FxLine_" + i);
+            line.positionCount = 12; line.startWidth = .07f; line.endWidth = .03f; line.useWorldSpace = true;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; line.receiveShadows = false; line.enabled = false;
+            lines[i] = line;
+            LineRenderer halo = Group(root, "Halo_" + i).gameObject.AddComponent<LineRenderer>();
+            halo.sharedMaterial = SLHGeneratedArt.Fx("FxHalo_" + i);
+            halo.positionCount = 12; halo.startWidth = .34f; halo.endWidth = .12f; halo.useWorldSpace = true;
+            halo.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; halo.receiveShadows = false; halo.enabled = false;
+            halos[i] = halo;
+        }
+        Required(fx, "lines", lines); Required(fx, "halos", halos);
+        Transform[] travellers = new Transform[6]; MeshRenderer[] travellerSkins = new MeshRenderer[6]; LineRenderer[] trails = new LineRenderer[6];
+        for (int i = 0; i < travellers.Length; i++)
+        {
+            Transform traveller = Group(root, "Traveller_" + i);
+            traveller.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Orb");
+            MeshRenderer renderer = traveller.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = SLHGeneratedArt.Fx("FxTraveller_" + i);
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
+            traveller.gameObject.SetActive(false); travellers[i] = traveller; travellerSkins[i] = renderer;
+            LineRenderer trail = Group(root, "Trail_" + i).gameObject.AddComponent<LineRenderer>();
+            trail.sharedMaterial = SLHGeneratedArt.Fx("FxTrail_" + i);
+            trail.positionCount = 2; trail.startWidth = .22f; trail.endWidth = .05f; trail.useWorldSpace = true;
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; trail.receiveShadows = false; trail.enabled = false;
+            trails[i] = trail;
+        }
+        Required(fx, "travellers", travellers); Required(fx, "travellerSkins", travellerSkins); Required(fx, "trails", trails);
+        Required(fx, "travellerShapes", new Mesh[] { SLHGeneratedArt.Mesh("Orb"), SLHGeneratedArt.Mesh("Bow"), SLHGeneratedArt.Mesh("Arrow"), SLHGeneratedArt.Mesh("ThinRing"), SLHGeneratedArt.Mesh("Ring"), SLHGeneratedArt.Mesh("SlashArc") });
+        string[] hues = { "Gold", "Green", "Teal", "Blue", "Orange", "Violet", "Crimson" };
+        Color[] colours = { new Color(1f, .84f, .46f), new Color(.62f, 1f, .56f), new Color(.56f, 1f, .9f), new Color(.5f, .8f, 1f), new Color(1f, .62f, .26f), new Color(.82f, .68f, 1f), new Color(1f, .24f, .16f) };
+        ParticleSystem[] sparks = new ParticleSystem[7], orbs = new ParticleSystem[7], motes = new ParticleSystem[7];
+        for (int i = 0; i < colours.Length; i++)
+        {
+            // Sparks fly and fall; orbs swell and drift; motes hang about.
+            sparks[i] = Grains(root, "Sparks_" + hues[i], colours[i], .35f, .8f, 2.5f, 7f, .04f, .11f, 400, 1.1f, .15f, "Sparks");
+            orbs[i] = Grains(root, "Orbs_" + hues[i], colours[i], .5f, 1.2f, .5f, 2.4f, .22f, .6f, 240, -.05f, .3f, "Sparks", false);
+            motes[i] = Grains(root, "Motes_" + hues[i], colours[i], .8f, 1.8f, .15f, .7f, .03f, .07f, 400, .05f, .6f, "Sparks", false);
+        }
+        Required(fx, "sparks", sparks); Required(fx, "orbs", orbs); Required(fx, "motes", motes);
+        ParticleSystem white = Grains(root, "WhiteSparks", new Color(1f, .98f, .92f), .3f, .6f, 3f, 8f, .04f, .1f, 300, 1.1f, .2f, "Sparks");
+        white.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); fx.whiteSparks = white; Required(fx, "whiteSparks", white);
+        ParticleSystem smoke = Grains(root, "Smoke", new Color(.27f, .26f, .24f), .7f, 1.4f, .4f, 1.2f, .4f, 1.1f, 240, -.08f, .5f, "Smoke");
+        smoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); fx.smoke = smoke; Required(fx, "smoke", smoke);
+        Light[] glows = new Light[2];
+        for (int i = 0; i < glows.Length; i++)
+        {
+            Light lamp = Group(root, "Glow_" + i).gameObject.AddComponent<Light>();
+            lamp.type = LightType.Point; lamp.color = Color.white; lamp.range = 9f; lamp.intensity = 0f; lamp.shadows = LightShadows.None;
+            glows[i] = lamp;
+        }
+        Required(fx, "glows", glows);
+        Light burst = Group(root, "BurstLight").gameObject.AddComponent<Light>();
+        burst.type = LightType.Point;
+        burst.color = Color.white; burst.range = 24f; burst.intensity = 0f; burst.shadows = LightShadows.None;
+        fx.burst = burst; Required(fx, "burst", burst);
+        // Numbers and words over the enemies: world text in a group scaled to millimetres, so that each line is a box
+        // of 160 by 48 of them, holding one line of 30 em with its padding.
+        Transform numberRoot = Group(root, "Numbers"); numberRoot.localScale = Vector3.one * .001f;
+        Text[] numberTexts = new Text[10]; Transform[] numbers = new Transform[10];
+        for (int i = 0; i < numbers.Length; i++)
+        {
+            Text line = WorldText(numberRoot, "Number_" + i, 0f, 24f, 160f, 48f, 30, IvoryText, TextAnchor.MiddleCenter, null);
+            line.text = "";
+            numberTexts[i] = line; numbers[i] = line.transform.parent; line.transform.parent.gameObject.SetActive(false);
+        }
+        Required(fx, "numberTexts", numberTexts); Required(fx, "numbers", numbers);
+        Transform huntMark = Group(root, "HuntMark");
+        huntMark.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Bow");
+        MeshRenderer huntSkin = huntMark.gameObject.AddComponent<MeshRenderer>();
+        huntSkin.sharedMaterial = SLHGeneratedArt.Fx("FxHuntMark");
+        huntSkin.shadowCastingMode = ShadowCastingMode.Off; huntSkin.receiveShadows = false;
+        huntMark.gameObject.SetActive(false); fx.huntMark = huntMark; Required(fx, "huntMark", huntMark);
+        // The burst is heard where it lands: its source is moved to the mark, so it sits on an object of its own. On
+        // the shapes' own parent it carried every shape set down in that frame off with it.
+        AudioSource voice = Group(root, "BurstVoice").gameObject.AddComponent<AudioSource>();
+        voice.playOnAwake = false; voice.loop = false; voice.spatialBlend = 1f; voice.volume = 1f; voice.minDistance = 4f; voice.maxDistance = 70f; voice.dopplerLevel = 0f;
+        fx.voice = voice; fx.soundBurst = sounds[16]; Required(fx, "voice", voice); Required(fx, "soundBurst", fx.soundBurst);
+        player.combatFX = fx;
+    }
+
+    // What an enemy's attack looks like when it lands (SLHEnemyView): a flash on the ground, a burst of dust or fire, a
+    // line for a shot in flight, vines while it is held, and a voice. One set to an enemy, under its own root.
+    private static void BuildEnemyStrike(SLHEnemyView view, AudioClip[] sounds)
+    {
+        Transform strike = Group(view.transform, "Strike");
+        Transform flash = Group(strike, "Flash");
+        flash.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Disc");
+        MeshRenderer flashSkin = flash.gameObject.AddComponent<MeshRenderer>();
+        flashSkin.sharedMaterial = SLHGeneratedArt.Fx("EnemyFlash_" + view.enemyIndex);
+        flashSkin.shadowCastingMode = ShadowCastingMode.Off; flashSkin.receiveShadows = false;
+        flash.gameObject.SetActive(false); view.strikeFlash = flash; view.strikeFlashShape = flash.GetComponent<MeshFilter>();
+        view.strikeDisc = SLHGeneratedArt.Mesh("Disc"); view.strikeRing = SLHGeneratedArt.Mesh("HazardRing"); view.strikeFan = SLHGeneratedArt.Mesh("Fan"); view.strikeCracks = SLHGeneratedArt.Mesh("Cracks");
+        view.vines = Group(strike, "Vines").gameObject.AddComponent<MeshRenderer>();
+        view.vines.transform.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Vines");
+        view.vines.sharedMaterial = SLHGeneratedArt.Fx("EnemyVines_" + view.enemyIndex);
+        view.vines.sharedMaterial.color = new Color(.62f, 1f, .56f);
+        view.vines.transform.localScale = new Vector3(1.6f, 1.6f, 1.6f); view.vines.transform.position = Vector3.up * .02f;
+        view.vines.enabled = false;
+        ParticleSystem dust = Group(strike, "Dust").gameObject.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule dustMain = dust.main; dustMain.playOnAwake = false; dustMain.loop = false; dustMain.duration = .1f;
+        dustMain.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .9f); dustMain.startSpeed = new ParticleSystem.MinMaxCurve(1f, 3.4f);
+        dustMain.startSize = new ParticleSystem.MinMaxCurve(.2f, .6f); dustMain.maxParticles = 400; dustMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        dustMain.startColor = new Color(.78f, .7f, .56f); dustMain.gravityModifier = .6f;
+        ParticleSystem.EmissionModule dustEmission = dust.emission; dustEmission.rateOverTime = 0;
+        ParticleSystem.ShapeModule dustShape = dust.shape; dustShape.shapeType = ParticleSystemShapeType.Circle; dustShape.radius = .6f; dustShape.rotation = new Vector3(90f, 0f, 0f);
+        Gradient dustFade = new Gradient();
+        dustFade.SetKeys(new[] { new GradientColorKey(new Color(.82f, .76f, .64f), 0f), new GradientColorKey(new Color(.6f, .54f, .44f), 1f) },
+            new[] { new GradientAlphaKey(.8f, 0f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.ColorOverLifetimeModule dustColour = dust.colorOverLifetime; dustColour.enabled = true; dustColour.color = new ParticleSystem.MinMaxGradient(dustFade);
+        ParticleSystemRenderer dustSkin = dust.GetComponent<ParticleSystemRenderer>();
+        dustSkin.sharedMaterial = SLHGeneratedArt.Particles("StrikeDust_Soft", new Color(.8f, .72f, .58f), "LightPool"); 
+        dustSkin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; dustSkin.receiveShadows = false;
+        dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); view.strikeDust = dust;
+        // Fire for ground that burns: embers rising, emitted while a burn runs out and for a moment after it lands.
+        ParticleSystem fire = Group(strike, "Fire").gameObject.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule fireMain = fire.main; fireMain.playOnAwake = false; fireMain.loop = false; fireMain.duration = .1f;
+        fireMain.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .9f); fireMain.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
+        fireMain.startSize = new ParticleSystem.MinMaxCurve(.1f, .32f); fireMain.maxParticles = 300; fireMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        fireMain.startColor = new Color(1f, .6f, .22f);
+        ParticleSystem.EmissionModule fireEmission = fire.emission; fireEmission.rateOverTime = 0;
+        ParticleSystem.ShapeModule fireShape = fire.shape; fireShape.shapeType = ParticleSystemShapeType.Circle; fireShape.radius = 2.6f; fireShape.rotation = new Vector3(90f, 0f, 0f);
+        Gradient fireFade = new Gradient();
+        fireFade.SetKeys(new[] { new GradientColorKey(new Color(1f, .9f, .5f), 0f), new GradientColorKey(new Color(1f, .45f, .12f), 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .4f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.ColorOverLifetimeModule fireColour = fire.colorOverLifetime; fireColour.enabled = true; fireColour.color = new ParticleSystem.MinMaxGradient(fireFade);
+        ParticleSystemRenderer fireSkin = fire.GetComponent<ParticleSystemRenderer>();
+        fireSkin.sharedMaterial = SLHGeneratedArt.Particles("StrikeFire_Additive", new Color(1f, .62f, .26f), "LightPool");
+        fireSkin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; fireSkin.receiveShadows = false;
+        fire.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); view.strikeFire = fire;
+        view.strikeShot = Group(strike, "Shot");
+        view.strikeShot.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Orb");
+        MeshRenderer shotSkin = view.strikeShot.gameObject.AddComponent<MeshRenderer>();
+        shotSkin.sharedMaterial = SLHGeneratedArt.Fx("EnemyShot_" + view.enemyIndex);
+        shotSkin.sharedMaterial.color = new Color(1f, .62f, .3f);
+        shotSkin.shadowCastingMode = ShadowCastingMode.Off; shotSkin.receiveShadows = false;
+        view.strikeShot.gameObject.SetActive(false);
+        view.strikeLine = MakeTrail(strike, "StrikeLine", SLHGeneratedArt.Fx("EnemyLine_" + view.enemyIndex), .06f);
+        view.strikeLine.positionCount = 8;
+        AudioSource voice = strike.gameObject.AddComponent<AudioSource>();
+        voice.playOnAwake = false; voice.loop = false; voice.spatialBlend = 1f; voice.volume = .8f; voice.minDistance = 2f; voice.maxDistance = 38f; voice.dopplerLevel = 0f;
+        view.voice = voice;
+        view.soundRush = sounds[11]; view.soundSweep = sounds[12]; view.soundSlam = sounds[13]; view.soundBlast = sounds[14]; view.soundBurn = sounds[15];
+        BuildEnemyDamage(view, sounds);
+    }
+
+    // The marks of damage on an enemy (SLHEnemyView): cracks of light that stand on its body as it is worn down, the
+    // shards of a part knocked off it or of its beating, the sparks and smoke of a body giving out, and the sound of
+    // it coming apart. The cracks are set by the runtime each frame: where the body is, how far gone it is.
+    private static void BuildEnemyDamage(SLHEnemyView view, AudioClip[] sounds)
+    {
+        Transform damage = Group(view.transform, "Damage");
+        Transform wound = Group(damage, "Wound");
+        wound.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Cracks");
+        MeshRenderer woundSkin = wound.gameObject.AddComponent<MeshRenderer>();
+        woundSkin.sharedMaterial = SLHGeneratedArt.Fx("EnemyWound_" + view.enemyIndex);
+        woundSkin.shadowCastingMode = ShadowCastingMode.Off; woundSkin.receiveShadows = false;
+        woundSkin.enabled = false; view.wound = woundSkin;
+        view.shards = Grains(damage, "Shards", new Color(.55f, .5f, .46f), .5f, 1f, 2.5f, 6f, .05f, .12f, 200, 1.2f, .3f, "Shards");
+        view.hurtSparks = Grains(damage, "HurtSparks", new Color(1f, .62f, .26f), .3f, .7f, 1f, 3.5f, .03f, .08f, 200, .8f, .25f, "Embers");
+        view.hurtSmoke = Grains(damage, "HurtSmoke", new Color(.24f, .23f, .22f), .8f, 1.5f, .2f, .7f, .35f, .9f, 120, -.08f, .3f, "Smoke");
+        view.soundShatter = sounds[20];
+        Required(view, "wound", woundSkin); Required(view, "shards", view.shards); Required(view, "hurtSparks", view.hurtSparks); Required(view, "hurtSmoke", view.hurtSmoke); Required(view, "soundShatter", view.soundShatter);
+    }
+
+    // A burst of soft round billboards: thrown from a sphere of `radius`, living `life` seconds at `speed`, fading
+    // out over the last of it. `kind` picks the material: light added to what is behind it, shards as dull grey light,
+    // or smoke as a veil.
+    private static ParticleSystem Grains(Transform parent, string name, Color colour, float lifeLow, float lifeHigh, float speedLow, float speedHigh,
+        float sizeLow, float sizeHigh, int most, float gravity, float radius, string kind)
+    {
+        return Grains(parent, name, colour, lifeLow, lifeHigh, speedLow, speedHigh, sizeLow, sizeHigh, most, gravity, radius, kind, true);
+    }
+
+    // The same, saying whether a grain is born white-hot (sparks are; orbs and motes are born in their colour, so that
+    // a crowd of them is a cloud of the element's light and not of snow).
+    private static ParticleSystem Grains(Transform parent, string name, Color colour, float lifeLow, float lifeHigh, float speedLow, float speedHigh,
+        float sizeLow, float sizeHigh, int most, float gravity, float radius, string kind, bool whiteHot)
+    {
+        ParticleSystem system = Group(parent, name).gameObject.AddComponent<ParticleSystem>();
+        ParticleSystem.MainModule main = system.main; main.playOnAwake = false; main.loop = false; main.duration = .1f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(lifeLow, lifeHigh); main.startSpeed = new ParticleSystem.MinMaxCurve(speedLow, speedHigh);
+        main.startSize = new ParticleSystem.MinMaxCurve(sizeLow, sizeHigh); main.maxParticles = most; main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.gravityModifier = gravity;
+        main.startColor = colour;
+        ParticleSystem.EmissionModule emission = system.emission; emission.rateOverTime = 0;
+        ParticleSystem.ShapeModule shape = system.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = radius;
+        if (kind == "Smoke")
+        {
+            // Smoke thins out as it rises; it never brightens.
+            Gradient fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(colour, 0f), new GradientColorKey(colour, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.62f, .25f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule lifetime = system.colorOverLifetime; lifetime.enabled = true; lifetime.color = new ParticleSystem.MinMaxGradient(fade);
         }
         else
         {
-            Part(parent,"LanternHandle","Ring",new Vector3(0,.15f,.05f),new Vector3(.34f,.5f,.34f),gold,false,new Vector3(90,0,0));
-            Part(parent,"LanternBody","HexColumn",new Vector3(0,-.16f,.12f),new Vector3(.36f,.48f,.36f),accent);
-            Part(parent,"HomefireCore","Crystal",new Vector3(0,-.16f,.12f),new Vector3(.2f,.38f,.2f),glow);
-            Part(parent,"LanternRoof","Cone",new Vector3(0,.12f,.12f),new Vector3(.52f,.18f,.52f),gold);
-            for(int i=0;i<4;i++) Box(parent,"Cage",new Vector3(Mathf.Sin(i*Mathf.PI*.5f)*.18f,-.16f,.12f+Mathf.Cos(i*Mathf.PI*.5f)*.18f),new Vector3(.035f,.48f,.035f),gold,false);
+            // Light: white-hot as it leaves if it is a spark, its colour as it goes, out at the end.
+            Gradient fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(whiteHot ? Color.white : Color.Lerp(Color.white, colour, .45f), 0f), new GradientColorKey(colour, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .35f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule lifetime = system.colorOverLifetime; lifetime.enabled = true; lifetime.color = new ParticleSystem.MinMaxGradient(fade);
         }
+        ParticleSystemRenderer skin = system.GetComponent<ParticleSystemRenderer>();
+        skin.sharedMaterial = kind == "Smoke" ? SLHGeneratedArt.Smoke(kind + "_" + name + "_Soft", Color.white) : SLHGeneratedArt.Particles(kind + "_" + name + "_Additive", Color.white, "LightPool");
+        skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; skin.receiveShadows = false;
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        return system;
+    }
+
+    // The backpack panel, in millimetres: 320 wide and 240 tall, drawn over everything like the HUD, so it reads over
+    // the hand it hangs on. Every card is a trigger volume carrying its press (SLHInteraction, action 29): found by
+    // the eye on desktop and by the free hand's ray in VR, walked through and never bumped into. Its pages and its
+    // wording are the runtime's (SLHBackpack).
+    private const float Unit = .001f;
+    // Where the panel's parts lie, in millimetres from its centre. Twelve cards in three columns and four rows fill the
+    // middle; the title and the four pages share a line above them; the quick slots and the line that closes the page
+    // sit under them; the two marks that turn a long list stand at the right of the first and the last row.
+    private const float PanelWidth = 320f, PanelHeight = 240f, CardWidth = 92f, CardHeight = 26f, CardStepX = 100f, CardStepY = 30f, CardTop = 80f, CardLeft = -146f;
+    private static string TabName(int page) { return page == 0 ? "武器" : page == 1 ? "左手" : page == 2 ? "特性" : page == 3 ? "打造" : "提示"; }
+    private static void BuildBackpack()
+    {
+        Transform root = Group(persistent.transform, "LocalBackpack");
+        SLHBackpack bag = Proxy<SLHBackpack>(root.gameObject);
+        bag.game = game; bag.player = player;
+        // The panel is a canvas with a rect of its own, 320 by 240 units of a millimetre, closed until it is opened.
+        GameObject panelObject = new GameObject("Panel", typeof(RectTransform));
+        panelObject.transform.SetParent(root, false);
+        Transform panel = panelObject.transform;
+        panel.localScale = Vector3.one * Unit;
+        // Drawn after the HUD, which hangs at the lower right of the view whatever the eye does: where the two meet, the
+        // panel is read over it, never the other way round.
+        Canvas skin = panelObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 20;
+        panelObject.GetComponent<RectTransform>().sizeDelta = new Vector2(PanelWidth, PanelHeight);
+        panelObject.SetActive(false);
+        bag.panel = panelObject;
+        Sprite panelSprite = SLHGeneratedIcons.Icon("Panel"), cardSprite = SLHGeneratedIcons.Icon("Card");
+        PanelImage(panel, "Frame", 0f, 0f, PanelWidth, PanelHeight, GoldText, panelSprite);
+        PanelImage(panel, "Ink", 0f, 0f, PanelWidth - 4f, PanelHeight - 4f, InkBack, panelSprite);
+        // The places of the grid show as dark slots under the cards, so that a pack with two things in it still reads
+        // as a pack with room for twelve. They are drawn first, and a card laid over one covers it.
+        for (int i = 0; i < 12; i++)
+        {
+            int column = i % 3, row = i / 3;
+            float x = CardLeft + column * CardStepX + CardWidth * .5f, y = CardTop - row * CardStepY - CardHeight * .5f;
+            PanelImage(panel, "SlotEdge_" + i, x, y, CardWidth + 2f, CardHeight + 2f, new Color(.6f, .5f, .27f, .22f), cardSprite);
+            PanelImage(panel, "Slot_" + i, x, y, CardWidth, CardHeight, new Color(.07f, .1f, .09f, .72f), null);
+        }
+        bag.title = PanelText(panel, "Title", -146f, 106f, 40f, 28f, 16, GoldText, "行囊", 1);
+        Required(bag, "classIcons", new Sprite[] { SLHGeneratedIcons.Icon("Melee"), SLHGeneratedIcons.Icon("Ranged"), SLHGeneratedIcons.Icon("Support"), SLHGeneratedIcons.Icon("Heavy"),
+            SLHGeneratedIcons.Icon("Swift"), SLHGeneratedIcons.Icon("Shield"), SLHGeneratedIcons.Icon("Hand"), SLHGeneratedIcons.Icon("Bag"), SLHGeneratedIcons.Icon("Magic") });
+        // Five pages across the top, each a card of its own, set clear of the title's two characters, and the card that
+        // closes the panel at the right of them.
+        for (int t = 0; t < 5; t++)
+        {
+            SLHInteraction tab = BackpackCard(panel, "Tab_" + t, -89f + t * 40f, 104f, 38f, 18f, t * 100 + SLHBackpack.Tab, 3f, 32f, 1);
+            bag.tabs[t] = tab; bag.tabCaptions[t] = tab.caption;
+            tab.caption.text = TabName(t);
+        }
+        bag.closeCard = BackpackCard(panel, "Close", 120f, 104f, 44f, 18f, SLHBackpack.Close, 3f, 38f, 1);
+        bag.closeCaption = bag.closeCard.caption; bag.closeCaption.text = "收起";
+        // Twelve cards in three columns and four rows, each with its class icon on the left and two lines of name and
+        // state beside it. One card in ten is an action of a page (a trait, the refining) and lays its text out the same.
+        for (int i = 0; i < 12; i++)
+        {
+            int column = i % 3, row = i / 3;
+            SLHInteraction card = BackpackCard(panel, "Card_" + i, CardLeft + column * CardStepX, CardTop - row * CardStepY, CardWidth, CardHeight, i, 22f, 68f, 2);
+            bag.cards[i] = card; bag.cardCaptions[i] = card.caption; bag.cardBacks[i] = card.transform.Find("Back").GetComponent<Image>();
+            bag.cardIcons[i] = PanelImage(card.transform, "Icon", -31f, 0f, 18f, 18f, Color.white, null);
+        }
+        // Under them: the three quick slots and the card that puts the weapon away; then the line that closes the page,
+        // as wide as the cards; and the two marks that turn a long list of weapons. The title sits clear of the frame's
+        // rounded corner, inside it.
+        for (int q = 0; q < 3; q++)
+        {
+            SLHInteraction quick = BackpackCard(panel, "Quick_" + q, -146f + q * 70f, -44f, 64f, 16f, SLHBackpack.Quick + q, 2f, 60f, 1);
+            bag.quickCards[q] = quick; bag.quickCaptions[q] = quick.caption;
+        }
+        bag.dismissCard = BackpackCard(panel, "Dismiss", 66f, -44f, 64f, 16f, SLHBackpack.Dismiss, 2f, 60f, 1);
+        bag.dismissCaption = bag.dismissCard.caption; bag.dismissCaption.text = "收起武器";
+        // The closing line holds three: the left-hand page names the hand, its shield, and what the shield does.
+        bag.info = PanelText(panel, "Info", -146f, -66f, 276f, 42f, 8, Slate, "", 3);
+        bag.previousCard = BackpackCard(panel, "Previous", 134f, 80f, 22f, CardHeight, SLHBackpack.Previous, 1f, 20f, 1);
+        bag.previousCaption = bag.previousCard.caption; bag.previousCaption.text = "«";
+        bag.nextCard = BackpackCard(panel, "Next", 134f, -10f, 22f, CardHeight, SLHBackpack.Next, 1f, 20f, 1);
+        bag.nextCaption = bag.nextCard.caption; bag.nextCaption.text = "»";
+        BuildWrist(bag, root);
+        player.backpack = bag;
+        Required(player, "backpack", bag);
+    }
+
+    // The wrist strip, in millimetres: 160 wide and 66 tall, drawn over everything as the pack is. It is the design's
+    // wrist menu, and in VR it is always with the traveller: along the top the bars (life with its vital, focus, the
+    // dash's readiness under the focus, and the flask counted); under them the three quick slots, each a card that
+    // calls the weapon in it, as the pack's own quick bar does; under those the card that opens the pack in front of
+    // the player, and the objective, or for a while a notice. Out of the world to begin with: the runtime brings it in
+    // for a player in VR and keeps it out on desktop, where the HUD carries the bars.
+    private const float WristWidth = 160f, WristHeight = 66f, WristCard = 50f, WristStep = 52f, WristLeft = -77f;
+    private static void BuildWrist(SLHBackpack bag, Transform root)
+    {
+        GameObject wristObject = new GameObject("Wrist", typeof(RectTransform));
+        wristObject.transform.SetParent(root, false);
+        Transform wrist = wristObject.transform;
+        wrist.localScale = Vector3.one * Unit;
+        // Drawn after the pack too: where the two meet, on the wrist under the opened pack, the strip is read over it.
+        Canvas skin = wristObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 21;
+        wristObject.GetComponent<RectTransform>().sizeDelta = new Vector2(WristWidth, WristHeight);
+        wristObject.SetActive(false);
+        bag.wrist = wristObject;
+        Sprite panelSprite = SLHGeneratedIcons.Icon("Panel"), cardSprite = SLHGeneratedIcons.Icon("Card"), bar = SLHGeneratedIcons.Icon("Bar");
+        PanelImage(wrist, "Frame", 0f, 0f, WristWidth, WristHeight, GoldText, panelSprite);
+        PanelImage(wrist, "Ink", 0f, 0f, WristWidth - 4f, WristHeight - 4f, InkBack, panelSprite);
+        // The bars, in the top band: life in red from its vital, focus in blue, the dash's readiness in gold under it,
+        // and the flask counted at the end. Each bar's numbers stand to the right of it.
+        PanelImage(wrist, "Vital", -75f, 19f, 6f, 6f, Danger, SLHGeneratedIcons.Icon("Vital"));
+        PanelImage(wrist, "HealthBack", -52f, 19f, 40f, 5f, new Color(.24f, .07f, .07f, .92f), bar);
+        bag.wristHealthFill = PanelImage(wrist, "HealthFill", -52f, 19f, 40f, 5f, Danger, bar, true);
+        bag.wristHealthText = PanelText(wrist, "Health", -29f, 25f, 14f, 11f, 6, IvoryText, "·", 1);
+        PanelImage(wrist, "FocusBack", 6f, 20f, 32f, 4f, new Color(.05f, .13f, .17f, .92f), bar);
+        bag.wristFocusFill = PanelImage(wrist, "FocusFill", 6f, 20f, 32f, 4f, new Color(.45f, .84f, .92f), bar, true);
+        PanelImage(wrist, "DashBack", 6f, 14f, 32f, 2f, new Color(.17f, .14f, .06f, .92f), bar);
+        bag.wristDashFill = PanelImage(wrist, "DashFill", 6f, 14f, 32f, 2f, GoldText, bar, true);
+        bag.wristFocusText = PanelText(wrist, "Focus", 25f, 25f, 14f, 11f, 6, IvoryText, "·", 1);
+        bag.wristPotionText = PanelText(wrist, "Potion", 42f, 25f, 36f, 11f, 6, new Color(.7f, .89f, .69f), "·", 1);
+        // The three quick slots, one card each, and under them the card that opens the pack beside the objective.
+        for (int q = 0; q < 3; q++)
+        {
+            SLHInteraction quick = BackpackCard(wrist, "WristQuick_" + q, WristLeft + q * WristStep, 7f, WristCard, 16f, SLHBackpack.Quick + q, 2f, 46f, 1, 7);
+            bag.wristQuick[q] = quick; bag.wristQuickCaptions[q] = quick.caption;
+        }
+        bag.wristOpen = BackpackCard(wrist, "WristOpen", WristLeft, -12f, 28f, 20f, SLHBackpack.Expand, 2f, 24f, 1, 7);
+        bag.wristOpen.caption.text = "行囊";
+        bag.wristObjective = PanelText(wrist, "Objective", -46f, -12f, 122f, 20f, 6, IvoryText, "·", 2);
+        Required(bag, "wristQuick", bag.wristQuick); Required(bag, "wristQuickCaptions", bag.wristQuickCaptions);
+    }
+
+    // A card of the backpack at (left, top) of the panel in millimetres: a slab of the panel sprite in the given
+    // colour, a caption that starts `indent` in from its left edge and runs for `text` millimetres, and the trigger
+    // volume that carries its press. A caption is two lines of 8 em in a 26 mm card and one line in a shallower one.
+    private static SLHInteraction BackpackCard(Transform panel, string name, float left, float top, float width, float height, int argument, float indent, float text, int lines, int em = 8)
+    {
+        Transform card = Group(panel, name, new Vector3(left + width * .5f, top - height * .5f, 0f));
+        // A dark slab with a thin brass edge showing all round: the edge is the sliced panel drawn a millimetre larger
+        // than the slab that covers it. The weapons' cards are repainted by the runtime as they are used.
+        PanelImage(card, "Edge", 0f, 0f, width + 2f, height + 2f, new Color(.6f, .5f, .27f, .9f), SLHGeneratedIcons.Icon("Card"));
+        PanelImage(card, "Back", 0f, 0f, width, height, new Color(.11f, .15f, .14f, .96f), null);
+        BoxCollider collider = card.gameObject.AddComponent<BoxCollider>();
+        collider.size = new Vector3(width, height, 2f); collider.isTrigger = true;
+        SLHInteraction interaction = Proxy<SLHInteraction>(card.gameObject);
+        interaction.game = game; interaction.player = player; interaction.action = 29; interaction.argument = argument;
+        interaction.clickZone = true; interaction.interactionRadius = 3f;
+        // The caption is made after the press, so that it can be handed to it.
+        // A dot to begin with, so that the card is never wordless; the runtime writes what it stands for.
+        interaction.caption = PanelText(card, "Name", -width * .5f + indent, height * .5f, text, height, em, IvoryText, "·", lines);
+        return interaction;
+    }
+
+    // An image of the backpack panel, centred at (x, y) of its parent in millimetres, drawn over everything.
+    private static Image PanelImage(Transform parent, string name, float x, float y, float width, float height, Color colour, Sprite sprite, bool filled = false)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(x, y); rect.sizeDelta = new Vector2(width, height); rect.localScale = Vector3.one;
+        Image image = go.GetComponent<Image>();
+        if (filled)
+        {
+            // A bar that the runtime fills: it needs its sprite, or it falls back to a whole quad and ignores the fill.
+            image.sprite = sprite != null ? sprite : BarSprite(); image.type = Image.Type.Filled; image.fillMethod = Image.FillMethod.Horizontal; image.fillAmount = 1f;
+        }
+        else if (sprite != null) { image.sprite = sprite; if (sprite.border.sqrMagnitude > 0f) image.type = Image.Type.Sliced; }
+        image.color = colour; image.raycastTarget = false; image.material = hudMaterial;
+        return image;
+    }
+
+    // A line of the backpack panel whose box runs from its left edge and top in millimetres. Like the HUD's lines, a
+    // canvas of its own scaled so that every glyph is drawn at 32 px whatever its size, and set to its edges as the
+    // HUD's are. As on the HUD, a box of one line is set in the middle of its height and a box of two from its top: a
+    // box of exactly two lines set in the middle drew its second line below the panel. No outline, since it sits on
+    // ink already. `lines` says how many lines the box is for; the box must be that many lines and a little more.
+    private static Text PanelText(Transform parent, string name, float left, float top, float width, float height, int em, Color colour, string text, int lines)
+    {
+        GameObject canvasObject = new GameObject(name, typeof(RectTransform), typeof(Canvas));
+        canvasObject.transform.SetParent(parent, false);
+        canvasObject.transform.localPosition = new Vector3(left + width * .5f, top - height * .5f, -3f);
+        canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        float stretch = 32f / em;
+        RectTransform rect = canvasObject.GetComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(width * stretch, height * stretch); rect.localScale = Vector3.one * (em / 32f);
+        GameObject textObject = new GameObject("ChineseText", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        textObject.transform.SetParent(canvasObject.transform, false);
+        Text label = textObject.GetComponent<Text>(); label.font = font; label.fontSize = 32;
+        label.material = hudMaterial; label.supportRichText = true; label.text = text; label.color = colour;
+        label.alignment = lines > 1 ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Truncate; label.raycastTarget = false;
+        RectTransform tr = label.rectTransform; tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one;
+        tr.offsetMin = new Vector2(.5f * stretch, 1f * stretch); tr.offsetMax = new Vector3(-.5f * stretch, -1f * stretch);
+        return label;
+    }
+
+    // ---------------------------------------------------------------- Enemy plates
+
+    // The plate over an enemy, in units of 1 mm: 2.4 m wide for a regular and, at one and a half times that, 3.6 m for
+    // a guardian, the same drawing at two sizes. One row: the name (or, while the enemy casts, the move it is making),
+    // a life bar with its vital, a posture bar with its shield, and at the right end the posture's numbers, which
+    // give way to a ring around the mark of what is coming and the seconds left while the enemy casts, stands broken,
+    // or the last keeper charges. One line of 32 px text is 48 canvas units, so every text box is (48 × lines +
+    // padding) × em / 32 tall, as the HUD's are. It turns about its upright to face the reader and keeps its built
+    // size whatever the distance. Every line of text is a canvas nested in the plate it belongs to: a canvas of its
+    // own beside the plate would be sorted against it by distance, and read from an angle the ink could cover it.
+    // Built, it is tested against the world like any other object; within SLHEnemyView.PlateReach of the reader the
+    // view draws it over trees and walls instead, so that no trunk stands between a fighter and what they are fighting.
+    private const float PlateUnit = .001f;
+    private static readonly Color PlateInk = new Color(.045f, .06f, .055f, .94f), LifeBack = new Color(.24f, .07f, .07f, .95f),
+        PostureBack = new Color(.12f, .14f, .17f, .95f), CastBack = new Color(.2f, .12f, .05f, .92f);
+
+    // The mark that stands for each attack shape, in the order of the shapes the ground shows.
+    private static string Mark(int shape)
+    {
+        return shape == 1 ? "Line" : shape == 2 ? "Fan" : shape == 3 ? "Target" : shape == 4 ? "Ring" : shape == 5 ? "Cross" : shape == 6 ? "Ground" : "Feint";
+    }
+
+    private static void BuildEnemyPlate(SLHEnemyView view, int e)
+    {
+        bool guardian = e == 6;
+        Sprite panel = SLHGeneratedIcons.Icon("Panel"), bar = SLHGeneratedIcons.Icon("Bar"), timer = SLHGeneratedIcons.Icon("Timer");
+        // The plate hangs just over the model's head: high enough to clear a guardian's halo, low enough to stay in
+        // view at arm's length in the narrow field of the desktop client.
+        Transform plate = Group(view.transform, "EnemyPlate", new Vector3(0, guardian ? 4.6f : 2.6f, 0));
+        plate.localScale = Vector3.one * PlateUnit * (guardian ? 1.5f : 1f);
+        view.plate = plate;
+        // A gold panel showing all round a smaller ink one: a plate with a thin gold outline.
+        Transform face = PlateCanvas(plate, "Plate", 0f, 0f, 2400f, 280f);
+        PlateImage(face, "Frame", panel, 0f, 0f, 2400f, 280f, GoldText);
+        PlateImage(face, "Ink", panel, 0f, 0f, 2360f, 240f, PlateInk);
+        // The spine is tinted by the view: slate for a regular, violet for an elite, gold for a guardian.
+        view.spine = PlateImage(face, "Spine", bar, -1180f, 0f, 22f, 200f, Slate);
+        // The name, or while the enemy casts, the move it is making: in the clear at the left.
+        // A line's box is centred on the x it is given, from the top it is given: these are laid out by their centres.
+        view.label = WorldText(face, "Name", -840f, 52f, 600f, 104f, 64, IvoryText, TextAnchor.MiddleLeft, null);
+        // Life: the vital, a bar, and the numbers at the end of it.
+        Transform health = new GameObject("HealthRow", typeof(RectTransform)).transform;
+        health.SetParent(face, false); view.healthRow = health.gameObject;
+        PlateImage(health, "Vital", SLHGeneratedIcons.Icon("Vital"), -490f, 0f, 90f, 90f, Danger);
+        PlateImage(health, "Back", bar, -100f, 0f, 660f, 56f, LifeBack);
+        view.healthFill = PlateImage(health, "Fill", bar, -100f, 0f, 660f, 56f, Danger, true);
+        view.healthText = WorldText(health, "Value", 390f, 44f, 280f, 88f, 48, IvoryText, TextAnchor.MiddleLeft, null);
+        // Posture: the shield and a thinner bar, which the view turns gold as it gives way, then its numbers.
+        Transform posture = new GameObject("PostureRow", typeof(RectTransform)).transform;
+        posture.SetParent(face, false); view.postureRow = posture.gameObject;
+        PlateImage(posture, "Posture", SLHGeneratedIcons.Icon("Posture"), 580f, 0f, 70f, 70f, Slate);
+        PlateImage(posture, "Back", bar, 790f, 0f, 340f, 30f, PostureBack);
+        view.postureFill = PlateImage(posture, "Fill", bar, 790f, 0f, 340f, 30f, Slate, true);
+        view.postureText = WorldText(posture, "Value", 1080f, 38f, 200f, 76f, 40, Slate, TextAnchor.MiddleLeft, null);
+        // The cast's place, over the posture's numbers: while the enemy casts, stands broken or charges, a ring that
+        // runs out around the mark of what is coming, and the seconds left. Hidden the rest of the time.
+        Transform status = PlateCanvas(plate, "Status", 0f, 0f, 2400f, 280f); view.statusRow = status.gameObject;
+        PlateImage(status, "TimerBack", timer, 1010f, 0f, 150f, 150f, CastBack);
+        view.castFill = PlateImage(status, "Timer", timer, 1010f, 0f, 150f, 150f, Ember, true, true);
+        for (int i = 0; i < view.castIcons.Length; i++)
+        {
+            string mark = i == 0 ? "Break" : i == 8 ? "Burst" : Mark(i);
+            GameObject icon = PlateImage(status, "Mark_" + mark, SLHGeneratedIcons.Icon(mark), 1010f, 0f, 96f, 96f, Ember).gameObject;
+            icon.SetActive(false); view.castIcons[i] = icon;
+        }
+        view.tellTime = WorldText(status, "Time", 1142f, 38f, 95f, 76f, 40, IvoryText, TextAnchor.MiddleLeft, null);
+        status.gameObject.SetActive(false);
+        foreach (Transform part in plate.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 2;
+        // Every drawing of the plate, for the view to draw over the world near the reader and in it far off.
+        view.plateGraphics = plate.GetComponentsInChildren<Graphic>(true);
+        view.overMaterial = InterfaceMaterial();
+    }
+
+    // A world-space canvas of the given size, centred at (x, y) of its parent.
+    private static Transform PlateCanvas(Transform parent, string name, float x, float y, float width, float height)
+    {
+        GameObject canvasObject = new GameObject(name, typeof(RectTransform), typeof(Canvas));
+        canvasObject.transform.SetParent(parent, false);
+        RectTransform rect = canvasObject.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(x, y); rect.sizeDelta = new Vector2(width, height); rect.localScale = Vector3.one;
+        Canvas canvas = canvasObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace;
+        return rect;
+    }
+
+    // A mark, a bar or a panel of an enemy plate, drawn like the world around it. A panel is sliced, a bar is stretched
+    // whole; `radial` makes a filled image run out clockwise from the top instead of from the right, for a ring that
+    // shows time.
+    private static Image PlateImage(Transform parent, string name, Sprite sprite, float x, float y, float width, float height, Color colour, bool filled = false, bool radial = false)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(x, y); rect.sizeDelta = new Vector2(width, height); rect.localScale = Vector3.one;
+        Image image = go.GetComponent<Image>(); image.sprite = sprite; image.color = colour; image.raycastTarget = false;
+        if (filled)
+        {
+            image.type = Image.Type.Filled; image.fillAmount = 1f;
+            image.fillMethod = radial ? Image.FillMethod.Radial360 : Image.FillMethod.Horizontal;
+            if (radial) image.fillOrigin = (int)Image.Origin360.Top;
+        }
+        else if (sprite.border.sqrMagnitude > 0f) image.type = Image.Type.Sliced;
+        return image;
+    }
+
+    private static Material glowParticle()
+    {
+        return SLHGeneratedArt.Particles("SkillBurst_Additive", new Color(1f, .8f, .3f), "LightPool");
+    }
+
+    // One merged, vertex-coloured mesh per weapon. The grip sits at the origin and the weapon points along +Z.
+    private static Transform WeaponModel(Transform parent, string name, int w, float scale, Material skin)
+    {
+        Transform root = Group(parent, name);
+        root.localScale = Vector3.one * scale;
+        Skinned(Group(root, "Mesh"), Stored("Weapon_" + w, w, false, -1, -1), skin);
+        return root;
+    }
+
+    private static void Skinned(Transform face, Mesh mesh, Material skin)
+    {
+        face.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer renderer = face.gameObject.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = skin;
+        renderer.shadowCastingMode = ShadowCastingMode.On; renderer.receiveShadows = true;
+    }
+
+    // Weapons and bones are built once per generation and stored as shared meshes.
+    // `subject` is the weapon index for weapons and the chapter for enemies and their kits.
+    private static Mesh Stored(string name, int subject, bool boss, int bone, int kit)
+    {
+        Mesh mesh;
+        if (ActorMeshes.TryGetValue(name, out mesh)) return mesh;
+        SLHGeneratedArt.MeshBuilderClass builder = SLHGeneratedArt.Builder();
+        builder.Actor();
+        string folder = SLHGeneratedArt.WeaponFolder;
+        if (kit >= 0) { SLHActorArt.BuildKit(builder, subject, kit); folder = SLHGeneratedArt.ActorFolder; }
+        else if (bone < 0) { if (subject < 0) SLHActorArt.BuildShield(builder); else SLHActorArt.BuildWeapon(builder, subject); }
+        else { SLHActorArt.BuildBone(builder, subject, boss, bone); folder = SLHGeneratedArt.ActorFolder; }
+        mesh = SLHGeneratedArt.StoreMesh(builder, folder, name);
+        ActorMeshes.Add(name, mesh);
+        return mesh;
     }
 
     private static void BuildEnemyPool()
     {
-        SLHEnemyView[] views=new SLHEnemyView[7];
-        for(int e=0;e<7;e++)
+        SLHEnemyView[] views = new SLHEnemyView[7];
+        const int bones = 8;
+        int slots = 14 * bones;
+        for (int e = 0; e < 7; e++)
         {
-            Transform root=Group(persistent.transform,"EnemyView_"+e,e==6?new Vector3(0,-30,0):new Vector3(e*2,-30,0));
-            SLHEnemyView view=Proxy<SLHEnemyView>(root.gameObject); view.game=game; view.enemyIndex=e; views[e]=view;
-            Transform visuals=Group(root,"ActorVisuals"); view.model=visuals.gameObject;
-            GameObject[] chapterModels=new GameObject[7];
-            for(int c=1;c<=7;c++)
-            {
-                Transform model=BuildEnemyModel(visuals,c,e); chapterModels[c-1]=model.gameObject;
-                model.gameObject.SetActive(c==1);
-            }
-            view.chapterModels=chapterModels; view.bodyRenderer=chapterModels[0].GetComponent<Renderer>();
-            Transform weak=Group(visuals,"LowChestWeakpoint",new Vector3(0,e==6?1.4f:.95f,-.52f));
-            Part(weak,"LampCore_UniversalMeleeHeight","Crystal",Vector3.zero,new Vector3(e==6?.65f:.32f,e==6?.8f:.4f,.22f),glow);
-            view.solidMarker=Part(visuals,"TrueSolidFootprint","Ring",new Vector3(0,.045f,0),new Vector3(e==6?2.8f:1.5f,.2f,e==6?2.8f:1.5f),gold);
-            view.brokenMarker=Part(visuals,"FalseBrokenFootprint","BrokenRing",new Vector3(0,.05f,0),new Vector3(e==6?2.8f:1.5f,.2f,e==6?2.8f:1.5f),white);
-            CapsuleCollider target=root.gameObject.AddComponent<CapsuleCollider>(); target.center=Vector3.up*(e==6?1.3f:.9f);
-            target.height=e==6?2.6f:1.8f; target.radius=e==6?.8f:.4f; target.isTrigger=true;
-            Transform telegraph=Group(persistent.transform,"Telegraph_"+e); view.telegraph=telegraph;
-            view.telegraphLine=Box(telegraph,"Line_MinusHalfTo14",new Vector3(0,0,6.75f),new Vector3(2.7f,.035f,14.5f),warning,false);
-            view.telegraphFan=Part(telegraph,"Fan_Radius7_120deg","Fan",Vector3.zero,new Vector3(7,.035f,7),warning);
-            view.telegraphCircle=Part(telegraph,"Circle_AimedRadius2_5","Column",Vector3.zero,new Vector3(5,.045f,5),warning);
-            // InHazard shape4: r4..6.2, forward dot>=.55 is safe. acos(.55)=56.63299deg.
-            view.telegraphRing=Part(telegraph,"Ring_R4To6_2_ForwardGap","HazardRing",Vector3.zero,Vector3.one,warning,false,new Vector3(0,56.633f,0));
-            Transform cross=Group(telegraph,"Cross_Length16_Width2_2");
-            Box(cross,"CrossX",Vector3.zero,new Vector3(16,.035f,2.2f),warning,false);
-            Box(cross,"CrossZ",Vector3.zero,new Vector3(2.2f,.035f,16),warning,false); view.telegraphCross=cross.gameObject;
-            view.rangedTrail=MakeTrail(root,"RangedAttackTrail",warning,.06f);
-            view.label=Label(root,"EnemyNameHealthPosture",new Vector3(0,e==6?4.1f:2.9f,0),e==6?"守护者 · 灯核暴露时进攻":"侵蚀守卫",e==6?6:4,e==6?2.2f:1.5f,28,default(Vector3),false);
-            SetLayer(root,2); SetLayer(telegraph,2); telegraph.gameObject.SetActive(false); visuals.gameObject.SetActive(false);
-        }
-        game.enemyViews=views;
-    }
-
-    private static Transform BuildEnemyModel(Transform parent,int c,int index)
-    {
-        bool boss=index==6; float s=boss?1.75f:1f;
-        Material accent=SLHGeneratedArt.Material("Chapter"+c+"_Accent",RegionColors[c],.12f);
-        // Root itself has a renderer so Runtime tint feedback always hits the actual silhouette.
-        GameObject body=Part(parent,"ChapterModel_"+c,"HexColumn",new Vector3(0,boss?1.4f:1.05f,0),new Vector3((boss?1.6f:.75f),(boss?2.3f:1.3f),(boss?1f:.6f)),accent);
-        Transform model=body.transform;
-        // Parent scale is deliberately unit; the center body uses a child-like renderer offset through vertices' transform.
-        // Detail coordinates below are local to its scaled body and therefore normalized for a low-cost silhouette.
-        if(c==1)
-        {
-            for(int side=-1;side<=1;side+=2)
-            {
-                Box(model,"RootLeg",new Vector3(side*.3f,-.75f,.1f),new Vector3(.18f,.6f,.2f),wood,false);
-                Box(model,"BranchArm",new Vector3(side*.65f,.15f,0),new Vector3(.6f,.16f,.16f),wood,false);
-                if(boss)
+            Transform root = Group(persistent.transform, "EnemyView_" + e, e == 6 ? new Vector3(0, -30, 0) : new Vector3(e * 2, -30, 0));
+            SLHEnemyView view = Proxy<SLHEnemyView>(root.gameObject); view.game = game; view.enemyIndex = e; views[e] = view;
+            // One material per enemy: its tint and emission are the only things the view changes for state.
+            Material skin = SLHGeneratedArt.Actor("EnemySkin_" + e, 1.5f);
+            Required(view, "skin", skin);
+            Transform visuals = Group(root, "ActorVisuals"); view.model = visuals.gameObject;
+            GameObject[] models = new GameObject[14]; Transform[] limbs = new Transform[slots];
+            Vector3[] rest = new Vector3[slots]; Quaternion[] turn = new Quaternion[slots];
+            int[] gait = new int[14]; GameObject[] kits = new GameObject[21];
+            for (int c = 1; c <= 7; c++)
+                for (int boss = 0; boss <= 1; boss++)
                 {
-                    Box(model,"Antler",new Vector3(side*.4f,.8f,0),new Vector3(.12f,.7f,.12f),gold,false).transform.localRotation=Quaternion.Euler(0,0,-side*30);
-                    for(int j=0;j<2;j++) Box(model,"AntlerTine",new Vector3(side*(.4f+j*.15f),1+j*.18f,0),new Vector3(.35f,.08f,.1f),gold,false);
+                    bool isBoss = boss == 1;
+                    int index = (c - 1) * 2 + boss;
+                    Transform model = Group(visuals, (isBoss ? "Boss_" : "Regular_") + "C" + c);
+                    models[index] = model.gameObject; gait[index] = SLHActorArt.Gait(c, isBoss);
+                    for (int bone = 0; bone < bones; bone++)
+                    {
+                        if (!SLHActorArt.Used(c, isBoss, bone)) continue;
+                        Transform limb = Group(model, SLHActorArt.BoneNames[bone], SLHActorArt.Pivot(c, isBoss, bone));
+                        Skinned(limb, Stored(SLHActorArt.BoneMesh(c, isBoss, bone), c, isBoss, bone, -1), skin);
+                        int slot = index * bones + bone;
+                        limbs[slot] = limb; rest[slot] = limb.localPosition; turn[slot] = limb.localRotation;
+                        if (isBoss) continue;
+                        // Role kits turn the same regular into a heavy, a ranged or an elite.
+                        int kind = bone == SLHActorArt.ArmL ? SLHActorArt.Shield : bone == SLHActorArt.ArmR ? SLHActorArt.Caster : bone == SLHActorArt.Head ? SLHActorArt.Crest : -1;
+                        if (kind < 0) continue;
+                        Transform kit = Group(limb, "Kit_" + kind, SLHActorArt.KitMount(c, kind));
+                        if (kind == SLHActorArt.Shield) kit.localRotation = Quaternion.Euler(90f, 0, 0);
+                        Skinned(kit, Stored(SLHActorArt.KitMesh(c, kind), c, false, 0, kind), skin);
+                        kits[(c - 1) * 3 + kind] = kit.gameObject;
+                    }
+                    model.gameObject.SetActive(false);
                 }
-            }
-            Part(model,boss?"StagHead":"BranchMask","Crystal",new Vector3(0,.55f,-.2f),new Vector3(.65f,.55f,.6f),white);
+            Required(view, "chapterModels", models); Required(view, "limbs", limbs); Required(view, "limbRest", rest);
+            Required(view, "limbTurn", turn); Required(view, "limbGait", gait); Required(view, "kits", kits);
+            view.solidMarker = Part(visuals, "TrueSolidFootprint", "Ring", new Vector3(0, .045f, 0), new Vector3(e == 6 ? 2.8f : 1.5f, .2f, e == 6 ? 2.8f : 1.5f), gold);
+            view.brokenMarker = Part(visuals, "FalseBrokenFootprint", "BrokenRing", new Vector3(0, .05f, 0), new Vector3(e == 6 ? 2.8f : 1.5f, .2f, e == 6 ? 2.8f : 1.5f), white);
+            CapsuleCollider target = root.gameObject.AddComponent<CapsuleCollider>(); target.center = Vector3.up * (e == 6 ? 1.3f : .9f);
+            target.height = e == 6 ? 2.6f : 1.8f; target.radius = e == 6 ? .8f : .4f; target.isTrigger = true;
+            Transform telegraph = Group(persistent.transform, "Telegraph_" + e); view.telegraph = telegraph;
+            view.telegraphLine = Box(telegraph, "Line_MinusHalfTo14", new Vector3(0, 0, 6.75f), new Vector3(2.7f, .035f, 14.5f), warning, false);
+            view.telegraphFan = Part(telegraph, "Fan_Radius7_120deg", "Fan", Vector3.zero, new Vector3(7, .035f, 7), warning);
+            view.telegraphCircle = Part(telegraph, "Circle_AimedRadius2_5", "Column", Vector3.zero, new Vector3(5, .045f, 5), warning);
+            // InHazard shape4: r4..6.2, forward dot>=.55 is safe. acos(.55)=56.63299deg.
+            view.telegraphRing = Part(telegraph, "Ring_R4To6_2_ForwardGap", "HazardRing", Vector3.zero, Vector3.one, warning, false, new Vector3(0, 56.633f, 0));
+            Transform cross = Group(telegraph, "Cross_Length16_Width2_2");
+            Box(cross, "CrossX", Vector3.zero, new Vector3(16, .035f, 2.2f), warning, false);
+            Box(cross, "CrossZ", Vector3.zero, new Vector3(2.2f, .035f, 16), warning, false); view.telegraphCross = cross.gameObject;
+            view.rangedTrail = MakeTrail(root, "RangedAttackTrail", warning, .06f);
+            // The name, the life bar and the posture bar float above the model on a plate that turns to the reader.
+            BuildEnemyPlate(view, e);
+            // What its attack looks like when it lands, and what it sounds like.
+            BuildEnemyStrike(view, Sounds());
+            SetLayer(root, 2); SetLayer(telegraph, 2); telegraph.gameObject.SetActive(false); visuals.gameObject.SetActive(false);
         }
-        else if(c==2)
-        {
-            for(int side=-1;side<=1;side+=2)
-            {
-                Part(model,"StoneWing","Crystal",new Vector3(side*.85f,.2f,.1f),new Vector3(boss?1.6f:.8f,.22f,.65f),gold,false,new Vector3(0,0,side*-10));
-                Box(model,"StoneTalon",new Vector3(side*.25f,-.7f,-.2f),new Vector3(.13f,.5f,.5f),stone,false);
-            }
-            Part(model,"HookBeak","Cone",new Vector3(0,.6f,-.55f),new Vector3(.3f,.6f,.3f),white,false,new Vector3(-90,0,0));
-        }
-        else if(c==3)
-        {
-            Part(model,"BellDome","Orb",new Vector3(0,.4f,0),new Vector3(1.8f,.9f,1.8f),accent);
-            for(int i=0;i<6;i++) Part(model,"ReadableTentacle","Column",new Vector3(Mathf.Sin(i*Mathf.PI/3)*.65f,-.55f,Mathf.Cos(i*Mathf.PI/3)*.65f),new Vector3(.1f,1.1f,.1f),white);
-            Part(model,"InnerBell","Bell",new Vector3(0,-.15f,0),new Vector3(.7f,.8f,.7f),gold);
-        }
-        else if(c==4)
-        {
-            for(int side=-1;side<=1;side+=2)
-            {
-                Box(model,"JointArmor",new Vector3(side*.68f,.12f,0),new Vector3(.55f,.6f,.6f),gold,false);
-                Box(model,"ForgeArm",new Vector3(side*.84f,-.3f,0),new Vector3(.35f,.9f,.4f),wood,false);
-                Box(model,"HammerFist",new Vector3(side*.84f,-.75f,-.15f),new Vector3(.62f,.35f,.65f),gold,false);
-                Part(model,"ExhaustStack","Column",new Vector3(side*.35f,.8f,.3f),new Vector3(.18f,.8f,.18f),dark);
-            }
-            Box(model,"ChestFurnace",new Vector3(0,.05f,-.55f),new Vector3(.5f,.6f,.1f),glow,false);
-        }
-        else if(c==5)
-        {
-            Part(model,"DancerSkirt","Cone",new Vector3(0,-.6f,0),new Vector3(1.7f,.9f,1.7f),dark);
-            Part(model,"UnfacedMask","Orb",new Vector3(0,.72f,-.08f),new Vector3(.6f,.55f,.3f),white);
-            Box(model,"StableMaskCrack",new Vector3(.09f,.72f,-.25f),new Vector3(.045f,.35f,.03f),gold,false);
-            for(int side=-1;side<=1;side+=2) Part(model,"DancerBlade","Crystal",new Vector3(side*.8f,0,-.2f),new Vector3(.12f,1.3f,.12f),gold,false,new Vector3(0,0,side*50));
-        }
-        else if(c==6)
-        {
-            for(int side=-1;side<=1;side+=2)
-            {
-                Part(model,"BrokenWing","Crystal",new Vector3(side*.65f,.4f,.3f),new Vector3(.8f,.7f,.18f),gold,false,new Vector3(0,0,-side*35));
-                Box(model,"ChargedGreave",new Vector3(side*.25f,-.7f,0),new Vector3(.25f,.6f,.35f),white,false);
-            }
-            Part(model,"LongSpear","Column",new Vector3(.75f,0,-.1f),new Vector3(.08f,2.6f,.08f),gold,false,new Vector3(0,0,-18));
-            Part(model,"SpearTip","Crystal",new Vector3(1.1f,1.25f,-.1f),new Vector3(.2f,.5f,.2f),glow);
-        }
-        else
-        {
-            Part(model,"KeeperCloak","Cone",new Vector3(0,-.5f,.1f),new Vector3(1.6f,1.4f,1.2f),dark);
-            Part(model,"KeeperMask","HexColumn",new Vector3(0,.72f,-.08f),new Vector3(.45f,.5f,.4f),gold);
-            Part(model,"KeeperSword","Crystal",new Vector3(.8f,0,-.2f),new Vector3(.16f,1.8f,.12f),white,false,new Vector3(0,0,-25));
-            Part(model,"KeeperLantern","HexColumn",new Vector3(-.7f,-.2f,-.1f),new Vector3(.45f,.6f,.45f),glow);
-            for(int i=0;i<7;i++) Part(model,"SevenRayHalo","Crystal",new Vector3(Mathf.Sin(i*Mathf.PI*2/7)*.65f,.8f+Mathf.Cos(i*Mathf.PI*2/7)*.65f,.3f),new Vector3(.08f,.4f,.08f),gold,false,new Vector3(0,0,-i*360f/7));
-        }
-        return model;
+        game.enemyViews = views;
     }
 
-    private static LineRenderer MakeTrail(Transform parent,string name,Material material,float width)
+    private static LineRenderer MakeTrail(Transform parent, string name, Material material, float width)
     {
-        LineRenderer line=Group(parent,name).gameObject.AddComponent<LineRenderer>();
-        line.sharedMaterial=material; line.positionCount=2; line.startWidth=width; line.endWidth=width*.5f;
-        line.useWorldSpace=true; line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; line.receiveShadows=false;
-        line.enabled=false; return line;
+        LineRenderer line = Group(parent, name).gameObject.AddComponent<LineRenderer>();
+        line.sharedMaterial = material; line.positionCount = 2; line.startWidth = width; line.endWidth = width * .5f;
+        line.useWorldSpace = true; line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; line.receiveShadows = false;
+        line.enabled = false; return line;
     }
-    private static void SetLayer(Transform root,int layer)
-    { foreach(Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=layer; }
+    private static void SetLayer(Transform root, int layer)
+    { foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer; }
 }
 #endif

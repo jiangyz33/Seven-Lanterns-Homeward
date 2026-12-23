@@ -23,7 +23,7 @@ internal static class ScenarioSuite
         Check.Equal(0, f.Slot(f.Owner), "Deferred join executes after restore");
         Check.True(f.Clients[1].accepted, "Authority token acknowledges local actor");
         Check.True(f.Clients[1].ValidRecord(f.Clients[1].DefaultRecord()), "Default record is valid");
-        Check.Equal(26, f.Game.PackSlot(0).Split('|').Length, "Persisted record has version and 25 values");
+        Check.Equal(30, f.Game.PackSlot(0).Split('|').Length, "Persisted record has version 4 and 29 values");
         Check.Equal(0, f.Game.clearMasks[0], "New player clear mask starts empty");
         Check.Equal(0, f.Game.unlockMasks[0], "New player starts with traveller weapon only");
         Check.Near(100, f.Game.health[0], "New player max health");
@@ -38,7 +38,8 @@ internal static class ScenarioSuite
     [Scenario("Malformed and future saves remain protected without overwrite")]
     private static void ProtectedSaves()
     {
-        string[] bad = { "2|" + string.Join("|", Enumerable.Repeat("0", 25)), "1|broken", Record((3, 1)), Record((9, 7)), Record((19, 512)), Record((12, -1)) };
+        string[] bad = { "2|" + string.Join("|", Enumerable.Repeat("0", 25)), "1|broken", Record((3, 1)), Record((9, 7)), Record((19, 512)), Record((12, -1)),
+            Record2((9, 19)), Record2((26, 4096)), Record2((27, -1)), Record2((0, 3)) };
         foreach (string value in bad)
         {
             var f = new RuntimeFixture();
@@ -71,7 +72,84 @@ internal static class ScenarioSuite
         Check.Equal(null, VRC.SDK3.UdonNetworkCalling.NetworkCalling.CallingPlayer, "Sender context cleared after RPC");
     }
 
-    [Scenario("Owner spectator region, chapter board mapping, and forge gate threshold")]
+    [Scenario("Mechanism by walking: nothing to press on the way from the forge; the way into the mechanism's room, or the first node pressed, brings the party on once every one has forged")]
+    private static void MechanismByWalking()
+    {
+        // A word at the forge's door had to be found and pressed before any node would answer, and in a headset
+        // nobody found it. The way is walked now.
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.ReachForge(1);
+        f.Node(f.Owner, 0);
+        Check.Equal(4, f.Game.stage, "With nobody forged, a node pressed does not bring the party on");
+        Check.Equal("还有人没在锻台锻造本章的武器。", f.Game.notice, "And says what it waits for");
+        Check.Equal(0, f.Game.puzzleStep, "Nothing of the press is remembered");
+        Check.Equal("锻台 · 锻造芽纹剑", f.Game.Objective(), "While nobody is armed the objective is still the forge's");
+        f.Action(f.Owner, 4, 1);
+        // The word at the forge's door is gone, so the forge itself says where the road goes next.
+        Check.Equal("芽纹剑 已锻造。往下一间房走，去触发机关。", f.Game.notice, "Forged, with the whole party armed: the forge's word points on to the next room");
+        Check.Equal("锻台 · 都已锻造，去触发机关", f.Game.Objective(), "And the objective no longer asks for a weapon that is made");
+        f.Step(0.5);
+        f.Node(f.Owner, 0);
+        Check.Equal(5, f.Game.stage, "Once the weapon is forged, the first node pressed brings the party on");
+        Check.Equal(1, f.Game.puzzleStep, "And that press counts as the first of the mechanism");
+        Check.Equal(1, f.Game.puzzleMask, "Its node is lit");
+
+        // The way into the mechanism's room is a walk-in that carries the leader's continue.
+        var g = new RuntimeFixture(); g.StartSolo();
+        SLHPlayer leader = g.Clients[g.Owner.playerId];
+        g.ReachForge(1);
+        var wayIn = new GameObject("PuzzleEntryTrigger").AddComponent<SLHInteraction>();
+        wayIn.game = g.Game; wayIn.player = leader; wayIn.action = 3; wayIn.argument = 0; wayIn.chapter = 1; wayIn.triggerOnEnter = true; wayIn.interactionRadius = 4f; wayIn.onlyStage = 4;
+        wayIn.transform.position = g.Owner.Position;
+        wayIn.OnPlayerTriggerEnter(g.Owner);
+        Check.Equal(4, g.Game.stage, "Walking into the mechanism's room with nobody forged changes nothing");
+        Check.Equal("还有人没在锻台锻造本章的武器。", g.Game.notice, "And says what it waits for");
+        g.Action(g.Owner, 4, 1);
+        g.Step(0.5);
+        wayIn.transform.position = g.Owner.Position;
+        wayIn.OnPlayerTriggerEnter(g.Owner);
+        Check.Equal(5, g.Game.stage, "Walking into the mechanism's room brings the party on");
+        Check.Equal(0, g.Game.puzzleStep, "With nothing of the mechanism done yet");
+        g.SolvePuzzle(1);
+        Check.Equal(6, g.Game.stage, "And the mechanism is solved from there as before");
+        // Crossed again later, as the leader walks back from the forge through that room: nothing, for the same
+        // request would wake the guardian from the sanctuary's stage.
+        g.Step(0.5);
+        wayIn.transform.position = g.Owner.Position;
+        wayIn.OnPlayerTriggerEnter(g.Owner);
+        Check.Equal(6, g.Game.stage, "Walking into the mechanism's room again, from the sanctuary's stage, wakes nobody");
+
+        // With a party: one who has not forged holds the rest, whoever reaches the mechanism first; the walk-in is
+        // the leader's alone, a node is anyone's.
+        var h = new RuntimeFixture(); h.StartSolo();
+        VRCPlayerApi mate = h.AddActor(2);
+        h.ReachForge(1);
+        h.Action(h.Owner, 4, 1);
+        Check.Equal("芽纹剑 已锻造。", h.Game.notice, "With a member still unarmed the forge does not point on");
+        Check.Equal("锻台 · 锻造芽纹剑", h.Game.Objective(), "And the objective still names the forge");
+        h.Game.materials[7] = 0; h.Game.essence[1] = 0;
+        h.Step(0.5);
+        h.Node(h.Owner, 0);
+        Check.Equal(4, h.Game.stage, "A member who has not forged holds the party at the forge's stage");
+        Check.Equal("还有人没在锻台锻造本章的武器。", h.Game.notice, "And the one at the node is told why");
+        h.Game.materials[7] = 12; h.Game.essence[1] = 3;
+        h.Action(mate, 4, 1);
+        Check.True(h.Game.HasWeapon(1, 1), "The member forges the chapter's weapon");
+        Check.Equal("芽纹剑 已锻造。往下一间房走，去触发机关。", h.Game.notice, "The last of the party armed, the forge points on");
+        SLHPlayer member = h.Clients[mate.playerId];
+        var membersWayIn = new GameObject("PuzzleEntryTrigger").AddComponent<SLHInteraction>();
+        membersWayIn.game = h.Game; membersWayIn.player = member; membersWayIn.action = 3; membersWayIn.argument = 0; membersWayIn.chapter = 1; membersWayIn.triggerOnEnter = true; membersWayIn.interactionRadius = 4f; membersWayIn.onlyStage = 4;
+        h.Step(0.5);
+        membersWayIn.transform.position = mate.Position;
+        membersWayIn.OnPlayerTriggerEnter(mate);
+        Check.Equal(4, h.Game.stage, "A member walking into the room does not bring the party on: the walk-in is the leader's");
+        h.Step(0.5);
+        h.Node(mate, 0);
+        Check.Equal(5, h.Game.stage, "But a member's node does, once every one has forged");
+        Check.Equal(1, h.Game.puzzleStep, "And counts");
+    }
+
+    [Scenario("Owner spectator region, the camp's status board, and forge gate threshold")]
     private static void SceneProjection()
     {
         var f = new RuntimeFixture();
@@ -83,19 +161,13 @@ internal static class ScenarioSuite
         }
         f.Game.progressionGates = new GameObject[21];
         for (int i = 0; i < f.Game.progressionGates.Length; i++) f.Game.progressionGates[i] = new GameObject("Gate " + i);
-        f.Game.globalBoards = new UnityEngine.UI.Text[3];
-        for (int i = 0; i < f.Game.globalBoards.Length; i++)
-            f.Game.globalBoards[i] = new GameObject("Board " + i).AddComponent<UnityEngine.UI.Text>();
-        f.Game.globalBoardChapters = new[] { 2, 0, 1 };
-        f.Game.worldBoard = f.Game.globalBoards[1];
+        f.Game.worldBoard = new GameObject("The camp's board").AddComponent<UnityEngine.UI.Text>();
         f.Game.chapter = 1; f.Game.stage = 3;
         f.Step(0.3);
         Check.True(f.Game.regionRoots[1].activeSelf, "Authority outside the roster still renders the active chapter");
         Check.True(!f.Game.regionRoots[2].activeSelf, "Unrelated chapter stays hidden");
         Check.True(f.Game.progressionGates[0].activeSelf, "Elite-to-forge gate remains closed during elite stage");
-        Check.True(f.Game.globalBoards[0].text.StartsWith("风蚀石峡"), "Reordered chapter-two board retains its explicit chapter id");
-        Check.True(f.Game.globalBoards[1].text.StartsWith("苔铃林庭"), "Camp board follows active party state through chapter-zero mapping");
-        Check.True(f.Game.globalBoards[2].text.StartsWith("苔铃林庭"), "Reordered chapter-one board follows the active chapter");
+        Check.Equal(f.Game.Objective() + "\n" + f.Game.notice, f.Game.worldBoard.text, "The camp's one status board follows the party's state, whichever chapter is active");
         f.Game.stage = 4; f.Step(0.3);
         Check.True(!f.Game.progressionGates[0].activeSelf, "Elite-to-forge gate opens at forge stage");
     }
@@ -115,7 +187,7 @@ internal static class ScenarioSuite
         f.Game.stage = 8;
         f.Action(f.Owner, 7);
         Check.True((f.Game.clearMasks[0] & 1) != 0, "Online Boss participant receives the first clear");
-        Check.Equal(8, f.Game.materials[0], "Online participant receives the clear material");
+        Check.Equal(13, f.Game.materials[0], "Online participant receives the first clear 8 plus the guardian's tribute 5");
         Check.Equal(0, f.Game.clearMasks[departingSlot], "Offline participant is not credited without a local save writer");
         Check.Equal(0, f.Game.materials[departingSlot * 7], "Offline participant does not receive an unsavable material award");
         f.Step(1.1);
@@ -132,7 +204,8 @@ internal static class ScenarioSuite
             f.ReachForge(chapter);
             int p = chapter - 1;
             Check.Equal(16, f.Game.materials[p], "Mandatory route supplies 16 material before forge ch" + chapter);
-            Check.Equal(3, f.Game.essence[0], "Mandatory elite supplies 3 essence ch" + chapter);
+            // Each guardian leaves one essence, so carried essence grows by one per cleared chapter.
+            Check.Equal(3 + (chapter - 1), f.Game.essence[0], "Mandatory elite supplies 3 essence ch" + chapter);
             Check.Equal(511, f.Game.receipts[p], "Mandatory receipts recorded ch" + chapter);
             f.Action(f.Owner, 3);
             Check.Equal(4, f.Game.stage, "Cannot proceed before this chapter weapon is forged");
@@ -140,8 +213,11 @@ internal static class ScenarioSuite
             Check.Equal(0, f.Game.refineMasks[0] & (1 << p), "Refine unavailable before first clear");
             f.Action(f.Owner, 4, chapter);
             Check.True(f.Game.HasWeapon(0, chapter), "Chapter weapon forged before boss");
+            Check.Equal(f.Game.WeaponName(chapter) + " 已锻造。" + (chapter == 7 ? "机关在来时的路上，回去触发它。" : "往下一间房走，去触发机关。"), f.Game.notice,
+                "The forge's word, once the whole party is armed, points on to the mechanism, which is walked to");
+            Check.Equal("锻台 · 都已锻造，去触发机关", f.Game.Objective(), "And so does the objective");
             Check.Equal(4, f.Game.materials[p], "Forge consumes exactly 12 material");
-            Check.Equal(0, f.Game.essence[0], "Forge consumes exactly 3 essence");
+            Check.Equal(chapter - 1, f.Game.essence[0], "Forge consumes exactly 3 essence");
             f.Action(f.Owner, 4, chapter);
             Check.Equal(4, f.Game.materials[p], "Repeated forge is idempotent");
             f.Action(f.Owner, 3); f.SolvePuzzle(chapter);
@@ -155,14 +231,15 @@ internal static class ScenarioSuite
             f.Action(f.Owner, 7);
             Check.True(f.Game.lampLit, "Lamp repair completes chapter");
             Check.Equal((1 << chapter) - 1, f.Game.clearMasks[0], "Contiguous campaign clear mask");
-            Check.Equal(12, f.Game.materials[p], "First clear adds 8 material");
+            Check.Equal(17, f.Game.materials[p], "First clear adds 8 material and the guardian drops 5 on normal");
+            Check.Equal(chapter, f.Game.essence[0], "Guardian tribute adds one essence on normal");
             f.Action(f.Owner, 7);
-            Check.Equal(12, f.Game.materials[p], "Repeated repair cannot duplicate first reward");
+            Check.Equal(17, f.Game.materials[p], "Repeated repair cannot duplicate first reward or tribute");
             f.Action(f.Owner, 5, chapter);
-            Check.Equal(4, f.Game.materials[p], "Refine consumes exactly 8 material");
+            Check.Equal(9, f.Game.materials[p], "Refine consumes exactly 8 material");
             Check.True((f.Game.refineMasks[0] & (1 << p)) != 0, "Weapon refined");
             f.Action(f.Owner, 5, chapter);
-            Check.Equal(4, f.Game.materials[p], "Refine only charges once");
+            Check.Equal(9, f.Game.materials[p], "Refine only charges once");
             f.Action(f.Owner, 19, chapter * 10 + 1);
             Check.True((f.Game.traitMasks[0] & (1 << p)) != 0, "Refined trait switches at safety");
             Check.Near(100 + 10 * Math.Min(chapter, 6), f.Game.MaxHealth(0), "First six clears increase max health");
@@ -176,6 +253,2906 @@ internal static class ScenarioSuite
         Check.Equal(f.Game.PackSlot(0), PlayerData.Strings[(1, f.Clients[1].saveKey)], "Ending is saved from actual runtime");
     }
 
+    [Scenario("Server clock: VRChat's negative, wrapping counter is read on the game's own clock")]
+    private static void NegativeAndWrappingClock()
+    {
+        // VRChat's server time is a signed 32-bit counter of milliseconds. For weeks it is negative, and every 49.7
+        // days it wraps from its largest value to its smallest. With 0 standing for "never", a negative clock made
+        // every enemy read as broken for a huge count of seconds, so none acted; every attack was refused as still
+        // cooling; nobody could be hurt. Across the wrap every pending deadline stuck for good.
+        double[] clocks = { -1234567.5, 2147482.0 };
+        for (int run = 0; run < clocks.Length; run++)
+        {
+            string on = " on run " + run;
+            var f = new RuntimeFixture(clocks[run]); f.StartSolo();
+            f.Step(1);
+            f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3);
+            Check.Equal(2, f.Game.stage, "Depart starts the route" + on);
+            // Kinds 0 and 1 walk to the player, kind 2 shoots from where it stands.
+            Vector3[] atSpawn = (Vector3[])f.Game.enemyPositions.Clone();
+            Vector3 player = f.Owner.GetPosition();
+            // The counter wraps 1.65 s after the world was entered on the second run. A guard and a break are raised
+            // before it, and the enemies' first seconds run across it.
+            f.Rpc(f.Owner, "RequestBlock", true);
+            Check.True(f.Game.blockUntil[0] > Clock(f), "The guard is up" + on);
+            f.Combat.BreakEnemy(0, 5f, Clock(f));
+            double then = Clock(f);
+            f.Step(3);
+            Check.True(!(f.Game.blockUntil[0] > Clock(f)), "The guard came down after its four fifths of a second" + on);
+            Check.True(f.Game.enemyBreakUntil[0] > Clock(f), "A five-second break is still on" + on);
+            Check.Near(0, Vector3.Distance(f.Game.enemyPositions[0], atSpawn[0]), "A broken enemy stands still" + on);
+            Check.True(Vector3.Distance(f.Game.enemyPositions[1], player) < Vector3.Distance(atSpawn[1], player) - 1f, "A walking enemy closes in" + on);
+            Check.True(Vector3.Distance(f.Game.enemyPositions[3], player) < Vector3.Distance(atSpawn[3], player) - 0.2f, "The other walking enemy closes in" + on);
+            Check.True(f.Game.enemyCastSerials[2] > 0, "The archer has cast" + on);
+            f.Step(3.5);
+            Check.True(!(f.Game.enemyBreakUntil[0] > Clock(f)), "The break is over after five seconds" + on);
+            Check.True(Vector3.Distance(f.Game.enemyPositions[0], player) < Vector3.Distance(atSpawn[0], player) - 1f, "Enemy 0 acts again once its break is over" + on);
+            // Attacks: the first lands, the second waits for the weapon's cooldown, and a blow still wounds.
+            int target = 1;
+            float before = f.Game.enemyHealth[target];
+            f.Attack(f.Owner, target);
+            Check.True(f.Game.enemyHealth[target] < before, "An attack lands" + on);
+            float after = f.Game.enemyHealth[target];
+            f.Attack(f.Owner, target);
+            Check.Near(after, f.Game.enemyHealth[target], "The next attack waits for the cooldown" + on);
+            f.RetreatAndStep(1.3); f.Step(0.6);
+            float health = f.Game.health[0];
+            f.Game.Hurt(0, 10f, f.Owner.GetPosition() + Vector3.forward, -1);
+            Check.Near(health - 10, f.Game.health[0], "A blow wounds the player" + on);
+            Check.Near(8.4, Clock(f) - then, "The clock kept its own pace throughout" + on, 0.02);
+            Check.True(Clock(f) > 0, "And it counts up from zero" + on);
+        }
+    }
+
+    // The clock the game's deadlines are read on.
+    private static double Clock(RuntimeFixture f)
+    {
+        SLHGame game = f.Game;
+        return game.Now();
+    }
+
+    [Scenario("Interface wording: riddles by default, plain on request, node names, difficulty lamps")]
+    private static void InterfaceWording()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // Every node of every chapter has a name in both wordings, and only the plain one carries an order.
+        int named = 0;
+        for (int c = 1; c <= 7; c++)
+            for (int n = 0; n < 8; n++)
+                for (int boss = 0; boss <= 1; boss++)
+                {
+                    string riddle = f.Game.NodeCaption(c, n, boss == 1, false), plain = f.Game.NodeCaption(c, n, boss == 1, true);
+                    Check.True(riddle.StartsWith("» ") && riddle.Length > 2, "A riddle node name carries the mark of a thing to press, and is not empty");
+                    Check.True(plain.Length > 0 && plain != riddle, "Plain node name differs from the riddle name");
+                    named += 2;
+                }
+        Check.Equal(224, named, "All 112 nodes resolve in both wordings");
+        Check.Equal("» 细藤结", f.Game.NodeCaption(1, 0, false, false), "A riddle names only what the node looks like");
+        Check.Equal("藤结 二 · 粗", f.Game.NodeCaption(1, 1, false, true), "Plain wording adds the order");
+        Check.Equal("» 环印", f.Game.NodeCaption(5, 1, true, false), "The guardian's ring nodes give nothing away");
+        Check.Equal("环印 二", f.Game.NodeCaption(5, 1, true, true), "Plain wording numbers the guardian's ring nodes");
+        Check.Equal("» 印记", f.Game.NodeCaption(6, 5, false, false), "Unused nodes keep a neutral name");
+        Check.Equal("印记 3 · 无关", f.Game.NodeCaption(1, 2, false, true), "In plain wording an unused node says that it is");
+        Check.Equal("灯序 三 · 潮", f.Game.NodeCaption(7, 2, false, true), "The echo lamps are numbered in plain wording");
+
+        // Wire the boards and captions the generator registers, then read what the authority writes into them.
+        var hintBoard = new GameObject("Hint board").AddComponent<UnityEngine.UI.Text>();
+        f.Game.hintBoards = new[] { hintBoard }; f.Game.hintKinds = new[] { 4 }; f.Game.hintChapters = new[] { 1 }; f.Game.hintCount = 1;
+        // As the generator wires them: words over six puzzle nodes in every chapter, and over only the guardian
+        // stations a chapter's fight uses. The other places stay empty.
+        bool Used(int chapter, int node) { return chapter == 2 ? node < 3 || (node >= 4 && node <= 6) : chapter == 7 ? node < 6 : chapter == 4 ? node < 4 : node < 3; }
+        f.Game.nodeCaptions = new UnityEngine.UI.Text[56]; f.Game.bossNodeCaptions = new UnityEngine.UI.Text[56];
+        for (int i = 0; i < 56; i++)
+        {
+            int node = i % 8;
+            if (node < 6) f.Game.nodeCaptions[i] = new GameObject("Node " + i).AddComponent<UnityEngine.UI.Text>();
+            if (Used(1 + i / 8, node)) f.Game.bossNodeCaptions[i] = new GameObject("Boss node " + i).AddComponent<UnityEngine.UI.Text>();
+        }
+        f.Game.difficultyCaptions = new UnityEngine.UI.Text[3]; f.Game.difficultyLamps = new GameObject[3];
+        for (int d = 0; d < 3; d++)
+        {
+            f.Game.difficultyCaptions[d] = new GameObject("Difficulty " + d).AddComponent<UnityEngine.UI.Text>();
+            f.Game.difficultyLamps[d] = new GameObject("Lamp " + d);
+        }
+        f.Game.hintCaption = new GameObject("Hint toggle").AddComponent<UnityEngine.UI.Text>();
+        // The boards above are wired after the first frames; the scene generator wires them before play.
+        typeof(SLHGame).GetField("lastHintMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(f.Game, -1);
+        f.Step(0.3);
+        Check.Equal("» 细藤结", f.Game.nodeCaptions[0].text, "The words over a node carry its riddle name");
+        Check.Equal("» 种床藤结", f.Game.bossNodeCaptions[0].text, "The words over a guardian's node carry its riddle name");
+        Check.Equal("» 避雷柱 · 右", f.Game.nodeCaptions[5 * 8 + 2].text, "Rod nodes are named by where they stand");
+        Check.True(f.Game.nodeCaptions[6] == null && f.Game.nodeCaptions[7] == null && f.Game.nodeCaptions[8] != null, "Six nodes a chapter have words; the anchors of the secret and of the old echo have none");
+        Check.True(f.Game.bossNodeCaptions[2] != null && f.Game.bossNodeCaptions[3] == null && f.Game.bossNodeCaptions[8] != null && f.Game.bossNodeCaptions[8 + 3] == null && f.Game.bossNodeCaptions[8 + 6] != null && f.Game.bossNodeCaptions[8 + 7] == null,
+            "Only the stations a chapter's fight uses have words: three in the first chapter, six in the second, the seventh perch among them");
+        Check.Equal(f.Game.PuzzleRiddle(1), hintBoard.text, "A mechanism board shows the riddle");
+        Check.Equal("» 提示 · 谜语", f.Game.hintCaption.text, "The hint toggle names the current wording");
+        Check.True(f.Game.difficultyLamps[1].activeSelf && !f.Game.difficultyLamps[0].activeSelf && !f.Game.difficultyLamps[2].activeSelf, "Only the chosen difficulty's lamp is lit");
+        Check.True(f.Game.difficultyCaptions[1].text.Contains("#F5C95C") && f.Game.difficultyCaptions[1].text.Contains("普通"), "The chosen difficulty is written in gold");
+        Check.True(f.Game.difficultyCaptions[2].text.Contains("#9AA39A") && f.Game.difficultyCaptions[2].text.Contains("困难"), "Other difficulties stay muted");
+
+        // One press on the paper bird turns every board and button to plain wording for this reader alone.
+        f.Action(f.Owner, 26); f.Step(0.3);
+        Check.Equal(f.Game.PuzzleTeaching(1), hintBoard.text, "The same board now teaches the order");
+        Check.Equal("藤结 一 · 细", f.Game.nodeCaptions[0].text, "Node buttons now carry the order");
+        Check.Equal("种床 一", f.Game.bossNodeCaptions[0].text, "Guardian node buttons now carry the order");
+        Check.True(f.Game.hintCaption.text.Contains("明示"), "The toggle now offers to go back to riddles");
+        f.Action(f.Owner, 26); f.Step(0.3);
+        Check.Equal(f.Game.PuzzleRiddle(1), hintBoard.text, "A second press restores the riddle");
+        Check.Equal("» 细藤结", f.Game.nodeCaptions[0].text, "Node names return to what can be seen");
+
+        // Two failed runs in a row relax the wording for the whole party, whatever the reader chose.
+        f.Game.wipes = 2; f.Step(0.3);
+        Check.Equal(f.Game.PuzzleTeaching(1), hintBoard.text, "After two wipes the board teaches");
+        Check.Equal("藤结 一 · 细", f.Game.nodeCaptions[0].text, "After two wipes the nodes carry the order");
+        Check.True(f.Game.hintCaption.text.Contains("明示"), "The toggle reflects the relaxed wording");
+        f.Game.wipes = 0; f.Step(0.3);
+        Check.Equal(f.Game.PuzzleRiddle(1), hintBoard.text, "A fresh run returns to riddles");
+
+        // The host's difficulty choice moves the lamp and the gold caption.
+        f.Action(f.Owner, 25, 2); f.Step(0.3);
+        Check.Equal(2, f.Game.difficulty, "Host selects hard");
+        Check.True(f.Game.difficultyLamps[2].activeSelf && !f.Game.difficultyLamps[1].activeSelf, "The hard lamp is lit now");
+        Check.True(f.Game.difficultyCaptions[2].text.Contains("#F5C95C") && f.Game.difficultyCaptions[1].text.Contains("#9AA39A"), "Gold follows the new choice");
+
+        // Enemy labels name the attack in one word plus its ground mark; plain wording adds the dodge.
+        f.Game.enemyKinds[0] = 1;
+        var view = new GameObject("Enemy view").AddComponent<SLHEnemyView>(); view.game = f.Game; view.enemyIndex = 0;
+        Check.Equal("披铁守卫", view.EnemyName(false), "Riddle wording names the heavy guard by its look");
+        Check.Equal("重甲守卫 · 绕到侧后", view.EnemyName(true), "Plain wording names the heavy guard by its answer");
+        f.Game.enemyKinds[0] = 2;
+        Check.Equal("远程守卫 · 离开落点", view.EnemyName(true), "Plain wording names the ranged guard by its answer");
+        f.Game.enemyKinds[0] = 3;
+        Check.Equal("精英守卫 · " + f.Game.ChapterName(f.Game.chapter), view.EnemyName(true), "Plain wording names the elite guard and where it stands");
+        f.Game.enemyKinds[0] = 1;
+        Check.Equal("无面舞者", view.GuardianName(5, false), "The dancer's riddle name hides the tell");
+        Check.Equal("无面舞者 · 完整环印", view.GuardianName(5, true), "The dancer's plain name gives the tell");
+        Check.Equal("最后的守灯人", view.GuardianName(7, false), "The last keeper's riddle name carries no phase");
+        f.Game.bossPhase = 2;
+        Check.Equal("最后的守灯人 · 第二相", view.GuardianName(7, true), "Plain wording names the keeper's phase in words");
+        f.Game.bossPhase = 1;
+        Check.Equal("落点 ●", view.Tell(false, 3), "A riddle tell pairs one word with the ground mark");
+        Check.Equal("落点 · 快离开", view.Tell(true, 3), "A plain tell says where to go");
+        for (int shape = 1; shape <= 7; shape++)
+        {
+            Check.True(!view.Tell(true, shape).Contains("：") && !view.Tell(true, shape).Contains("="), "A plain tell reads as a dodge, not a legend");
+            Check.True(!view.Tell(true, shape).Contains("（") && !view.EnemyName(true).Contains("（"), "No bracketed aside survives in an enemy label");
+        }
+
+        // Nothing written for players still reads like a design note.
+        for (int kind = 0; kind <= 18; kind++)
+        {
+            if (kind == 16) continue;
+            for (int wording = 0; wording <= 1; wording++)
+            {
+                f.Game.localPlayer.explicitHints = wording == 1;
+                string board = f.Game.Hint(kind, 1, 0) + f.Game.Hint(kind, 4, 0) + f.Game.Hint(kind, 7, 0);
+                foreach (string gone in new[] { "（", "）", "主机", "名单", "本区", "本关", "关代", "PCVR", "=" })
+                    Check.True(!board.Contains(gone), "Hint kind " + kind + " no longer contains '" + gone + "'");
+            }
+        }
+        f.Game.localPlayer.explicitHints = false;
+    }
+
+    private static UnityEngine.UI.Text HudLine()
+    {
+        return new GameObject("HUD line").AddComponent<UnityEngine.UI.Text>();
+    }
+
+    [Scenario("HUD wording: no save or restore talk, no roster of one, and the plate only once joined")]
+    private static void HudWording()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer reader = f.Clients[f.Owner.playerId];
+        reader.hudText = HudLine(); reader.slotText = HudLine(); reader.lootText = HudLine();
+        reader.objectiveText = HudLine(); reader.partyText = HudLine();
+        reader.hudPlate = new GameObject("HUD plate");
+        reader.weaponText = HudLine();
+        f.Step(0.3);
+        Check.True(reader.hudPlate.activeSelf, "The plate shows once the player has joined");
+        string hud = reader.hudText.text + reader.slotText.text + reader.lootText.text + reader.objectiveText.text + reader.partyText.text;
+        foreach (string gone in new[] { "存档", "恢复", "Local", "★[", "入队后", "已恢复" })
+            Check.True(!hud.Contains(gone), "The joined HUD never shows the development wording '" + gone + "'");
+        Check.True(reader.slotText.text.Contains("一 旅者剑") && reader.slotText.text.Contains("三 旅者剑"), "Quick slots are numbered in words");
+        // Nothing is summoned on joining: the weapon line says so, and names how to call it.
+        Check.True(reader.weaponText.text.Contains("未召唤武器"), "On joining the weapon line says that no weapon is summoned");
+        Check.True(reader.partyText.text.Contains("F 召唤") && reader.partyText.text.Contains("Tab / B 行囊") && reader.partyText.text.Contains("1 2 3 快捷位"),
+            "The control line names how the weapon is called and the backpack opened");
+        f.Summon(f.Owner, 0); f.Step(0.3);
+        // The weapon line names what is in hand and what the left hand carries instead of it; the summoned slot is marked.
+        Check.True(reader.weaponText.text.Contains("旅者剑") && reader.weaponText.text.Contains("左手") && reader.weaponText.text.Contains("圆盾"),
+            "The weapon line names the weapon and the shield in the left hand");
+        Check.True(reader.slotText.text.Contains("» 一 旅者剑"), "The summoned quick slot is the marked one");
+        f.Game.weaponSlots[0] = 13; f.Step(0.3);
+        Check.True(reader.weaponText.text.Contains("猎弓") && reader.weaponText.text.Contains("持弓") && !reader.weaponText.text.Contains("圆盾"),
+            "A bow takes the left hand, and the line says so instead of naming a shield");
+        f.Game.weaponSlots[0] = 0; f.Game.offHands[0] = 0; f.Step(0.3);
+        Check.True(reader.weaponText.text.Contains("空手"), "A bare left hand is named as well");
+        f.Game.offHands[0] = SLHGame.RoundShield;
+        Check.True(reader.hudText.text.Contains("生命") && reader.hudText.text.Contains("专注") && reader.hudText.text.Contains("药"), "Vitals stay on the first line");
+        Check.True(reader.partyText.text.Contains("J 攻击"), "The control line is spaced and complete");
+
+        // Materials nobody holds are not named: the line starts at the essence instead of with a blank token.
+        Check.True(reader.lootText.text.StartsWith("<color=#EFE6CC>精粹 "), "With no materials the loot line starts at the essence");
+        f.Game.materials[0] = 5; f.Game.materials[2] = 2; f.Step(0.3);
+        Check.True(reader.lootText.text.Contains("<color=#FF9E52>● 青藤纤维 5　● 凝潮珠 2</color>　<color=#EFE6CC>精粹"),
+            "Materials in hand are named once each, inside one coloured token");
+
+        // Someone who has not joined yet sees only the first step: no plate, no slots, no loot.
+        var g = new RuntimeFixture(); g.Restore(g.Owner);
+        SLHPlayer visitor = g.Clients[g.Owner.playerId];
+        visitor.hudText = HudLine(); visitor.slotText = HudLine(); visitor.lootText = HudLine();
+        visitor.objectiveText = HudLine(); visitor.partyText = HudLine();
+        visitor.hudPlate = new GameObject("HUD plate");
+        g.Step(0.3);
+        Check.True(!visitor.hudPlate.activeSelf, "Before joining the plate stays hidden");
+        Check.Equal("", visitor.slotText.text, "Before joining no slots are listed");
+        Check.Equal("", visitor.hudText.text, "Before joining no vitals are listed");
+        Check.True(visitor.objectiveText.text.Contains("加入"), "Before joining the first step is the only line");
+    }
+
+    // Width of a line in 30 em characters, as the boards measure them: CJK, full-width marks and arrows are one
+    // character, Latin letters and digits about half, spaces a third. Rich-text tags take no room.
+    private static float TextWidth(string line)
+    {
+        float width = 0f;
+        bool tag = false;
+        foreach (char ch in line)
+        {
+            if (ch == '<') { tag = true; continue; }
+            if (ch == '>') { tag = false; continue; }
+            if (tag) continue;
+            width += ch == ' ' ? .34f : ch >= 0x2e80 || (ch >= 0x2190 && ch <= 0x21ff) ? 1f : .56f;
+        }
+        return width;
+    }
+
+    [Scenario("Board fit: every hint, in both wordings, stays whole on its board or in its note in the air")]
+    private static void BoardFit()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // The camp's boards, as the camp builder's HintBoard calls give them: kind, width and height in tenths of a
+        // metre. Kind 1 is the teaser over each of the seven gates, for each chapter; the rest are the camp's own.
+        // Kinds 3, 10, 11, 13, 14 and 18 stand on no board: the pages of the backpack close with lines of their own,
+        // measured in BackpackWording, and the forge's costs and the shortcut's rule are summed up by words that
+        // change with what the reader carries (FloatingWords).
+        int[][] boards = { new[] { 0, 70, 19 }, new[] { 1, 44, 19 }, new[] { 7, 110, 19 }, new[] { 8, 64, 19 }, new[] { 9, 60, 19 }, new[] { 15, 60, 19 } };
+        foreach (int[] board in boards)
+        {
+            // Measured off the built boards in ClientSim: the body is 88% of the board wide less 10 cm of padding, a
+            // line of 30 em is 46 canvas units (0.36 m), a title takes .70 m and the padding .05 m. A 1.5 m board
+            // holds two lines, a 1.9 m board three, a 2.3 m board four.
+            float characters = board[1] / 10f * .88f * 4f - .4f;
+            int lines = (int)(((board[2] / 10f - .70f) - .05f) / .36f);
+            int kind = board[0];
+            for (int chapter = kind == 1 ? 1 : 0; chapter <= (kind == 1 ? 7 : 0); chapter++)
+            {
+                foreach (int wording in new[] { 0, 1 })
+                {
+                    f.Game.localPlayer.explicitHints = wording == 1;
+                    string text = f.Game.Hint(kind, chapter, -1);
+                    int wrapped = 0;
+                    foreach (string line in text.Split('\n'))
+                    {
+                        float width = TextWidth(line);
+                        Check.True(width <= characters, "Hint kind " + kind + " chapter " + chapter + (wording == 1 ? " plain" : " riddle")
+                            + " line '" + line + "' is " + width.ToString("0.0") + " characters on a board " + characters.ToString("0.0") + " wide");
+                        wrapped += (int)Math.Ceiling(width / Math.Max(characters, 1f) - .001f);
+                    }
+                    Check.True(wrapped <= lines, "Hint kind " + kind + " chapter " + chapter + (wording == 1 ? " plain" : " riddle")
+                        + " needs " + wrapped + " lines; the board holds " + lines);
+                }
+            }
+        }
+
+        // The notes in the air, one of each kind in every chapter: the arrival's riddle, the mechanism's, the
+        // sanctuary's, the guardian's, the secret's and the old echo's. Each is sized to the wider and the longer of
+        // its two wordings as the generator measures them (TextWidth's counts, an eighth to spare and 20 cm, less the
+        // 10 cm of padding on the text), in words of 30 em that hold one line to a row. Laid out with the font's own
+        // advances, read from the font file, no row of either wording may run past its box: a row that did would wrap
+        // into the row below it, and the last row would be cut off whole.
+        foreach (int kind in new[] { 2, 4, 5, 6, 12, 17 })
+            for (int chapter = 1; chapter <= 7; chapter++)
+            {
+                string[] wordings = new string[2];
+                for (int wording = 0; wording <= 1; wording++)
+                {
+                    f.Game.localPlayer.explicitHints = wording == 1;
+                    wordings[wording] = f.Game.Hint(kind, chapter, -1);
+                }
+                float widest = 0f;
+                foreach (string wording in wordings) foreach (string row in wording.Split('\n')) widest = Math.Max(widest, TextWidth(row));
+                float box = (widest * 30f / 120f * 1.12f + .2f - .1f) * 120f / 30f;
+                for (int wording = 0; wording <= 1; wording++)
+                    foreach (string row in wordings[wording].Split('\n'))
+                        Check.True(FontMap.Width(row) <= box, "Note " + kind + " chapter " + chapter + (wording == 1 ? " plain" : " riddle") + " row '" + row + "' is "
+                            + FontMap.Width(row).ToString("0.00") + " ems wide as the font sets it; its box is " + box.ToString("0.0") + " ems");
+            }
+        f.Game.localPlayer.explicitHints = false;
+    }
+
+    // A moment passes and the panel rewrites its cards, as it does about three times a second while it is open.
+    private static void Browse(RuntimeFixture f, SLHBackpack bag) { f.Step(0.35); HeadlessWorld.Invoke(bag, "Update"); }
+
+    // A backpack with its cards, as the generator wires one, out of plain test objects: every card is a GameObject
+    // carrying its press, so that showing and hiding it can be seen.
+    private static SLHInteraction BackpackCard(RuntimeFixture f, SLHPlayer player, string name, int argument)
+    {
+        var card = new GameObject(name).AddComponent<SLHInteraction>();
+        card.game = f.Game; card.player = player; card.action = 29; card.argument = argument; card.clickZone = true;
+        return card;
+    }
+    private static SLHBackpack Backpack(RuntimeFixture f, SLHPlayer player)
+    {
+        var bag = new GameObject("Backpack").AddComponent<SLHBackpack>();
+        bag.game = f.Game; bag.player = player;
+        bag.panel = new GameObject("Panel");
+        for (int i = 0; i < bag.cards.Length; i++) { bag.cards[i] = BackpackCard(f, player, "Card " + i, i); bag.cardCaptions[i] = HudLine(); }
+        for (int t = 0; t < bag.tabCaptions.Length; t++) bag.tabCaptions[t] = HudLine();
+        for (int q = 0; q < bag.quickCards.Length; q++) { bag.quickCards[q] = BackpackCard(f, player, "Quick " + q, SLHBackpack.Quick + q); bag.quickCaptions[q] = HudLine(); }
+        bag.previousCard = BackpackCard(f, player, "Previous", SLHBackpack.Previous); bag.previousCaption = HudLine();
+        bag.nextCard = BackpackCard(f, player, "Next", SLHBackpack.Next); bag.nextCaption = HudLine();
+        bag.closeCard = BackpackCard(f, player, "Close", SLHBackpack.Close); bag.closeCaption = HudLine();
+        bag.dismissCard = BackpackCard(f, player, "Dismiss", SLHBackpack.Dismiss); bag.dismissCaption = HudLine();
+        bag.info = HudLine();
+        // The wrist strip, out of the world as it is built: three quick slots, the card that opens the pack, and its
+        // bars and lines.
+        bag.wrist = new GameObject("Wrist"); bag.wrist.SetActive(false);
+        for (int q = 0; q < 3; q++) { bag.wristQuick[q] = BackpackCard(f, player, "WristQuick " + q, SLHBackpack.Quick + q); bag.wristQuickCaptions[q] = HudLine(); }
+        bag.wristOpen = BackpackCard(f, player, "WristOpen", SLHBackpack.Expand);
+        bag.wristHealthFill = new GameObject("WristHealthFill").AddComponent<UnityEngine.UI.Image>();
+        bag.wristFocusFill = new GameObject("WristFocusFill").AddComponent<UnityEngine.UI.Image>();
+        bag.wristDashFill = new GameObject("WristDashFill").AddComponent<UnityEngine.UI.Image>();
+        bag.wristHealthText = HudLine(); bag.wristFocusText = HudLine(); bag.wristPotionText = HudLine(); bag.wristObjective = HudLine();
+        return bag;
+    }
+
+    // A line in the air, as the generator hangs one: words on a canvas of their own, with their reach.
+    private static UnityEngine.UI.Text FloatingLine(string words, Vector3 at)
+    {
+        UnityEngine.UI.Text line = HudLine();
+        line.transform.position = at; line.text = words;
+        return line;
+    }
+    private static UnityEngine.UI.Text[] Lines(int count)
+    {
+        var lines = new UnityEngine.UI.Text[count];
+        for (int i = 0; i < count; i++) lines[i] = HudLine();
+        return lines;
+    }
+    // A moment passes and the driver turns its lines, as it does ten times a second.
+    private static void Turn(RuntimeFixture f, SLHPrompts prompts) { f.Step(0.1); HeadlessWorld.Invoke(prompts, "Update"); }
+
+    [Scenario("Floating words: each shows within its reach and turns to the eye about the upright only; the forge's, the refining's and the shortcuts' words follow what the reader carries and how far the party has come; the pack's hints page holds the rest")]
+    private static void FloatingWords()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPrompts prompts = new GameObject("LocalPrompts").AddComponent<SLHPrompts>();
+        UnityEngine.UI.Text departure = FloatingLine("» 出发", new Vector3(4, 2, 0)), riddle = FloatingLine("歇口气。", new Vector3(-3, 5, -3)),
+            title = FloatingLine("3 / 8  三叉林道", new Vector3(0, 3, -12)), edge = FloatingLine("At the reach", new Vector3(0, 1.6f, 6)), over = FloatingLine("Just past it", new Vector3(0, 1.6f, 6.02f));
+        prompts.lines = new[] { departure, riddle, title, edge, over, null };
+        prompts.reach = new[] { 6f, 9f, 10f, 6f, 6f, 6f };
+        // The traveller stands at the origin, the eye 1.6 m up.
+        f.Owner.Position = Vector3.zero;
+        Check.True(prompts.interval > 0f && prompts.interval <= .25f, "The lines are turned a few times a second, not every frame: every " + prompts.interval + " s");
+        Turn(f, prompts);
+        Check.True(departure.enabled, "The words of a control four metres off show within their reach of six");
+        Check.True(!title.enabled, "A room's name twelve metres off is hidden within its reach of ten");
+        Check.True(edge.enabled && !over.enabled, "The reach is the line's own: six metres shows, and a step past it does not");
+        Check.Position(new Vector3(4, 2, 0), departure.transform.position, "A line turns where it hangs; it never moves to the reader");
+        Check.Position(Vector3.right, departure.transform.forward, "Its face turns to the eye");
+        Check.Position(new Vector3(-.7071068f, 0, -.7071068f), riddle.transform.forward, "A line high above the eye turns to it without tipping: the eye below reads it level");
+        Check.Position(Vector3.forward, title.transform.forward, "A line out of reach keeps the turn it had");
+
+        // Between turns nothing changes: the driver looks once an interval, not every frame.
+        f.Owner.Position = new Vector3(100, 0, 0);
+        HeadlessWorld.Invoke(prompts, "Update");
+        Check.True(departure.enabled, "Before the next turn the lines stay as they were");
+        Turn(f, prompts);
+        Check.True(!departure.enabled && !riddle.enabled && !edge.enabled && !title.enabled, "A turn hides every line now out of reach, the empty place among them notwithstanding");
+
+        // It is the eye that reads, not the feet: in VR the tracked head is what the lines are measured from and turned to.
+        f.Owner.Position = Vector3.zero;
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, new Vector3(0, 3, -8), Quaternion.identity);
+        Turn(f, prompts);
+        Check.True(title.enabled, "Measured from the tracked head, the room's name four metres off shows");
+        Check.True(!departure.enabled, "And the departure's words, nine metres from that head, do not");
+        Check.Position(Vector3.back, title.transform.forward, "The name turns to where the head is, north of it");
+
+        // A line straight at the eye keeps the turn it had: there is no side of it to face.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, riddle.transform.position, Quaternion.identity);
+        Vector3 faced = riddle.transform.forward;
+        Turn(f, prompts);
+        Check.True(riddle.enabled, "A line at the eye's own place shows");
+        Check.Position(faced, riddle.transform.forward, "And is not turned: there is no side of it to face the eye");
+
+        // Nobody there to read: nothing turns, nothing is hidden, nothing fails.
+        HeadlessWorld.Advance(0.1); Networking.LocalPlayer = null;
+        HeadlessWorld.Invoke(prompts, "Update");
+        Check.True(riddle.enabled && title.enabled && !departure.enabled, "With no one in the world the lines stay as they were");
+        f.Use(f.Owner);
+
+        // The words over the forge, the refining and the two shortcuts of every chapter, as the generator wires them.
+        var forge = new RuntimeFixture(); forge.StartSolo();
+        SLHGame g = forge.Game;
+        g.forgeCaptions = Lines(7); g.refineCaptions = Lines(7); g.shortcutCaptions = Lines(7); g.shortcutBackCaptions = Lines(7);
+        g.forgeCaptions[1].text = "as built"; g.refineCaptions[1].text = "as built"; g.shortcutCaptions[1].text = "as built";
+        g.chapter = 1; g.stage = 4; g.checkpoint = 1; forge.Step(0.3);
+        Check.Equal("» 锻造 芽纹剑\n青藤纤维 0/12 · 精粹 0/3", g.forgeCaptions[0].text, "The forge's words name the weapon and count what the reader carries of what it costs");
+        Check.Equal("精炼 · 点亮本章的灯后", g.refineCaptions[0].text, "The refining's words say what they wait for");
+        Check.Equal("近路 · 修好机关后开启", g.shortcutCaptions[0].text, "The shortcut on from the sanctuary says what it waits for");
+        Check.Equal("近路 · 修好机关后开启", g.shortcutBackCaptions[0].text, "And the one back from the forge");
+        Check.True(g.forgeCaptions[1].text == "as built" && g.refineCaptions[1].text == "as built" && g.shortcutCaptions[1].text == "as built", "Another chapter's words are left as they were built");
+        g.materials[0] = 15; g.essence[0] = 5; forge.Step(0.3);
+        Check.Equal("» 锻造 芽纹剑\n青藤纤维 12/12 · 精粹 3/3", g.forgeCaptions[0].text, "The count stops at what the forging costs");
+        forge.Action(forge.Owner, 4, 1); forge.Step(0.3);
+        Check.True(g.HasWeapon(0, 1), "The weapon is forged");
+        Check.Equal("<color=#F5C95C>芽纹剑</color>\n已锻造", g.forgeCaptions[0].text, "Once forged, its words say so, in gold");
+        Check.Equal("精炼 · 点亮本章的灯后", g.refineCaptions[0].text, "The refining still waits for the lamp");
+        g.clearMasks[0] |= 1; forge.Step(0.3);
+        Check.Equal("» 精炼 芽纹剑\n8 青藤纤维 · 你带着 3", g.refineCaptions[0].text, "With the lamp lit the refining's words name its price and what is carried");
+        g.materials[0] = 10; forge.Action(forge.Owner, 5, 1); forge.Step(0.3);
+        Check.Equal("<color=#F5C95C>芽纹剑</color>\n已精炼", g.refineCaptions[0].text, "Once refined, in gold");
+        g.checkpoint = 2; forge.Step(0.3);
+        Check.Equal("» 去锻台", g.shortcutCaptions[0].text, "With the mechanism solved the shortcut's words name where it goes");
+        Check.Equal("» 去圣所", g.shortcutBackCaptions[0].text, "And the way back names the sanctuary");
+        // A new run shuts them again, until its own mechanism is solved.
+        forge.Action(forge.Owner, 8); forge.Step(0.3);
+        Check.Equal(0, g.stage, "The party is back in the camp");
+        forge.Action(forge.Owner, 2, 1); forge.Step(0.3);
+        Check.Equal("近路 · 修好机关后开启", g.shortcutCaptions[0].text, "In a new run the shortcut on is shut again");
+        Check.Equal("近路 · 修好机关后开启", g.shortcutBackCaptions[0].text, "And the way back");
+
+        // The lamp's two words are pressable only once the guardian is quiet: their volumes stay out of the arena
+        // until then, so that no swing at the guardian is swallowed by them.
+        var lampUse = new GameObject[7];
+        for (int i = 0; i < 7; i++) lampUse[i] = new GameObject("LampUse " + i);
+        g.lampZones = lampUse;
+        g.stage = 7; forge.Step(0.3);
+        Check.True(!lampUse[0].activeSelf && !lampUse[6].activeSelf, "While the guardian is awake the lamp's volumes are out of every arena");
+        g.stage = 8; forge.Step(0.3);
+        Check.True(lampUse[0].activeSelf && !lampUse[6].activeSelf, "Once it is quiet they are in, in that chapter alone");
+        g.chapter = 0; g.stage = 0; forge.Step(0.3);
+        Check.True(!lampUse[0].activeSelf, "And out again when the party is in the camp");
+        g.chapter = 1; g.stage = 4; forge.Step(0.3);
+        Check.True(!lampUse[0].activeSelf, "And in the forge's stage of a new run");
+
+        // Someone who has not joined reads a price, and carries nothing the words would count.
+        var outside = new RuntimeFixture();
+        outside.Game.forgeCaptions = Lines(7); outside.Game.refineCaptions = Lines(7);
+        outside.Game.chapter = 1; outside.Game.stage = 4; outside.Step(0.3);
+        Check.Equal("» 锻造 芽纹剑\n12 青藤纤维 · 3 精粹", outside.Game.forgeCaptions[0].text, "Outside the party the forge's words are only its price");
+        Check.Equal("精炼 · 点亮本章的灯后", outside.Game.refineCaptions[0].text, "And the refining's words say what they wait for");
+
+        // The forge's whole rule is a page of the pack, with the reader's own stock at the end; every other kind reads
+        // on the page as it does in the world.
+        Check.Equal("路上的守卫留下材料，精英留下精粹。\n锻造 12 材料 · 3 精粹；点灯后 8 材料可精炼。\n你带着 青藤纤维 2 份 · 精粹 2", g.HintPage(3, 1, 0), "The forge's page holds its rule in three lines");
+        foreach (int kind in new[] { 0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 17 })
+            Check.Equal(g.Hint(kind, 4, 0), g.HintPage(kind, 4, 0), "Hint kind " + kind + " reads the same on the page as in the world");
+        Check.True(!g.HintPage(3, 1, -1).Contains("你带着"), "Whoever carries nothing is told nothing about carrying");
+
+        // The hints page: a card to a topic, the one in use marked and held whole in the closing line. Until the reader
+        // chooses, the topic is the stage's.
+        SLHPlayer holder = forge.Clients[forge.Owner.playerId];
+        SLHBackpack pack = Backpack(forge, holder);
+        pack.Open(true); pack.Select(4, SLHBackpack.Tab);
+        g.stage = 4; Browse(forge, pack);
+        Check.Equal(5, pack.tabCaptions.Length, "The pack has five pages");
+        Check.Equal("<color=#F5C95C>提示</color>", pack.tabCaptions[4].text, "The page in use is named in gold");
+        Check.Equal("<color=#9AA39A>武器</color>", pack.tabCaptions[0].text, "And the others in the muted grey");
+        Check.Equal("<color=#F5C95C>» 锻台</color>\n<color=#9AA39A>费用与你带着的</color>", pack.cardCaptions[2].text, "At the forge the page opens on the forge's card, marked as the one in use");
+        Check.Equal("路线\n<color=#9AA39A>本章怎么走</color>", pack.cardCaptions[1].text, "The other cards name their topic, unmarked");
+        Check.Equal(g.HintPage(3, 1, 0), pack.info.text, "The closing line holds the whole of the topic in use");
+        Check.Equal("<color=#9AA39A>提示 · 改为明示</color>\n<color=#9AA39A>纸鸟也可以</color>", pack.cardCaptions[11].text, "The twelfth card offers the other wording");
+        for (int card = 0; card < 12; card++) Check.True(pack.cards[card].gameObject.activeSelf, "Card " + card + " of the hints page shows");
+        g.stage = 5; Browse(forge, pack);
+        Check.Equal("<color=#F5C95C>» 机关</color>\n<color=#9AA39A>谜语或顺序</color>", pack.cardCaptions[3].text, "At the mechanism the mechanism's card is the one in use");
+        g.stage = 6; Browse(forge, pack);
+        Check.Equal("<color=#F5C95C>» 圣所</color>\n<color=#9AA39A>开战前的准备</color>", pack.cardCaptions[4].text, "In the sanctuary, the sanctuary's");
+        g.stage = 7; Browse(forge, pack);
+        Check.Equal("<color=#F5C95C>» 守护者</color>\n<color=#9AA39A>它的弱点</color>", pack.cardCaptions[5].text, "At the guardian, the guardian's");
+        g.stage = 8; Browse(forge, pack);
+        Check.True(pack.cardCaptions[5].text.StartsWith("<color=#F5C95C>»"), "At the lamp, still the guardian's");
+        g.stage = 2; Browse(forge, pack);
+        Check.Equal("<color=#F5C95C>» 路线</color>\n<color=#9AA39A>本章怎么走</color>", pack.cardCaptions[1].text, "On the road, the road's");
+        Check.Equal(g.HintPage(2, 1, 0), pack.info.text, "And its whole rule is the closing line");
+
+        // A topic the reader chooses stays chosen, whatever the stage; and the twelfth card turns the wording.
+        g.stage = 5; Browse(forge, pack);
+        pack.Select(4, 5); Browse(forge, pack);
+        Check.Equal("<color=#F5C95C>» 守护者</color>\n<color=#9AA39A>它的弱点</color>", pack.cardCaptions[5].text, "Pressing a card makes its topic the one in use");
+        Check.Equal("机关\n<color=#9AA39A>谜语或顺序</color>", pack.cardCaptions[3].text, "And the one that was in use is named plainly again");
+        Check.Equal(g.BossRiddle(1), pack.info.text, "The closing line holds the guardian's riddle");
+        g.stage = 6; Browse(forge, pack);
+        Check.True(pack.cardCaptions[5].text.StartsWith("<color=#F5C95C>»"), "A topic the reader chose stays chosen, whatever the stage");
+        pack.Select(4, 11); Browse(forge, pack);
+        Check.True(holder.explicitHints, "The twelfth card turns the wording for this reader, as the camp's paper bird does");
+        Check.Equal(g.BossTeaching(1), pack.info.text, "The topic in use now teaches");
+        Check.Equal("<color=#9AA39A>提示 · 改为谜语</color>\n<color=#9AA39A>纸鸟也可以</color>", pack.cardCaptions[11].text, "And the card offers to turn it back");
+        pack.Select(4, 0); Browse(forge, pack);
+        Check.True(pack.info.text.StartsWith("本章武器：芽纹剑"), "The chapter's weapon card reads as its teaser does");
+        Check.Equal("守护者\n<color=#9AA39A>它的弱点</color>", pack.cardCaptions[5].text, "And the guardian's card gives up the mark");
+
+        // In the camp the page opens on the chapter's weapon, and reads of the first chapter; and a sheet past the
+        // last page is the last page.
+        var camp = new RuntimeFixture(); camp.StartSolo();
+        SLHBackpack rest = Backpack(camp, camp.Clients[camp.Owner.playerId]);
+        rest.Open(true); rest.Select(9, SLHBackpack.Tab); Browse(camp, rest);
+        Check.Equal("<color=#F5C95C>提示</color>", rest.tabCaptions[4].text, "A sheet past the last page is the last page");
+        Check.Equal("<color=#F5C95C>» 本章武器</color>\n<color=#9AA39A>本章的武器</color>", rest.cardCaptions[0].text, "In the camp the page opens on the chapter's weapon");
+        Check.Equal(camp.Game.Hint(1, 1, 0), rest.info.text, "And reads of the first chapter");
+    }
+
+    [Scenario("Backpack: its cards follow what the authority holds, and every choice goes through the same entries")]
+    private static void BackpackWording()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        FieldInfo localMessage = typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance);
+        SLHBackpack bag = Backpack(f, me);
+        // It opens for a party member, and before the one-time choice its weapons page offers the three starting
+        // weapons and nothing else.
+        bag.Open(true); Browse(f, bag);
+        Check.True(bag.IsOpen() && bag.panel.activeSelf, "The backpack opens for a party member");
+        Check.Equal("<color=#F5C95C>起步 · 旅者剑</color>\n<color=#9AA39A>可格挡</color>", bag.cardCaptions[0].text, "The first starting weapon is named as a starting choice");
+        Check.Equal("<color=#F5C95C>起步 · 猎弓</color>\n<color=#9AA39A>不能格挡</color>", bag.cardCaptions[1].text, "So is the bow, with a word on its guard");
+        Check.True(bag.cardCaptions[2].text.Contains("双刃") && !bag.cards[3].gameObject.activeSelf, "The third choice is the twin blades, and nothing else is offered");
+        Check.True(bag.info.text.Contains("三选一"), "The page says that the choice is made once");
+        bag.Select(0, 1); f.Step(0.2);
+        Check.True(f.Game.HasWeapon(0, 13) && f.Game.weaponSlots[0] == 13, "Choosing a starter puts it in the first quick slot");
+        Check.True(f.Game.weaponOut[0] && f.Game.EquippedWeapon(0) == 13, "And summons it at once");
+
+        // The weapons page lists what is owned, in id order: the one summoned in gold, a quick slot named under its weapon.
+        Browse(f, bag);
+        Check.Equal("<color=#F5C95C>猎弓</color>\n<color=#F5C95C>召唤中</color>", bag.cardCaptions[1].text, "The summoned weapon is named in gold");
+        Check.Equal("旅者剑\n<color=#9AA39A>快捷位 二</color>", bag.cardCaptions[0].text, "A weapon in a quick slot names the first slot that holds it");
+        Check.Equal("<color=#F5C95C>» 一 猎弓</color>", bag.quickCaptions[0].text, "The quick bar names the slot by its number and its weapon, the summoned one in gold with its mark");
+        Check.Equal("<color=#9AA39A>二 旅者剑</color>", bag.quickCaptions[1].text, "And the others in the muted grey");
+        Check.True(bag.dismissCard.gameObject.activeSelf && bag.closeCaption.text == "<color=#9AA39A>收起</color>", "A summoned weapon can be put away, and the panel closed");
+        bag.Select(0, 0); f.Step(0.2);
+        Check.True(f.Game.weaponSlots[0] == 13 && f.Game.selectedSlots[0] == 1 && f.Game.EquippedWeapon(0) == 0 && f.Game.weaponOut[0], "Pressing a weapon that sits in a quick slot summons it from there");
+        Check.True(f.Game.HasWeapon(0, 13), "The starter is still owned, and still in its own slot");
+        bag.Select(0, SLHBackpack.Quick + 2); f.Step(0.2);
+        Check.Equal(2, f.Game.selectedSlots[0], "Pressing a quick slot summons that slot");
+        Check.True(((string)localMessage.GetValue(me)).Contains("快捷位 三"), "And says which one, in a word");
+        bag.Select(0, SLHBackpack.Dismiss); f.Step(0.2); Browse(f, bag);
+        Check.True(!f.Game.weaponOut[0] && !f.Game.weaponHeld[0], "The weapon is put away, and the world holds none for this player");
+        Check.True(!bag.dismissCard.gameObject.activeSelf, "With nothing summoned there is nothing to put away");
+
+        // In a fight only what is already in a quick slot can be called: the quick slots themselves wait for safety.
+        f.Game.unlockMasks[0] = 1; f.Game.stage = 2; Browse(f, bag);
+        int forged = Array.FindIndex(Enumerable.Range(0, bag.cards.Length).ToArray(), i => bag.cards[i].gameObject.activeSelf && bag.cardCaptions[i].text.Contains("芽纹剑"));
+        Check.True(forged >= 0, "A weapon owned but in no quick slot has its card");
+        bag.Select(0, forged); f.Step(0.2);
+        Check.True(f.Game.weaponSlots[0] == 13 && f.Game.weaponSlots[1] == 0 && f.Game.weaponSlots[2] == 0, "In a fight a card does not change what the quick slots hold");
+        Check.True(((string)localMessage.GetValue(me)).Contains("交战中"), "It refuses with a word that says why");
+        f.Game.stage = 0;
+
+        // The left hand: one card per choice, the worn one marked, the uncrafted ones saying so.
+        bag.Select(1, SLHBackpack.Tab); Browse(f, bag);
+        Check.Equal("空手\n<color=#9AA39A>可选</color>", bag.cardCaptions[0].text, "The first choice is a bare left hand");
+        Check.Equal("<color=#F5C95C>» 圆盾</color>\n<color=#9AA39A>左手戴着</color>", bag.cardCaptions[1].text, "The round shield is the one worn by default");
+        Check.Equal("<color=#9AA39A>冲撞盾</color>\n<color=#9AA39A>尚未解锁</color>", bag.cardCaptions[2].text, "A shield not crafted yet says so in muted text");
+        Check.True(bag.info.text.Contains("左手：圆盾") && bag.info.text.Contains("减伤七成"), "The page names the shield worn and what it does");
+        bag.Select(1, 2); f.Step(0.2);
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(0), "Choosing a shield the player does not own changes nothing");
+        Check.True(((string)localMessage.GetValue(me)).Contains("冲撞盾") && ((string)localMessage.GetValue(me)).Contains("打造"), "A shield not crafted yet is refused with a word that says where to get it");
+        f.Game.gearMasks[0] |= 1 << (10 - 8); Browse(f, bag);
+        Check.Equal("冲撞盾\n<color=#9AA39A>可选</color>", bag.cardCaptions[2].text, "Once crafted, the shield reads as a plain choice");
+        bag.Select(1, 2); f.Step(0.2); Browse(f, bag);
+        Check.Equal(10, f.Game.OffHand(0), "Choosing it puts the basher shield in the left hand");
+        Check.Equal("<color=#F5C95C>» 冲撞盾</color>\n<color=#9AA39A>左手戴着</color>", bag.cardCaptions[2].text, "The worn shield is the marked one");
+        Check.Equal("圆盾\n<color=#9AA39A>可选</color>", bag.cardCaptions[1].text, "The round shield is no longer marked");
+        bag.Select(1, 0); f.Step(0.2);
+        Check.Equal(0, f.Game.OffHand(0), "The bare-hand choice empties the left hand");
+
+        // Refinement and traits: a weapon not forged says so, one forged can be refined once its lamp is lit, and
+        // its two traits are then switched freely.
+        bag.Select(2, SLHBackpack.Tab); bag.Select(2, 0); Browse(f, bag);
+        Check.Equal("<color=#9AA39A>潮汐杖</color>\n<color=#9AA39A>未锻造</color>", bag.cardCaptions[2].text, "A chapter weapon not forged yet says so");
+        Check.Equal("<color=#F5C95C>» 芽纹剑</color>\n<color=#9AA39A>可精炼</color>", bag.cardCaptions[0].text, "A forged weapon is named as the one chosen");
+        Check.Equal("<color=#9AA39A>特性一</color>\n<color=#9AA39A>弱点削架势</color>", bag.cardCaptions[7].text, "Before refinement a trait is named with what it does, in the muted grey");
+        Check.Equal("<color=#9AA39A>精炼</color>\n<color=#9AA39A>点灯后可炼</color>", bag.cardCaptions[9].text, "And what refinement waits for is said in two words");
+        bag.Select(2, 9); f.Step(0.2);
+        Check.Equal(0, f.Game.refineMasks[0], "Refining waits for the chapter's lamp");
+        f.Game.clearMasks[0] |= 1; f.Game.materials[0] = 20; bag.Select(2, 9); f.Step(0.2); Browse(f, bag);
+        Check.Equal(1, f.Game.refineMasks[0], "Once the lamp is lit the weapon is refined for its material");
+        Check.Equal("<color=#F5C95C>» 特性一</color>\n弱点削架势", bag.cardCaptions[7].text, "The first trait is chosen to begin with, and says what it does");
+        Check.Equal("特性二\n格挡回专注", bag.cardCaptions[8].text, "The second is offered beside it");
+        Check.Equal("<color=#7FD9A6>已精炼</color>\n<color=#7FD9A6>免费切换</color>", bag.cardCaptions[9].text, "And the weapon says it is refined");
+        bag.Select(2, 8); f.Step(0.2); Browse(f, bag);
+        Check.Equal(1, f.Game.traitMasks[0], "Pressing the second trait chooses it");
+        Check.Equal("<color=#F5C95C>» 特性二</color>\n格挡回专注", bag.cardCaptions[8].text, "And the mark moves to it");
+
+        // Crafting: what can be paid is named in ember with its cost, what is locked or owned says so, and pressing
+        // an affordable piece crafts it.
+        f.Game.essence[0] = 3; bag.Select(3, SLHBackpack.Tab); Browse(f, bag);
+        Check.Equal("<color=#FF9E52>双刃</color>\n<color=#9AA39A>藤纤维×10·精1</color>", bag.cardCaptions[0].text, "An affordable piece is named in ember, with its cost in short under it");
+        Check.Equal("<color=#9AA39A>守誓大剑</color>\n<color=#9AA39A>尚未解锁</color>", bag.cardCaptions[1].text, "A piece from a chapter not reached yet says so");
+        Check.Equal("<color=#7FD9A6>» 猎弓</color>\n<color=#7FD9A6>已持有</color>", bag.cardCaptions[4].text, "An owned piece says so");
+        Check.True(bag.info.text.Contains("回响越险"), "The page keeps the riddle");
+        bag.Select(3, 0); f.Step(0.2); Browse(f, bag);
+        Check.True(f.Game.HasWeapon(0, 14) && f.Game.materials[0] == 2 && f.Game.essence[0] == 2, "Pressing an affordable piece crafts it for exactly its recipe");
+        Check.Equal("<color=#7FD9A6>» 双刃</color>\n<color=#7FD9A6>已持有</color>", bag.cardCaptions[0].text, "And its card says it is owned");
+        Check.True(bag.info.text.Contains("精粹 2"), "The page counts the essence that is left");
+
+        // With more weapons than cards, the page turns.
+        f.Game.unlockMasks[0] = 127; f.Game.gearMasks[0] = 4095; bag.Select(0, SLHBackpack.Tab); Browse(f, bag);
+        Check.Equal("<color=#9AA39A>»</color>", bag.nextCaption.text, "Twenty weapons need a second page: the mark that turns it forward shows");
+        Check.True(!bag.previousCard.gameObject.activeSelf, "And nothing to turn back on the first page");
+        Check.True(bag.cards[9].gameObject.activeSelf && bag.cardCaptions[9].text.Contains("裂岳大剑"), "The first page shows twelve, in id order");
+        bag.Select(0, SLHBackpack.Next); Browse(f, bag);
+        Check.Equal("<color=#9AA39A>«</color>", bag.previousCaption.text, "On the second page the mark that turns back shows");
+        Check.True(!bag.nextCard.gameObject.activeSelf, "The second page is the last");
+        Check.True(bag.cards[7].gameObject.activeSelf && bag.cardCaptions[7].text.Contains("链盾") && !bag.cards[8].gameObject.activeSelf, "It shows the eight that remain");
+
+        // The panel closes from its own card, and by itself for someone who has left the party.
+        bag.Select(0, SLHBackpack.Close);
+        Check.True(!bag.IsOpen() && !bag.panel.activeSelf, "The close card closes the panel");
+        bag.Open(true); f.Action(f.Owner, 1); f.Step(0.4); Browse(f, bag);
+        Check.True(!bag.IsOpen(), "Leaving the party closes the backpack");
+        var g = new RuntimeFixture(); g.Restore(g.Owner);
+        SLHBackpack stranger = Backpack(g, g.Clients[g.Owner.playerId]);
+        stranger.Open(true);
+        Check.True(!stranger.IsOpen(), "It does not open for someone outside the party");
+
+        // On desktop the panel is put in front of its owner when it opens, at its built size of millimetres times the
+        // desk scale, and stays where it was put while they only turn: the eye runs over its cards by turning, so a
+        // panel that turned with the body could never be read. Walking away from it brings it in front again.
+        var h = new RuntimeFixture(); h.StartSolo();
+        SLHPlayer desk = h.Clients[h.Owner.playerId];
+        SLHBackpack laid = Backpack(h, desk);
+        laid.panel.transform.localScale = Vector3.one * SLHBackpack.Unit;
+        h.Owner.Position = new Vector3(3f, 0f, 4f); h.Owner.Rotation = Quaternion.Euler(0f, 90f, 0f);
+        laid.Open(true);
+        Check.Near(SLHBackpack.Unit * laid.deskScale, laid.panel.transform.localScale.x, "The panel keeps its built scale of millimetres, times the desk scale: 32 by 24 cm grown to 74 by 55", .0000001);
+        Check.Position(h.Owner.Position + Vector3.up * 1.6f + Quaternion.Euler(0f, 90f, 0f) * laid.deskOffset, laid.panel.transform.position, "It is put before the eye, a little to its left and a little above it");
+        // The eye runs over the panel by turning, and the HUD hangs at the lower right of the view whatever the eye does,
+        // so the panel is set about the middle of the view: every edge of it lies well inside the width and the height
+        // a desktop view takes in at 0.95 m, and a turn towards any card keeps the panel in sight. Where it meets the
+        // HUD it is drawn over it (the scene validator checks the draw order).
+        float halfWidth = .16f * laid.deskScale, halfHeight = .12f * laid.deskScale;
+        Check.True(laid.deskOffset.x - halfWidth > -laid.deskOffset.z * .75f && laid.deskOffset.x + halfWidth < laid.deskOffset.z * .6f, "Its sides lie inside the view's width an arm's length out, without turning");
+        Check.True(laid.deskOffset.y - halfHeight > -laid.deskOffset.z * .4f && laid.deskOffset.y + halfHeight < laid.deskOffset.z * .5f, "And its top and bottom inside the view's height");
+        Check.True(laid.deskOffset.x < 0f && laid.deskOffset.x > -.2f, "Its centre is a little to the left of the eye's line");
+        Vector3 put = laid.panel.transform.position;
+        h.Owner.Rotation = Quaternion.identity; HeadlessWorld.Invoke(laid, "LateUpdate");
+        Check.Position(put, laid.panel.transform.position, "Turning does not move it");
+        h.Owner.Position += new Vector3(.5f, 0f, 0f); HeadlessWorld.Invoke(laid, "LateUpdate");
+        Check.Position(put, laid.panel.transform.position, "Nor does a small step");
+        h.Owner.Position += new Vector3(1.6f, 0f, 0f); HeadlessWorld.Invoke(laid, "LateUpdate");
+        Check.Position(h.Owner.Position + Vector3.up * 1.6f + laid.deskOffset, laid.panel.transform.position, "Walking away from it brings it before the eye again");
+        Check.True(laid.deskOffset.y > 0f && laid.deskOffset.y < .15f && laid.deskOffset.z > .8f, "It hangs a little above the eye an arm's length out, so that it fits the view whatever the player's height");
+
+        // The line that closes the weapons page is as wide as the cards: 275 mm of text at 8 em.
+        foreach (int kind in new[] { 13 })
+            foreach (int wording in new[] { 0, 1 })
+            {
+                f.Game.localPlayer.explicitHints = wording == 1;
+                foreach (string line in f.Game.Hint(kind, 0, -1).Split('\n'))
+                    Check.True(TextWidth(line) <= 27.5f, "Hint kind " + kind + " line '" + line + "' fits the backpack's closing line");
+            }
+        f.Game.localPlayer.explicitHints = false;
+    }
+
+    [Scenario("Left hand: the shield is equipment of its own, saved with the record and honoured by the guard")]
+    private static void OffHand()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // Every traveller starts with the round shield in the left hand; the sword itself only catches blows. The
+        // shield is worn whether or not a weapon is summoned, and with nothing summoned it is all there is.
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(0), "A new traveller carries the round shield in the left hand");
+        Check.True(f.Game.OffHandShown(0) && !f.Game.weaponOut[0], "The shield is worn while no weapon is summoned");
+        Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(0), "The round shield is what stops a blow");
+        f.Summon(f.Owner, 0); f.Step(0.2);
+        Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(0), "The round shield, not the sword, is what stops a blow once the sword is out too");
+        Check.Equal(2, f.Game.GuardQuality(0), "Sword and round shield guard like a shield");
+        Check.Equal(1, f.Game.BlockQuality(0), "On its own the sword only catches a blow");
+        Check.Equal(2, f.Game.BlockQuality(SLHGame.RoundShield), "The round shield's own guard value");
+
+        // The shield can be left off; the sword then catches blows with its blade alone. With nothing summoned and
+        // the left hand bare, there is nothing to catch a blow at all.
+        f.Action(f.Owner, 28, 0);
+        Check.Equal(0, f.Game.OffHand(0), "The left hand can be left bare");
+        Check.Equal(0, f.Game.GuardItem(0), "Without a shield the sword is its own guard");
+        Check.Equal(1, f.Game.GuardQuality(0), "A bare-handed swordsman catches blows with the blade");
+        f.Action(f.Owner, 30); f.Step(0.2);
+        Check.Equal(-1, f.Game.GuardItem(0), "With the sword put away and the left hand bare nothing guards");
+        Check.Equal(0, f.Game.GuardQuality(0), "So no guard can be raised");
+        f.Action(f.Owner, 28, SLHGame.RoundShield);
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(0), "The round shield goes back on, and guards on its own");
+        f.Summon(f.Owner, 0);
+
+        // Weapons that take both hands, or already are a shield, leave no room for it.
+        f.Game.weaponSlots[0] = 13;
+        Check.True(!f.Game.OffHandShown(0), "A bow needs the left hand; the shield stays off");
+        Check.Equal(0, f.Game.GuardQuality(0), "A bow cannot block, shield or no shield");
+        f.Game.weaponSlots[0] = 14;
+        Check.True(!f.Game.OffHandShown(0) && f.Game.GuardQuality(0) == 0, "Twin blades leave no hand for a shield and cannot block");
+        f.Game.weaponSlots[0] = 8;
+        Check.True(!f.Game.OffHandShown(0) && f.Game.GuardQuality(0) == 1, "A greatsword takes both hands and catches blows with its blade");
+        f.Game.weaponSlots[0] = 10;
+        Check.True(!f.Game.OffHandShown(0), "A shield held as a weapon is not worn twice");
+        Check.Equal(10, f.Game.GuardItem(0), "The weapon-shield is its own guard");
+        f.Game.weaponSlots[0] = 15;
+        Check.True(f.Game.OffHandShown(0) && f.Game.GuardQuality(0) == 2, "The one-handed war axe leaves room for the shield");
+        f.Game.weaponSlots[0] = 0;
+
+        // A crafted shield belongs to the left hand only once it has been crafted.
+        f.Action(f.Owner, 28, 17);
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(0), "A tower shield the player does not own cannot be worn");
+        f.Action(f.Owner, 28, 21);
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(0), "No other kind of item goes in the left hand");
+        f.Game.gearMasks[0] |= 1 << (17 - 8);
+        f.Action(f.Owner, 28, 17);
+        Check.Equal(17, f.Game.OffHand(0), "Once crafted, the tower shield can go to the left hand");
+        Check.Equal(3, f.Game.GuardQuality(0), "The tower shield guards like a heavy shield from the left hand");
+
+        // The tower shield in the left hand stops blows from every direction; the guard is counted for its owner.
+        f.Step(3.5);
+        f.Rpc(f.Owner, "RequestBlock", true);
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "A sword with a shield in the left hand can raise a guard");
+        f.Step(0.4);
+        float health = f.Game.health[0];
+        f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -4), -1);
+        Check.Near(health - 40 * 0.12f, f.Game.health[0], "The tower shield covers every direction from the left hand");
+        Check.Equal(1, f.Game.guardStops[0], "The stopped blow is counted for the player to hear and feel");
+        f.Rpc(f.Owner, "RequestBlock", false);
+
+        // Floating shields on the left arm still stop one hit each.
+        f.Game.gearMasks[0] |= 1 << (12 - 8); f.Action(f.Owner, 28, 12);
+        f.Game.shieldCharges[0] = 3; health = f.Game.health[0];
+        f.Step(0.6);
+        f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -4), -1);
+        Check.Near(health, f.Game.health[0], "A floating shield on the left arm stops a hit from behind");
+        Check.Equal(2, f.Game.shieldCharges[0], "One charge spent");
+        f.Action(f.Owner, 28, SLHGame.RoundShield);
+        f.Game.shieldCharges[0] = 0;
+
+        // The record carries the choice, older records start with the round shield, and a record naming a shield
+        // its owner never crafted is refused.
+        string packed = f.Game.PackSlot(0);
+        Check.Equal(30, packed.Split('|').Length, "Record keeps version 4 with 30 fields");
+        Check.Equal("20", packed.Split('|')[28], "The left-hand shield is the last field");
+        Check.True(f.Clients[1].ValidRecord(packed), "Own packed record validates locally");
+        Check.True(!f.Clients[1].ValidRecord(Record3((28, 18))), "A record naming a shield its owner never crafted is refused");
+        Check.True(f.Clients[1].ValidRecord(Record3((28, 0))), "A record with a bare left hand is valid");
+        Check.True(f.Clients[1].ValidRecord(Record2((26, 1 << (17 - 8)))), "A version 2 record is still valid");
+        VRCPlayerApi friend = f.AddActor(2, restore: false, join: false);
+        PlayerData.Strings[(2, f.Clients[2].saveKey)] = Record3((28, 17), (26, 1 << (17 - 8)));
+        f.Restore(friend); f.Join(friend);
+        Check.Equal(17, f.Game.OffHand(f.Slot(friend)), "The left-hand shield comes back from the record");
+        VRCPlayerApi elder = f.AddActor(3, restore: false, join: false);
+        PlayerData.Strings[(3, f.Clients[3].saveKey)] = Record2();
+        f.Restore(elder); f.Join(elder);
+        Check.Equal(SLHGame.RoundShield, f.Game.OffHand(f.Slot(elder)), "An older record starts with the round shield");
+        VRCPlayerApi stranger = f.AddActor(4, restore: false, join: false);
+        PlayerData.Strings[(4, f.Clients[4].saveKey)] = Record3((28, 19));
+        f.Restore(stranger); f.Join(stranger);
+        Check.Equal(-1, f.Slot(stranger), "A record that claims a shield never crafted does not join");
+        Check.True(f.Clients[4].storageError, "The impossible record is reported and left untouched");
+    }
+
+    [Scenario("Waist strip: in VR it always stands before the traveller at the waist, calls the quick slots and opens the pack in front, keeps still while the eye only looks about, and nothing follows the head")]
+    private static void WristStrip()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        me.hudRoot = new GameObject("HUD").transform;
+        // Desktop keeps its HUD, and has no body to stand a strip before.
+        f.Owner.inVR = false; f.Step(0.1);
+        Check.True(me.hudRoot.gameObject.activeSelf && !bag.wrist.activeSelf, "On desktop the HUD shows, and there is no strip");
+        // VR: the strip stands before the body at the waist, a little to the left, leaning back to the eye, and the HUD
+        // is put away. It once lay along the left wrist, and in a headset it sat in the palm, where no finger reached
+        // a card of it.
+        f.Owner.inVR = true;
+        f.Owner.Position = new Vector3(2f, 0f, 3f); f.Owner.Rotation = Quaternion.identity;
+        UnityEngine.Time.deltaTime = .1f;
+        // As built: the strip's units are millimetres.
+        bag.wrist.transform.localScale = Vector3.one * SLHBackpack.Unit;
+        Vector3 feet = f.Owner.Position; const float eye = 1.6f;
+        Vector3 handAt = feet + new Vector3(-.3f, 1.1f, .2f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, handAt, Quaternion.Euler(0f, 0f, 90f));
+        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "LateUpdate"); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(!me.hudRoot.gameObject.activeSelf && bag.wrist.activeSelf, "In VR the HUD is put away and the strip shows: nothing follows the head");
+        Vector3 waistAt = feet + new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward);
+        Check.Position(waistAt, bag.wrist.transform.position, "The strip stands before the body at the waist, a little to the left: not on the hand");
+        Check.True(bag.wrist.transform.position.y < feet.y + 1.1f && bag.wrist.transform.position.z > feet.z + .2f, "Low, at the waist, and forward of the body, where a hand reaches it");
+        Check.Near(SLHBackpack.Unit * bag.waistScale, bag.wrist.transform.localScale.x, "Drawn larger than it was built: it is further from the eye than a wrist is", .0000001);
+        Vector3 read = bag.wrist.transform.rotation * Vector3.back, toEye = feet + Vector3.up * eye - waistAt;
+        Check.True(Vector3.Dot(read, toEye.normalized) > .8f, "Its face is turned up to the eye");
+        Check.True((bag.wrist.transform.rotation * Vector3.up).z > .5f, "And its top leans away from the body");
+        // The left hand goes where it will; the strip stays.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, handAt + Vector3.right * .4f, Quaternion.Euler(30f, 0f, 0f));
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Position(waistAt, bag.wrist.transform.position, "The left hand moves, and the strip stays where it stands");
+        // The eye looks about within its leeway: the strip keeps still under a hand.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * eye, Quaternion.Euler(0f, 40f, 0f));
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Position(waistAt, bag.wrist.transform.position, "The eye turns 40 degrees, and the strip keeps still");
+        // The eye turns well away, as it does when the body turns: the strip swings round after it, and stands before the body again.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * eye, Quaternion.Euler(0f, 120f, 0f));
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.True(Vector3.Distance(waistAt, bag.wrist.transform.position) > .01f && Vector3.Distance(feet + Quaternion.Euler(0f, 120f, 0f) * new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward), bag.wrist.transform.position) > .05f, "It does not jump: one step of its swing at a time");
+        for (int i = 0; i < 8; i++) HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Near(0, Vector3.Distance(feet + Quaternion.Euler(0f, 120f, 0f) * new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward), bag.wrist.transform.position), "The eye turns 120 degrees, and the strip swings round after the body", .02f);
+        // A shorter traveller carries it lower, at their own waist.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * 1.3f, Quaternion.identity);
+        for (int i = 0; i < 8; i++) HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Near(0, Vector3.Distance(feet + new Vector3(-bag.waistLeft, 1.3f * bag.waistHeight, bag.waistForward), bag.wrist.transform.position), "For a shorter traveller it hangs lower, at their waist", .02f);
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        // Before joining it says how to start.
+        bool joined = me.accepted; int slot = me.localSlot;
+        me.accepted = false; me.localSlot = -1; HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
+        string first = string.IsNullOrEmpty(f.Game.notice) ? "加入队伍，开始归途" : f.Game.notice;
+        Check.Equal("<color=#F5C95C>" + first + "</color>", bag.wristObjective.text, "Before joining, the strip's line is the first step, as the HUD's was");
+        Check.Equal("<color=#9AA39A>一 ·</color>", bag.wristQuickCaptions[0].text, "And its quick slots hold no weapons yet");
+        me.accepted = joined; me.localSlot = slot;
+        // The three quick slots answer with the pack closed, and the slot in use is named in gold.
+        bag.Open(false);
+        bag.Select(0, SLHBackpack.Quick + 1);
+        Check.True(!bag.IsOpen() && f.Game.selectedSlots[0] == 1 && f.Game.weaponOut[0], "A wrist quick slot calls the weapon in it with the pack closed");
+        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
+        Check.Equal("<color=#F5C95C>二 " + f.Game.WeaponName(f.Game.weaponSlots[1]) + "</color>", bag.wristQuickCaptions[1].text, "The slot in use is named in gold, and only in gold: a card holds one line");
+        Check.Equal("<color=#9AA39A>一 " + f.Game.WeaponName(f.Game.weaponSlots[0]) + "</color>", bag.wristQuickCaptions[0].text, "The others in the muted grey");
+        Check.Near(1, bag.wristHealthFill.fillAmount, "The bars read the authority's: life whole");
+        Check.True(bag.wristPotionText.text.StartsWith("药 "), "And the flask is counted: " + bag.wristPotionText.text);
+        Check.True(bag.wristObjective.text.StartsWith("<color=#F5C95C>" + f.Game.Objective()), "The objective is on the strip, as it was on the HUD");
+        // With the pack closed, the free hand's trigger presses the wrist card it points at.
+        UnityEngine.Collider wristCollider = bag.wristQuick[2].gameObject.AddComponent<UnityEngine.Collider>();
+        wristCollider.isTrigger = true;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = wristCollider };
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        UnityEngine.Physics.RaycastResult = null;
+        Check.Equal(2, f.Game.selectedSlots[0], "The free hand's trigger presses a wrist card, with the pack closed");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        // The pack's card opens the pack in front of the player, turned the way the body faces; it stays where it was
+        // put when the eye turns, and comes in front again when its owner walks away from it.
+        bag.Select(0, SLHBackpack.Expand);
+        Check.True(bag.IsOpen() && bag.panel.activeSelf, "The pack's card opens the pack");
+        Vector3 head = f.Owner.Position + Vector3.up * 1.6f;
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Position(head + bag.deskOffset, bag.panel.transform.position, "Opened in VR, the pack stands an arm's length in front");
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 90f, 0f));
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.Position(head + bag.deskOffset, bag.panel.transform.position, "The eye turns, and the pack stays where it was put");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        f.Owner.Position += new Vector3(0f, 0f, 2.1f);
+        HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.True(Vector3.Distance(bag.panel.transform.position, f.Owner.Position + Vector3.up * 1.6f + bag.deskOffset) < .05f, "Its owner walks away from it, and it comes in front of them again");
+        bag.Select(0, SLHBackpack.Close);
+        Check.True(!bag.IsOpen(), "Its own card closes it");
+        // A notice in VR shows on the strip, and ticks the left hand to say so; on desktop it is only read.
+        int pulses = HeadlessWorld.Pulses.Count;
+        me.LocalNotice("试试看。");
+        Check.Equal(pulses + 1, HeadlessWorld.Pulses.Count, "A notice in VR ticks the left hand, to send the eye to the wrist");
+        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.wristObjective.text.EndsWith("试试看。"), "And stands on the strip under the objective: " + bag.wristObjective.text);
+        f.Owner.inVR = false; pulses = HeadlessWorld.Pulses.Count;
+        me.LocalNotice("桌面。");
+        Check.Equal(pulses, HeadlessWorld.Pulses.Count, "On desktop a notice ticks nothing");
+        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "LateUpdate");
+        Check.True(me.hudRoot.gameObject.activeSelf && !bag.wrist.activeSelf, "Back on desktop, the HUD returns and the strip goes out of the world");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.LeftHand); f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+    }
+
+    [Scenario("Feedback: swings, hits, guards, wounds, loot and buttons reach the player's own ears and hands")]
+    private static void Feedback()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // A teammate keeps the party going when the owner goes down, so that the fall can be heard at all.
+        f.AddActor(2);
+        SLHPlayer me = f.Clients[1];
+        UnityEngine.AudioSource audio = Feedback(me);
+        Check.Equal("4|", me.DefaultRecord().Substring(0, 2), "A fresh record is version 4");
+        Check.Equal(30, me.DefaultRecord().Split('|').Length, "A fresh record has 30 fields");
+        // The shield, a pickup of its own now: worn the moment its owner is in the party, it ticks the left hand itself.
+        var shieldObject = new GameObject("Shield and its pickup");
+        shieldObject.AddComponent<VRC.SDK3.Components.VRCPickup>(); shieldObject.AddComponent<UnityEngine.Collider>();
+        SLHShield shield = shieldObject.AddComponent<SLHShield>();
+        shield.game = f.Game; shield.player = me; me.shield = shield;
+        HeadlessWorld.Invoke(shield, "Tick");
+        // Joining ticked the hand that took up the shield. Calling the weapon ticks the other.
+        int right = Felt(1, VRC_Pickup.PickupHand.Right), left = Felt(1, VRC_Pickup.PickupHand.Left);
+        Check.True(right == 0 && left == 1, "Joining ticks the shield hand once, and no weapon hand: nothing is summoned yet");
+        f.Summon(f.Owner, 0); f.Step(0.3);
+        right = Felt(1, VRC_Pickup.PickupHand.Right);
+        Check.Equal(1, right, "Calling the weapon to hand ticks the weapon hand once");
+
+        // In camp a practice swing is heard and felt in the weapon hand, as the weapon answering: it lands on nothing.
+        // Without a summoned weapon a swing is only answered by a word.
+        f.Action(f.Owner, 30); f.Step(0.3); f.Action(f.Owner, 11); f.Step(0.1);
+        Check.Equal(0, Heard(audio, "Swing"), "Nothing swings while no weapon is summoned");
+        Check.Equal("还没有召唤武器：按 F，或按 1 2 3 召唤快捷位。", (string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me), "A swing without a weapon says how to call one");
+        f.Summon(f.Owner, 0); f.Step(0.3);
+        right = Felt(1, VRC_Pickup.PickupHand.Right);
+        f.Action(f.Owner, 11); f.Step(0.1);
+        Check.Equal(1, Heard(audio, "Swing"), "In camp the practice swing sounds like air");
+        Check.Equal(right + left + 1, HeadlessWorld.Pulses.Count, "In camp the practice swing shakes the weapon hand once");
+        Check.Equal(0, Heard(audio, "Hit"), "In camp nothing is hit");
+        right++;
+
+        // A skill held in camp, with no enemy before the striker, is refused in a word to the one who held it. The
+        // authority would have refused it without a word, after the sound and the light of a cast had said otherwise.
+        f.Step(0.4); f.Action(f.Owner, 12); f.Step(0.4);
+        Check.Equal("技能要对着附近的敌人放。", (string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me), "A skill with nothing before it says what it needs");
+        Check.Equal(0, Heard(audio, "Skill"), "And is not heard as a cast");
+        Check.Equal(right, Felt(1, VRC_Pickup.PickupHand.Right), "Nor felt as one");
+
+        // In a chapter a swing sounds at once, and a swing that finds an enemy adds the hit.
+        f.Action(f.Owner, 2, 1);
+        int target = FaceRouteEnemy(f);
+        f.Step(0.2);
+        f.Use(f.Owner); me.Attack(false);
+        Check.Equal(2, Heard(audio, "Swing"), "A swing sounds in the player's own ears");
+        Check.Equal(1, Heard(audio, "Hit"), "A swing that finds an enemy sounds the hit at once");
+        Check.Equal(right + 2, Felt(1, VRC_Pickup.PickupHand.Right), "The weapon hand ticks twice for a swing that lands: softly, then hard");
+        Check.Equal(left, Felt(1, VRC_Pickup.PickupHand.Left), "The other hand is left alone by a swing");
+        right += 2;
+        f.Step(0.4);
+        me.Attack(true);
+        Check.Equal(1, Heard(audio, "Skill"), "The skill has its own sound");
+        Check.Equal(2, Heard(audio, "Swing"), "A cast is not also a swing");
+        right++;
+
+        // A wound sounds in both hands; loot rings in the weapon hand. The owner steps back first, so that the
+        // route's own enemies add no wounds of their own.
+        f.RetreatAndStep(3.6);
+        f.Game.invulnerableUntil[0] = 0;
+        f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
+        f.Step(0.1);
+        Check.Equal(1, Heard(audio, "Hurt"), "A wound sounds");
+        Check.Equal(left + 1, Felt(1, VRC_Pickup.PickupHand.Left), "A wound shakes both hands, left");
+        Check.Equal(right + 1, Felt(1, VRC_Pickup.PickupHand.Right), "A wound shakes both hands, right");
+        left++; right++;
+        f.Game.materials[0] += 5; f.Step(0.1);
+        Check.Equal(1, Heard(audio, "Collect"), "New material rings");
+        Check.Equal(right + 1, Felt(1, VRC_Pickup.PickupHand.Right), "Loot ticks the weapon hand");
+        right++;
+
+        // Raising the guard and having it stop a blow each sound once, each in the shield hand.
+        f.Use(f.Owner); me.HoldBlock(true, false);
+        Check.Equal(1, Heard(audio, "Block"), "The guard comes up with a sound");
+        Check.Equal(left + 1, Felt(1, VRC_Pickup.PickupHand.Left), "Raising the shield ticks the hand that holds it");
+        left++;
+        f.Step(0.4);
+        f.Owner.Rotation = Quaternion.identity;
+        f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, 3), -1);
+        f.Step(0.1);
+        Check.Equal(2, Heard(audio, "Block"), "A blow the guard stops sounds again");
+        Check.Equal(1, f.Game.guardStops[0], "The guard is counted once per stopped blow");
+        Check.Equal(left + 1, Felt(1, VRC_Pickup.PickupHand.Left), "The stopped blow pulses in the hand that holds the shield");
+        Check.Equal(right, Felt(1, VRC_Pickup.PickupHand.Right), "The stopped blow leaves the weapon hand alone");
+        f.Rpc(f.Owner, "RequestBlock", false);
+
+        // A world button answers with a click and is remembered, so the same click is not also a swing.
+        SLHInteraction button = new GameObject("JoinParty").AddComponent<SLHInteraction>();
+        button.game = f.Game; button.player = me; button.action = 11; button.transform.position = f.Owner.Position;
+        f.Use(f.Owner); button.Interact();
+        Check.Equal(1, Heard(audio, "Click"), "A world button clicks");
+        Check.Near(UnityEngine.Time.time, me.lastInteract, "The press is remembered for the click that made it");
+
+        // Falling rings out longer than a wound, and the lamp that closes a chapter rings in both hands.
+        f.Step(1.2);
+        f.Game.invulnerableUntil[0] = 0;
+        left = Felt(1, VRC_Pickup.PickupHand.Left); right = Felt(1, VRC_Pickup.PickupHand.Right);
+        f.Use(f.Owner); f.Game.Hurt(0, 500, f.Owner.Position + new Vector3(0, 0, 3), -1);
+        f.Step(0.1);
+        Check.Equal(1, Heard(audio, "Down"), "Going down has its own sound");
+        Check.Equal(left + 1, Felt(1, VRC_Pickup.PickupHand.Left), "Going down shakes the left hand");
+        Check.Equal(right + 1, Felt(1, VRC_Pickup.PickupHand.Right), "Going down shakes the right hand");
+        f.Game.health[0] = f.Game.MaxHealth(0); f.Game.chapter = 1; f.Game.lampLit = true; f.Step(0.1);
+        Check.Equal(1, Heard(audio, "Lamp"), "A lamp relit rings");
+    }
+
+    [Scenario("Desktop: the left button presses what it points at, swings on anything else, and casts when it is held")]
+    private static void DesktopClick()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Owner.inVR = false;
+        SLHPlayer me = f.Clients[1];
+        UnityEngine.AudioSource audio = Feedback(me);
+        // The weapon has to be called for before there is anything to swing.
+        f.Summon(f.Owner, 0); f.Step(0.3);
+
+        // Something under the eye that is not a button is nothing to press: the click swings, in camp too, where the
+        // swing lands on nothing. It is the weapon answering the hand.
+        var ground = new GameObject("Open ground under the eye");
+        UnityEngine.Collider groundCollider = ground.AddComponent<UnityEngine.Collider>();
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = groundCollider };
+        int swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "A click on open ground swings, in camp as well");
+        Check.Near(0, f.Game.lastAttack[0], "Nothing comes of a swing in camp");
+
+        // Pointing at one of the world's buttons, the same click presses the button and is not also a swing.
+        var aimed = new GameObject("Aimed button");
+        UnityEngine.Collider aimedCollider = aimed.AddComponent<UnityEngine.Collider>();
+        SLHInteraction button = aimed.AddComponent<SLHInteraction>();
+        button.game = f.Game; button.player = me; button.action = 13; button.argument = 1; button.interactionRadius = 3f;
+        aimed.transform.position = f.Owner.Position;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = aimedCollider };
+        f.Step(0.3);
+        Check.Equal(0, f.Game.selectedSlots[0], "The first slot is selected to begin with");
+        int clicks = Heard(audio, "Click");
+        swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(1, f.Game.selectedSlots[0], "A click that points at a button presses it");
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The pressed button answers with its click");
+        Check.Equal(swings, Heard(audio, "Swing"), "The click that pressed a button does not swing the weapon");
+        UnityEngine.Physics.RaycastResult = null;
+
+        // A hit can name a collider that is already gone. Read as it was, it is a null reference, and in the client
+        // VRChat answered that by halting the player's behaviour for the rest of the visit (output log of 2026-12-20
+        // 21:26:01). Such a hit is passed over: the click still swings, and a button among the other hits is found.
+        UnityEngine.Physics.RaycastAllResult = (origin, direction, reach) => new[] { new UnityEngine.RaycastHit { collider = null, distance = .5f } };
+        f.Step(0.3); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "A click whose only hit is a collider that is gone still swings");
+        UnityEngine.Physics.RaycastAllResult = (origin, direction, reach) => new[]
+        {
+            new UnityEngine.RaycastHit { collider = null, distance = .5f }, new UnityEngine.RaycastHit { collider = aimedCollider, distance = 2f },
+        };
+        f.Step(0.3); clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The button behind a hit whose collider is gone is still pressed");
+        Check.Equal(swings, Heard(audio, "Swing"), "And that click does not also swing");
+        UnityEngine.Physics.RaycastAllResult = null;
+
+        // A click zone, the invisible trigger that stands for a whole chapter gate, is pressed like a button.
+        var gate = new GameObject("Gate");
+        UnityEngine.Collider gateCollider = gate.AddComponent<UnityEngine.Collider>();
+        gateCollider.isTrigger = true;
+        SLHInteraction zone = gate.AddComponent<SLHInteraction>();
+        zone.game = f.Game; zone.player = me; zone.action = 13; zone.argument = 2; zone.clickZone = true; zone.interactionRadius = 4.5f;
+        gate.transform.position = f.Owner.Position;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = gateCollider };
+        f.Step(0.3);
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(2, f.Game.selectedSlots[0], "A click that points at a click zone presses it");
+
+        // The left button read directly from the mouse presses like its event does, and one press that both report
+        // counts once.
+        zone.argument = 1;
+        f.Step(0.3);
+        int presses = Heard(audio, "Click");
+        UnityEngine.Input.MouseDownQueued = true;
+        f.Step(0.05);
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        UnityEngine.Input.MouseUpQueued = true;
+        f.Step(0.05);
+        Check.Equal(1, f.Game.selectedSlots[0], "The left button, read directly from the mouse, presses what it points at");
+        Check.Equal(presses + 1, Heard(audio, "Click"), "The event reporting the same press does not press twice");
+        zone.argument = 2;
+
+        // Keeping the button down on a button is still only a press: it never grows into a cast.
+        f.Step(0.3);
+        UnityEngine.Input.MouseDownQueued = true;
+        f.Step(0.05);
+        for (int i = 0; i < 9; i++) f.Step(0.1);
+        UnityEngine.Input.MouseUpQueued = true;
+        f.Step(0.05);
+        Check.Equal(0, Heard(audio, "Skill"), "A press on a button that is held casts nothing");
+
+        // Any other trigger volume is an entrance: a click that points at it presses nothing and swings instead.
+        var entrance = new GameObject("Entrance trigger");
+        UnityEngine.Collider entranceCollider = entrance.AddComponent<UnityEngine.Collider>();
+        entranceCollider.isTrigger = true;
+        SLHInteraction trip = entrance.AddComponent<SLHInteraction>();
+        trip.game = f.Game; trip.player = me; trip.action = 13; trip.argument = 0; trip.triggerOnEnter = true;
+        entrance.transform.position = f.Owner.Position;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = entranceCollider };
+        f.Step(0.3);
+        int trips = Heard(audio, "Click");
+        swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(2, f.Game.selectedSlots[0], "A click that points at an ordinary trigger volume does not press it");
+        Check.Equal(trips, Heard(audio, "Click"), "The entrance trigger answers nothing");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "That click swings instead");
+        UnityEngine.Physics.RaycastResult = null;
+        f.Step(0.3);
+        swings = Heard(audio, "Swing");
+
+        f.Action(f.Owner, 2, 1);
+        FaceRouteEnemy(f);
+        f.Step(0.2);
+        int delivered = HeadlessWorld.DeliveredCalls;
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "A click swings");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.8);
+        Check.Equal(0, Heard(audio, "Skill"), "A click released at once does not cast");
+        f.Step(1.2);
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.8);
+        Check.Equal(1, Heard(audio, "Skill"), "Keeping the button down casts once the hold is long enough");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(delivered + 3, HeadlessWorld.DeliveredCalls, "Click, and click-plus-hold: three attacks were sent");
+
+        // In a chapter too, a wall under the eye is nothing to press: the click swings.
+        f.Step(1.2);
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = groundCollider };
+        swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        UnityEngine.Physics.RaycastResult = null;
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "A click on something that is no button swings, in a chapter as well");
+
+        // A click that just used a world button is not also a swing.
+        f.Step(1.2);
+        me.lastInteract = UnityEngine.Time.time;
+        swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(swings, Heard(audio, "Swing"), "The click that pressed a button does not swing the weapon");
+
+        // The bow's skill waits longer than its swing: the authority lets it follow a swing only after 1.1 s (0.75 s
+        // with its second trait), and the caster's own clock must say the same. It said 0.85 s, the bow's cooldown as a
+        // weapon, so the skill left once, was refused in silence, and no hold ever cast it. Found in ClientSim.
+        f.Step(1.2); FaceRouteEnemy(f); f.Step(0.2);
+        int drawn = f.Game.selectedSlots[0]; f.Game.weaponSlots[drawn] = 5; f.Step(0.3);
+        double swingAt = f.Game.lastAttack[0], skillAt = f.Game.lastSkill[0];
+        int skillsBefore = Heard(audio, "Skill");
+        Check.Equal(5, f.Game.WeaponInHand(0), "The bow is in hand");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.9);
+        Check.True(f.Game.lastAttack[0] > swingAt, "The press swings");
+        Check.True(!me.SkillReady(), "0.9 s after its swing the bow is not ready for its skill: that waits 1.1 s");
+        Check.Equal(skillsBefore, Heard(audio, "Skill"), "So nothing is cast that the authority would refuse");
+        f.Step(0.35);
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(skillsBefore + 1, Heard(audio, "Skill"), "Once the wait is over, while the button is still down, the hold casts it");
+        Check.True(f.Game.lastSkill[0] > skillAt && f.Game.castWeapon[0] == 5, "The authority takes the cast: it is the bow's own skill, on the record");
+        f.Game.unlockMasks[0] |= 1 << 4; f.Game.refineMasks[0] |= 1 << 4; f.Game.traitMasks[0] |= 1 << 4; f.Step(0.3);
+        Check.Near(.75f, f.Game.combat.SkillCooldown(0, 5), "With the bow's second trait the wait is three quarters of a second", .0001f);
+
+        // The words in the air over the route are pressed the same way. Under them lies a trigger volume that is a
+        // click zone and carries the words as its caption; the eye that points at it presses what they say. Pointing
+        // at the departure's words starts the route, and that click is not also a swing.
+        var route = new RuntimeFixture(); route.StartSolo(); route.Owner.inVR = false;
+        SLHPlayer traveller = route.Clients[1];
+        UnityEngine.AudioSource ear = Feedback(traveller);
+        route.Summon(route.Owner, 0); route.Step(0.3);
+        route.Action(route.Owner, 2, 1);
+        Check.Equal(1, route.Game.stage, "The chapter begins at its entrance, where the departure's words hang");
+        var departure = new GameObject("StartEncounter");
+        UnityEngine.Collider departureCollider = departure.AddComponent<UnityEngine.Collider>();
+        departureCollider.isTrigger = true;
+        SLHInteraction words = departure.AddComponent<SLHInteraction>();
+        words.game = route.Game; words.player = traveller; words.action = 3; words.argument = 0; words.chapter = 1;
+        words.clickZone = true; words.interactionRadius = 9f; words.caption = HudLine(); words.caption.text = "» 出发";
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = departureCollider };
+        route.Step(0.3);
+        // Words out of reach take no press: the press is measured from where the traveller stands, as every press is.
+        departure.transform.position = route.Owner.Position + Vector3.forward * 30f;
+        int routeSwings = Heard(ear, "Swing"), routeClicks = Heard(ear, "Click");
+        traveller.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        traveller.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(1, route.Game.stage, "Words thirty metres off take no press");
+        Check.Equal(routeClicks, Heard(ear, "Click"), "And answer nothing");
+        // Where they hang, four steps from where the party arrived, they do.
+        departure.transform.position = route.Owner.Position + Vector3.forward * 4f;
+        route.Step(0.3);
+        traveller.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        traveller.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(2, route.Game.stage, "A click that points at the departure's words starts the route");
+        Check.Equal(routeClicks + 1, Heard(ear, "Click"), "The words answer with their click");
+        Check.Equal(routeSwings, Heard(ear, "Swing"), "And that click does not swing the weapon");
+        UnityEngine.Physics.RaycastResult = null;
+
+        // In a fight an enemy under the eye is struck, whatever there is to press before it: the volumes of the route
+        // are invisible, and one before an enemy would swallow every blow aimed at it. The guardian of the first
+        // chapter comes to rest on the root it was lured into, and the root's volume took the blow meant for its core.
+        var fight = new RuntimeFixture(); fight.StartSolo(); fight.Owner.inVR = false;
+        SLHPlayer fighter = fight.Clients[1];
+        UnityEngine.AudioSource fightEar = Feedback(fighter);
+        fight.Summon(fight.Owner, 0); fight.Step(0.3);
+        fight.Game.enemyActive[0] = true; fight.Game.enemyPositions[0] = fight.Owner.Position + Vector3.forward * 2f;
+        var volume = new GameObject("A volume before an enemy");
+        UnityEngine.Collider volumeCollider = volume.AddComponent<UnityEngine.Collider>();
+        volumeCollider.isTrigger = true;
+        SLHInteraction press = volume.AddComponent<SLHInteraction>();
+        press.game = fight.Game; press.player = fighter; press.action = 13; press.argument = 1; press.clickZone = true; press.interactionRadius = 9f;
+        volume.transform.position = fight.Owner.Position + Vector3.forward * 1.5f;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = volumeCollider };
+        fight.Step(0.3);
+        int slotBefore = fight.Game.selectedSlots[0], swingCount = Heard(fightEar, "Swing"), clickCount = Heard(fightEar, "Click");
+        fighter.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        fighter.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(slotBefore, fight.Game.selectedSlots[0], "A click that meets a volume to press with an enemy under the eye presses nothing");
+        Check.Equal(swingCount + 1, Heard(fightEar, "Swing"), "And swings at the enemy instead");
+        Check.Equal(clickCount, Heard(fightEar, "Click"), "No click of a button answers it");
+
+        // The enemy aside, the same volume is pressed as any button is.
+        fight.Game.enemyPositions[0] += Vector3.right * 3f;
+        fight.Step(0.3);
+        fighter.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        fighter.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(slotBefore + 1, fight.Game.selectedSlots[0], "With the enemy no longer under the eye, the volume is pressed");
+
+        // An enemy above the reach of the press is not under the eye for it.
+        fight.Game.selectedSlots[0] = 0; press.argument = 2;
+        fight.Game.enemyPositions[0] = fight.Owner.Position + Vector3.forward * 8f;
+        fight.Step(0.3);
+        fighter.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        fighter.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(2, fight.Game.selectedSlots[0], "An enemy beyond the reach of a press does not keep the volume from being pressed");
+
+        // A card of the pack is not passed over: the pack is read with the eye, and no swing may come of a click
+        // that meets a card.
+        press.action = 29; press.argument = 105;
+        fight.Game.enemyPositions[0] = fight.Owner.Position + Vector3.forward * 2f;
+        fight.Step(0.3);
+        swingCount = Heard(fightEar, "Swing"); clickCount = Heard(fightEar, "Click");
+        fighter.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        fighter.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clickCount + 1, Heard(fightEar, "Click"), "A card of the pack is pressed with an enemy under the eye");
+        Check.Equal(swingCount, Heard(fightEar, "Swing"), "And that click swings nothing");
+        UnityEngine.Physics.RaycastResult = null;
+    }
+
+    [Scenario("Refined hammer: its second trait makes the heavy blow cost 30 focus instead of 40")]
+    private static void HammerTrait()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        f.Game.unlockMasks[0] |= 1 << 3; f.Game.refineMasks[0] |= 1 << 3;
+        f.Game.weaponSlots[0] = 4; f.Game.selectedSlots[0] = 0;
+        int target = Array.FindIndex(f.Game.enemyActive, active => active);
+        Check.True(target >= 0, "Route enemies are active");
+        f.Game.enemyHealth[target] = 5000f; f.Game.focus[0] = 100f;
+        f.Attack(f.Owner, target, true); f.Step(0.1);
+        Check.Near(60, f.Game.focus[0], "A refined hammer without its second trait still pays 40 focus");
+        f.Step(1.5);
+        if (!f.Game.enemyActive[target]) target = Array.FindIndex(f.Game.enemyActive, active => active);
+        Check.True(target >= 0, "An enemy is still standing for the second blow");
+        f.Game.enemyHealth[target] = 5000f; f.Game.focus[0] = 100f; f.Game.traitMasks[0] |= 1 << 3;
+        f.Attack(f.Owner, target, true); f.Step(0.1);
+        Check.Near(70, f.Game.focus[0], "With the second trait the heavy blow pays 30 focus");
+    }
+
+    // A private integer field of a runtime behaviour, read without adding test hooks to the runtime.
+    private static int PrivateInt(object target, string field)
+    {
+        object value = target.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(target);
+        return value is int ? (int)value : -1;
+    }
+
+    // Runs the physics step a few times, as the engine would between two frames.
+    private static void Physics(SLHPlayer client, int steps)
+    {
+        for (int i = 0; i < steps; i++) { HeadlessWorld.Advance(.02); HeadlessWorld.Invoke(client, "FixedUpdate"); }
+    }
+
+    [Scenario("Dash and pace: the party's walk and run, and a dodge along the movement")]
+    private static void DashAndPace()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        // VRChat's own defaults are a walk of 2, a strafe of 2 and a run of 4; the party raises each where it was lower.
+        Check.Near(SLHPlayer.WalkPace, f.Owner.WalkSpeed, "Joining raises the walk to the party's pace");
+        Check.Near(SLHPlayer.WalkPace, f.Owner.StrafeSpeed, "Strafing keeps up with the walk");
+        Check.Near(SLHPlayer.RunPace, f.Owner.RunSpeed, "Running is raised for the party");
+
+        me.feedbackAudio = new GameObject("Feedback").AddComponent<AudioSource>();
+        me.soundDash = new AudioClip("Dash");
+        me.dashFill = new GameObject("HUD dash bar").AddComponent<UnityEngine.UI.Image>();
+        me.partyText = HudLine();
+        f.Step(.3);
+        Check.Near(1, me.dashFill.fillAmount, "The dash bar is full while no dash is spent");
+        Check.True(me.partyText.text.Contains("空格 闪避"), "On desktop the HUD names the dash key");
+        f.Owner.inVR = true; f.Step(.3);
+        Check.True(me.partyText.text.Contains("跳跃键 闪避"), "In VR the HUD names the jump binding as the dash");
+        f.Owner.inVR = false; f.Step(.3);
+
+        f.Owner.Position = new Vector3(0, 0, 10f); f.Owner.Rotation = Quaternion.identity;
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        // Space, read directly on desktop. With no stick pushed the dodge is a step back from where the eye looks,
+        // carried for one physics step at a time until its fifth of a second is over.
+        float reach = SLHPlayer.DashSpeed * .02f * 9;
+        int pulses = HeadlessWorld.Pulses.Count;
+        UnityEngine.Input.KeysDown.Add(KeyCode.Space); f.Step(.01);
+        Check.Near(0, me.DashReady(), "The dash is spent the moment it starts");
+        Physics(me, 12);
+        Check.Position(new Vector3(0, 0, 10f - reach), f.Owner.Position, "A dash back covers nine physics steps");
+        Check.True(me.feedbackAudio.Played.Contains("Dash@0.90"), "The dash is heard");
+        Check.Equal(pulses + 2, HeadlessWorld.Pulses.Count, "The dash is felt in both hands");
+        Check.True(me.DashReady() > .1f && me.DashReady() < .2f, "The dash recovers along its pause");
+        // The same press reported again by the jump event is the same dash, not another.
+        int spent = f.Owner.VelocitySets; Vector3 rested = f.Owner.Position;
+        me.InputJump(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT)); Physics(me, 12);
+        Check.Equal(spent, f.Owner.VelocitySets, "A second report of the press adds nothing");
+        Check.Position(rested, f.Owner.Position, "The player stays where the dash left them");
+        // Still inside the pause, a new press does nothing.
+        UnityEngine.Input.KeysDown.Add(KeyCode.Space); f.Step(.01); Physics(me, 12);
+        Check.Equal(spent, f.Owner.VelocitySets, "The dash does not answer again before its pause is over");
+        Check.Position(rested, f.Owner.Position, "A press inside the pause moves nobody");
+        Check.True(me.DashReady() < .5f, "Less than half the pause has run");
+        f.Step(1.2);
+        Check.Near(1, me.DashReady(), "The dash is ready again after a second and a half");
+        // Looking along +X with the stick forward: the dash runs forward.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, f.Owner.Position + Vector3.up * 1.6f, Quaternion.Euler(0, 90, 0));
+        me.InputMoveVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.LEFT));
+        Vector3 before = f.Owner.Position;
+        me.InputJump(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT)); Physics(me, 12);
+        Check.Position(before + new Vector3(reach, 0, 0), f.Owner.Position, "With the stick forward the dash runs where the eye looks");
+        // Pushed to the right, it dodges to the eye's right.
+        f.Step(1.6);
+        me.InputMoveVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.LEFT));
+        me.InputMoveHorizontal(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.LEFT));
+        before = f.Owner.Position;
+        me.InputJump(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT)); Physics(me, 12);
+        Check.Position(before + new Vector3(0, 0, -reach), f.Owner.Position, "With the stick to the right the dash goes to the right");
+        me.InputMoveHorizontal(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.LEFT));
+        // Downed, there is no dodge to make.
+        f.Step(1.6); f.Game.health[0] = 0f; spent = f.Owner.VelocitySets;
+        me.Dash(); Physics(me, 12);
+        Check.Equal(spent, f.Owner.VelocitySets, "A downed traveller cannot dash");
+        f.Game.health[0] = 100f;
+        // In VR the jump binding alone is the dash; the desktop key is not read there.
+        f.Step(.3); f.Owner.inVR = true;
+        UnityEngine.Input.KeysDown.Add(KeyCode.Space); f.Step(.01); Physics(me, 12);
+        Check.Equal(spent, f.Owner.VelocitySets, "Space is not read in VR");
+        UnityEngine.Input.KeysDown.Clear();
+        before = f.Owner.Position;
+        me.InputJump(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT)); Physics(me, 12);
+        Check.Equal(spent + 9, f.Owner.VelocitySets, "The jump binding dashes in VR");
+        // The eye still looks along +X from the step before: with the stick at rest the dodge is back along it.
+        Check.Position(before + new Vector3(-reach, 0, 0), f.Owner.Position, "With the stick at rest it is a step back from where the eye looks");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        f.Owner.inVR = false; f.Step(1.6);
+
+        // A dash reports itself to the authority, which lets no blow land while it lasts and counts the dodge.
+        Check.Near(1, me.DashReady(), "The dash is ready again");
+        int dodges = f.Game.dodgeStops[0];
+        me.Dash();
+        f.Game.Hurt(0, 30f, f.Owner.Position + Vector3.forward, -1);
+        Check.Near(100, f.Game.health[0], "No blow lands while the dodge lasts");
+        Check.Equal(dodges + 1, f.Game.dodgeStops[0], "The authority counts the blow the dodge carried the traveller past");
+        f.Step(.1);
+        Check.True(me.feedbackAudio.Played.Contains("Dash@0.50"), "The dodge is heard as a blow going past");
+        // Inside the authority's own pause a second report buys nothing: the window is not moved.
+        double until = f.Game.dodgeUntil[0];
+        f.Rpc(f.Owner, "RequestDodge");
+        Check.Near(until, f.Game.dodgeUntil[0], "A report inside the pause does not extend the window");
+        // Once the window is over, blows land again.
+        f.Step(.4);
+        f.Game.Hurt(0, 30f, f.Owner.Position + Vector3.forward, -1);
+        Check.Near(70, f.Game.health[0], "After the window a blow lands again");
+        // A downed traveller's report is not taken.
+        f.Game.health[0] = 0f; until = f.Game.dodgeUntil[0];
+        f.Rpc(f.Owner, "RequestDodge");
+        Check.Near(until, f.Game.dodgeUntil[0], "A downed traveller cannot buy a dodge");
+        f.Game.health[0] = 100f;
+
+        // Leaving the party puts the traveller's own pace back.
+        f.Action(f.Owner, 1); f.Step(.4);
+        Check.True(!me.accepted, "The traveller has left the party");
+        Check.Near(2, f.Owner.WalkSpeed, "Their own walk returns when they leave");
+        Check.Near(4, f.Owner.RunSpeed, "So does their own run");
+        Check.Near(2, f.Owner.StrafeSpeed, "And their own strafe");
+        Check.Near(0, f.Game.dodgeUntil[0], "Their dodge is forgotten with the rest of their combat state");
+
+        // A traveller who chose more than the party's pace keeps what they chose. A second world, since the first is
+        // the one the checks above have been reading.
+        var quick = new RuntimeFixture();
+        quick.Owner.WalkSpeed = 3.2f; quick.Owner.RunSpeed = 6.5f; quick.Owner.StrafeSpeed = 3.4f; quick.StartSolo();
+        Check.Near(3.2f, quick.Owner.WalkSpeed, "A faster walk is the traveller's own and stays");
+        Check.Near(6.5f, quick.Owner.RunSpeed, "A faster run stays too");
+        Check.Near(3.4f, quick.Owner.StrafeSpeed, "So does a faster strafe");
+    }
+
+    // A view with a plate built as the generator builds one, out of plain test objects.
+    private static SLHEnemyView PlateView(RuntimeFixture f, int e)
+    {
+        var view = new GameObject("Enemy view " + e).AddComponent<SLHEnemyView>();
+        view.game = f.Game; view.enemyIndex = e;
+        for (int m = 0; m < view.chapterModels.Length; m++) view.chapterModels[m] = new GameObject("Model " + m);
+        view.plate = new GameObject("EnemyPlate").transform; view.plate.gameObject.SetActive(false);
+        view.label = HudLine(); view.healthText = HudLine(); view.postureText = HudLine(); view.tellTime = HudLine();
+        view.healthFill = new GameObject("HealthFill").AddComponent<UnityEngine.UI.Image>();
+        view.postureFill = new GameObject("PostureFill").AddComponent<UnityEngine.UI.Image>();
+        view.castFill = new GameObject("CastFill").AddComponent<UnityEngine.UI.Image>();
+        view.spine = new GameObject("Spine").AddComponent<UnityEngine.UI.Image>();
+        view.healthRow = new GameObject("HealthRow"); view.postureRow = new GameObject("PostureRow");
+        view.statusRow = new GameObject("Status"); view.statusRow.SetActive(false);
+        for (int i = 0; i < view.castIcons.Length; i++) { view.castIcons[i] = new GameObject("Mark " + i); view.castIcons[i].SetActive(false); }
+        // Every drawing of the plate, and the material that ignores depth, as the generator wires them.
+        view.plateGraphics = new UnityEngine.UI.Graphic[] { view.label, view.healthText, view.healthFill, view.spine };
+        view.overMaterial = new UnityEngine.Material();
+        return view;
+    }
+
+    private static bool SameColour(UnityEngine.Color a, UnityEngine.Color b) { return Math.Abs(a.r - b.r) < .001 && Math.Abs(a.g - b.g) < .001 && Math.Abs(a.b - b.b) < .001; }
+    private static UnityEngine.Color Gold = new UnityEngine.Color(.96f, .79f, .36f), Ember = new UnityEngine.Color(1f, .62f, .32f);
+    private static int MarksShowing(SLHEnemyView view)
+    {
+        int shown = -1, count = 0;
+        for (int i = 0; i < view.castIcons.Length; i++)
+            if (view.castIcons[i].activeSelf) { shown = i; count++; }
+        return count == 1 ? shown : -count;
+    }
+
+    [Scenario("Enemy plate: one row with the bars, the marks and the running ring follows what the authority holds, and is drawn over the world near the reader")]
+    private static void EnemyPlate()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(.2);
+        int e = Array.FindIndex(f.Game.enemyActive, active => active);
+        Check.True(e >= 0, "Route enemies are active");
+        SLHEnemyView view = PlateView(f, e);
+        HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.plate.gameObject.activeSelf, "An active enemy shows its plate");
+        Check.Near(1, view.healthFill.fillAmount, "The life bar starts full");
+        Check.Equal(Mathf.CeilToInt(f.Game.enemyHealth[e]) + "/" + Mathf.CeilToInt(f.Game.enemyMaxHealth[e]), view.healthText.text, "The numbers at the end of the bar are the enemy's own");
+        Check.Equal("0/55", view.postureText.text, "A regular guard's posture starts empty out of fifty-five");
+        Check.Near(0, view.postureFill.fillAmount, "The posture bar starts empty");
+        Check.True(view.healthRow.activeSelf && view.postureRow.activeSelf, "A real enemy shows both bars");
+        Check.True(!view.statusRow.activeSelf && view.postureText.gameObject.activeSelf, "While the enemy stands idle the cast's place is hidden, and the posture's numbers shown");
+        Check.True(view.label.text.StartsWith("侵蚀守卫"), "The name is the enemy's own");
+        // The plate is its built size whatever the distance, and keeps its upright whatever the height of the eye.
+        view.plate.position = new Vector3(0, 2.9f, 0);
+        f.Owner.Position = new Vector3(0, 0, -3f); HeadlessWorld.Invoke(view, "Update");
+        Check.Position(Vector3.one, view.plate.localScale, "Close to the reader the plate keeps its built size");
+        f.Owner.Position = new Vector3(0, 0, -30f); HeadlessWorld.Invoke(view, "Update");
+        Check.Position(Vector3.one, view.plate.localScale, "Far off it is no larger: it is part of the world, not a sign held to the eye");
+        Vector3 facing = view.plate.rotation * Vector3.forward;
+        Check.True(Vector3.Dot(new Vector3(facing.x, 0f, facing.z).normalized, Vector3.forward) > .999f, "The plate turns to the reader");
+        Check.Near(1, Vector3.Dot(view.plate.up, Vector3.up), "About its upright only: the eye stands below it, and it does not tip", .001f);
+        // Near the reader it is drawn over trees and walls; far off it is tested against the world as it was built.
+        f.Owner.Position = new Vector3(0, 0, -3f); HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.material == view.overMaterial && view.healthFill.material == view.overMaterial, "Within fifteen metres every drawing of the plate ignores depth");
+        f.Owner.Position = new Vector3(0, 0, -14.5f); HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.material == view.overMaterial, "Almost fifteen metres off, still over the world");
+        f.Owner.Position = new Vector3(0, 0, -15.5f); HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.material == null && view.healthFill.material == null, "Beyond fifteen metres it is tested against the world again");
+        f.Owner.Position = new Vector3(0, 0, -3f); HeadlessWorld.Invoke(view, "Update");
+
+        // A wound and a stance nearly spent.
+        f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] * .5f; f.Game.enemyPosture[e] = 45f;
+        HeadlessWorld.Invoke(view, "Update");
+        Check.Near(.5, view.healthFill.fillAmount, "The life bar follows the wound");
+        Check.Equal(Mathf.CeilToInt(f.Game.enemyMaxHealth[e] * .5f) + "/" + Mathf.CeilToInt(f.Game.enemyMaxHealth[e]), view.healthText.text, "So do the numbers");
+        Check.Near(45f / 55f, view.postureFill.fillAmount, "The posture bar fills with the stance");
+        Check.True(SameColour(Gold, view.postureFill.color), "A posture about to give way turns gold");
+
+        // A cast: the posture's numbers give way to the ring and the mark, and the name to the move.
+        double now = f.Game.Now();
+        string name = view.label.text;
+        f.Game.enemyShapes[e] = 1; f.Game.enemyCastEnds[e] = now + 1.3;
+        HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.statusRow.activeSelf && !view.postureText.gameObject.activeSelf, "The cast's place shows while the enemy casts, over the posture's numbers");
+        Check.Equal(1, MarksShowing(view), "The mark of a straight drive is the line");
+        Check.True(view.label.text.EndsWith("长驱 ――</color>"), "Riddle wording names the move, where the name was: " + view.label.text);
+        Check.Equal("2", view.tellTime.text, "The seconds left round up");
+        Check.Near(1, view.castFill.fillAmount, "The ring is whole when the cast begins");
+        Check.True(SameColour(Ember, view.castFill.color), "The cast ring is ember");
+        Check.Equal(Mathf.CeilToInt(f.Game.enemyHealth[e]) + "/" + Mathf.CeilToInt(f.Game.enemyMaxHealth[e]), view.healthText.text, "A cast does not rewrite the life numbers");
+        HeadlessWorld.Advance(.65); HeadlessWorld.Invoke(view, "Update");
+        Check.Near(.5, view.castFill.fillAmount, "The ring runs out with the cast");
+        Check.Equal("1", view.tellTime.text, "So do the seconds");
+        f.Game.localPlayer.explicitHints = true; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.text.EndsWith("直线 · 往旁躲</color>"), "Plain wording names the dodge");
+        f.Game.localPlayer.explicitHints = false;
+        for (int shape = 2; shape <= 7; shape++)
+        {
+            f.Game.enemyShapes[e] = shape; HeadlessWorld.Invoke(view, "Update");
+            Check.Equal(shape, MarksShowing(view), "Each attack shape has its own mark");
+        }
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.statusRow.activeSelf && view.postureText.gameObject.activeSelf, "The cast's place goes when the cast is over, and the posture's numbers come back");
+        Check.Equal(name, view.label.text, "And so does the name");
+
+        // A broken core: the broken ring, the seconds of the break, and gold where the posture was.
+        now = f.Game.Now(); f.Game.enemyBreakUntil[e] = now + 3;
+        HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.statusRow.activeSelf, "The cast's place shows while the enemy stands broken");
+        Check.Equal(0, MarksShowing(view), "The mark of a break is the broken core");
+        Check.True(view.label.text.EndsWith("灯核</color>"), "Riddle wording names the core");
+        Check.Equal("3秒", view.tellTime.text, "The seconds of the break round up");
+        Check.True(SameColour(Gold, view.castFill.color), "The break ring is gold");
+        Check.True(SameColour(Gold, view.postureFill.color), "The posture bar keeps its gold through the break");
+        f.Game.localPlayer.explicitHints = true; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.text.EndsWith("灯核暴露</color>"), "Plain wording says the core is exposed");
+        f.Game.localPlayer.explicitHints = false;
+        f.Game.enemyBreakUntil[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.statusRow.activeSelf, "The cast's place goes when the enemy is whole again");
+
+        // An illusion is only named.
+        f.Game.enemyKinds[e] = 6; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.healthRow.activeSelf && !view.postureRow.activeSelf, "An illusion has no bars to read");
+        Check.Equal("<color=#C3A6FF>断环之影</color>", view.label.text, "The illusion is named for what it is, in violet");
+
+        // An elite's name is written in violet; the spine is tinted by what the enemy is.
+        f.Game.enemyKinds[e] = 3; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.text.StartsWith("<color=#C3A6FF>灯芯守卫"), "An elite's name is violet");
+        Check.True(SameColour(new UnityEngine.Color(.76f, .65f, 1f), view.spine.color), "So is its spine");
+        f.Game.enemyKinds[e] = 0;
+
+        // The last keeper's charge takes the same place, in the third phase of the seventh chapter.
+        SLHEnemyView keeper = PlateView(f, 6);
+        f.Game.enemyActive[6] = true; f.Game.chapter = 7; f.Game.bossPhase = 3; now = f.Game.Now(); f.Game.bossChargeUntil = now + 8;
+        HeadlessWorld.Invoke(keeper, "Update");
+        Check.True(keeper.statusRow.activeSelf && MarksShowing(keeper) == 8, "While the charge runs its mark stands in the cast's place");
+        Check.True(keeper.label.text.EndsWith("灯灭</color>"), "Riddle wording names the charge where the name was");
+        Check.Equal("8秒", keeper.tellTime.text, "And its seconds");
+        Check.Near(1, keeper.castFill.fillAmount, "The ring is whole when the charge begins");
+        Check.Equal("0/120", keeper.postureText.text, "A guardian's posture is read out of a hundred and twenty");
+        f.Game.enemyActive[6] = false; f.Game.chapter = 1; f.Game.bossPhase = 1; f.Game.bossChargeUntil = 0;
+
+        // A beaten enemy takes its plate with it.
+        f.Game.enemyActive[e] = false; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.plate.gameObject.activeSelf && !view.statusRow.activeSelf, "An inactive enemy shows nothing above it");
+    }
+
+    [Scenario("Controller scheme: trigger tap and hold, the guard hand, and the three belt items")]
+    private static void ControllerInput()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        var weaponObject = new GameObject("Actual SLHWeapon and its pickup");
+        VRC.SDK3.Components.VRCPickup pickup = weaponObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
+        SLHWeapon weapon = weaponObject.AddComponent<SLHWeapon>();
+        weapon.player = me; weapon.pickup = pickup; me.weapon = weapon;
+        weaponObject.AddComponent<UnityEngine.Collider>();
+        HeadlessWorld.Invoke(weapon, "Start");
+        me.partyText = new GameObject("HUD party line").AddComponent<UnityEngine.UI.Text>();
+
+        // Belt items are ordinary one-shot pickups: each one is a VRC_Pickup next to an SLHGear.
+        SLHGear[] belt = new SLHGear[3];
+        for (int kind = 0; kind < 3; kind++)
+        {
+            var itemObject = new GameObject("Belt item " + kind);
+            VRC.SDK3.Components.VRCPickup itemPickup = itemObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
+            SLHGear item = itemObject.AddComponent<SLHGear>();
+            item.game = f.Game; item.player = me; item.pickup = itemPickup; item.kind = kind;
+            belt[kind] = item;
+        }
+
+        // The bottle hangs at hip height on the body's yaw. Turning only the head does not pull it up or around.
+        f.Owner.Position = new Vector3(2f, 0f, 3f); f.Owner.Rotation = Quaternion.identity;
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, f.Owner.Position + Vector3.up * 1.6f, Quaternion.Euler(0f, 90f, 0f));
+        HeadlessWorld.Invoke(belt[0], "Update");
+        Check.Position(f.Owner.Position + new Vector3(-.3f, .8f, .2f), belt[0].transform.position, "The potion hangs lower at the body's left hip");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+
+        // Camp: a full health bar means the bottle stays corked.
+        belt[0].pickup.IsHeld = true; belt[0].OnPickup(); f.Step(0.1);
+        Check.Equal(2, f.Game.potions[0], "The bottle is not drunk at full health");
+        Check.True(!belt[0].pickup.IsHeld, "A belt item lets go of the hand at once");
+
+        // The rescue buckle lifts a downed teammate nearby; the bottle heals; the buckle steps through the slots.
+        VRCPlayerApi mate = f.AddActor(2);
+        int mateSlot = f.Slot(mate);
+        Check.Equal(1, mateSlot, "The second player takes roster slot one");
+        // Spawn protection wears off after a few seconds, as it does for a player who just arrived.
+        f.Step(3.6);
+        f.Use(f.Owner); f.Game.Hurt(mateSlot, 500, f.Owner.Position + new Vector3(1, 0, 0), -1);
+        Check.Near(0, f.Game.health[mateSlot], "A heavy blow leaves the teammate downed");
+        mate.Position = f.Owner.Position + new Vector3(1, 0, 0);
+        belt[2].pickup.IsHeld = true; belt[2].OnPickup(); f.Step(0.1);
+        Check.Equal(mateSlot, PrivateInt(me, "reviveTarget"), "The rescue buckle starts helping the downed teammate");
+        f.Step(3.4);
+        Check.True(f.Game.health[mateSlot] > 0, "Staying close for three seconds lifts the teammate");
+        f.Game.health[0] = 40f;
+        int potions = f.Game.potions[0];
+        belt[0].pickup.IsHeld = true; belt[0].OnPickup(); f.Step(0.1);
+        Check.Equal(potions - 1, f.Game.potions[0], "Gripping the bottle drinks one potion");
+        Check.True(f.Game.health[0] > 40f, "The potion heals");
+        Check.Equal(0, f.Game.selectedSlots[0], "The first slot is selected to begin with");
+        for (int step = 1; step <= 3; step++)
+        {
+            belt[1].pickup.IsHeld = true; belt[1].OnPickup(); f.Step(0.1);
+            Check.Equal(step % 3, f.Game.selectedSlots[0], "The quick-slot buckle steps to the next slot");
+        }
+        belt[2].pickup.IsHeld = true; belt[2].OnPickup(); f.Step(0.1);
+        Check.Equal(-1, PrivateInt(me, "reviveTarget"), "The rescue buckle finds nobody down and does nothing");
+
+        // The HUD names the controls of the device in hand.
+        f.Step(0.3);
+        Check.True(me.partyText.text.Contains("J 攻击"), "On desktop the HUD line lists the keys");
+        f.Owner.inVR = true; f.Step(0.3);
+        Check.True(me.partyText.text.Contains("扳机") && !me.partyText.text.Contains("J 攻击"), "In VR the HUD line lists the trigger and belt controls");
+        f.Owner.inVR = false;
+
+        // Chapter one route, standing in reach of a live enemy.
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        int target = Array.FindIndex(f.Game.enemyActive, active => active);
+        Check.True(target >= 0, "Route enemies are active");
+        f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0);
+        float healthBefore = f.Game.enemyHealth[target];
+
+        // The right controller points along local +Y. Its +Z axis is the back of the hand, so a deliberately rolled
+        // tracking pose makes a wrong-axis ray easy to catch here.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.RightHand, f.Owner.Position + Vector3.up,
+            Quaternion.Euler(90f, 0f, 0f));
+        Vector3 aimedDirection = Vector3.zero;
+
+        // The trigger of the weapon hand presses a button the hand points at, and is not also a swing or the start
+        // of a held cast.
+        var aimed = new GameObject("Aimed button");
+        UnityEngine.Collider aimedCollider = aimed.AddComponent<UnityEngine.Collider>();
+        SLHInteraction button = aimed.AddComponent<SLHInteraction>();
+        button.game = f.Game; button.player = me; button.action = 13; button.argument = 2; button.interactionRadius = 3f;
+        aimed.transform.position = f.Owner.Position;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => { aimedDirection = direction; return new UnityEngine.RaycastHit { collider = aimedCollider }; };
+        weapon.OnPickup(); weapon.OnPickupUseDown(); weapon.OnPickupUseUp();
+        Check.Near(0, Vector3.Distance(f.Owner.GetTrackingData(VRCPlayerApi.TrackingDataType.RightHand).rotation * Vector3.up, aimedDirection),
+            "The button ray follows the controller's pointing axis");
+        Check.Equal(2, f.Game.selectedSlots[0], "A trigger pulled while the weapon hand points at a button presses the button");
+        Check.Near(healthBefore, f.Game.enemyHealth[target], "That trigger is not also a swing");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.RightHand);
+        double skillBeforePress = f.Game.lastSkill[0];
+        for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update"); }
+        Check.Near(skillBeforePress, f.Game.lastSkill[0], "A trigger that pressed a button does not start a held cast");
+        // The same button, pointing at it again after its short pause, puts the first slot back.
+        UnityEngine.Physics.RaycastResult = null;
+        f.Step(0.4);
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = aimedCollider };
+        button.argument = 0;
+        weapon.OnPickupUseDown(); weapon.OnPickupUseUp();
+        UnityEngine.Physics.RaycastResult = null;
+        Check.Equal(0, f.Game.selectedSlots[0], "Pressing the button again selects the first slot");
+        f.Step(1.0);
+
+        // Pointing at the enemy, the same trigger attacks at once.
+        healthBefore = f.Game.enemyHealth[target];
+        weapon.OnPickup(); weapon.OnPickupUseDown();
+        f.Step(0.1);
+        Check.True(f.Game.enemyHealth[target] < healthBefore, "A tap of the trigger attacks at once");
+
+        // Keeping the trigger down casts once; it does not repeat until the trigger is pressed again.
+        f.Step(0.9);
+        if (f.Game.enemyActive[target]) { f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0); }
+        double skillBefore = f.Game.lastSkill[0];
+        weapon.OnPickupUseDown();
+        for (int i = 0; i < 7; i++) { f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update"); }
+        Check.True(f.Game.lastSkill[0] > skillBefore, "A hold of the trigger casts the skill");
+        double skillAt = f.Game.lastSkill[0];
+        for (int i = 0; i < 6; i++) { f.Step(0.2); HeadlessWorld.Invoke(weapon, "Update"); }
+        Check.Near(skillAt, f.Game.lastSkill[0], "One cast per hold");
+        weapon.OnPickupUseUp();
+        f.Step(0.9);
+        if (f.Game.enemyActive[target]) { f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0); }
+        skillBefore = f.Game.lastSkill[0];
+        weapon.OnPickupUseDown(); weapon.OnPickupUseUp();
+        for (int i = 0; i < 7; i++) { f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update"); }
+        Check.Near(skillBefore, f.Game.lastSkill[0], "A tap that is released at once does not cast");
+
+        // The local shield is a pickup of its own now; its ways are in the scenario of the shield itself. Here only
+        // that it is worn, for the guard tests below.
+        f.Game.offHands[0] = SLHGame.RoundShield;
+        f.Owner.inVR = true;
+
+        // Remote weapon and shield models use the same hand-axis mapping while the shield is in its owner's hand.
+        me.remoteWeaponRoots[1] = new GameObject("Remote weapon root").transform;
+        me.remoteOffHandRoots[1] = new GameObject("Remote shield root").transform;
+        f.Game.offHands[1] = SLHGame.RoundShield; f.Game.offHandHeld[1] = true;
+        mate.SetTrackingData(VRCPlayerApi.TrackingDataType.RightHand, mate.Position, Quaternion.Euler(90f, 0f, 0f));
+        mate.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, mate.Position, Quaternion.Euler(90f, 0f, 0f));
+        HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
+        Check.Near(0, Vector3.Distance(me.remoteWeaponRoots[1].forward,
+            mate.GetTrackingData(VRCPlayerApi.TrackingDataType.RightHand).rotation * Vector3.up), "Remote weapon model follows the right hand's pointing axis");
+        Check.Near(0, Vector3.Distance(me.remoteOffHandRoots[1].forward,
+            mate.GetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand).rotation * Vector3.up), "A remote shield held in the hand follows the left hand's pointing axis");
+        mate.ClearTrackingData(VRCPlayerApi.TrackingDataType.RightHand); mate.ClearTrackingData(VRCPlayerApi.TrackingDataType.LeftHand);
+
+        // The guard follows the free hand's trigger in VR: with the shield waiting by the hip and not in that hand,
+        // it is the sword's own guard that comes up.
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The free hand's trigger raises the guard");
+        double raised = f.Game.blockUntil[0];
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT));
+        Check.Near(raised, f.Game.blockUntil[0], "The weapon hand's trigger does not raise the guard");
+        f.Step(0.5);
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "Holding the trigger keeps the guard up");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Near(0, f.Game.blockUntil[0], "Releasing the trigger lowers the guard");
+
+        // Attacking drops the guard for the swing; it comes back while the trigger is still held.
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.9);
+        if (f.Game.enemyActive[target]) { f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0); }
+        weapon.OnPickupUseDown(); f.Step(0.05);
+        Check.Near(0, f.Game.blockUntil[0], "An attack drops the guard for the swing");
+        weapon.OnPickupUseUp();
+        f.Step(0.7);
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The guard comes back while the trigger is still held");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+
+        // Left-handed use: when the weapon sits in the left hand, the right trigger guards.
+        pickup.currentHand = VRC.SDKBase.VRC_Pickup.PickupHand.Left;
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "With the weapon in the left hand the right trigger guards");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.RIGHT));
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.Near(0, f.Game.blockUntil[0], "With the weapon in the left hand the left trigger does not guard");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        pickup.currentHand = VRC.SDKBase.VRC_Pickup.PickupHand.Right;
+
+        // When it is let go during the chapter, the weapon stays exactly where the hand left it, standing upright and
+        // turned to face its owner; it does not follow the body or the turned head. The authority is told where.
+        f.Accept(f.Owner);
+        Check.True(weapon.IsSummoned(), "The weapon summoned through the quick-slot buttons has arrived in front of its owner");
+        f.Owner.inVR = true;
+        f.Owner.Position = new Vector3(4f, 0f, -7f);
+        f.Owner.Rotation = Quaternion.Euler(0f, 180f, 0f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, f.Owner.Position + Vector3.up * 1.6f, Quaternion.Euler(0f, 90f, 0f));
+        Vector3 leftAt = f.Owner.Position + new Vector3(.6f, 1.1f, -.4f);
+        weapon.transform.position = leftAt; weapon.transform.rotation = Quaternion.Euler(35f, 10f, 0f);
+        f.Step(0.3);
+        weapon.OnDrop(); HeadlessWorld.Invoke(weapon, "Update"); f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update");
+        Check.Near(0, Vector3.Distance(new Vector3(leftAt.x, 0f, leftAt.z), new Vector3(weapon.transform.position.x, 0f, weapon.transform.position.z)), "The let-go weapon stays where it was left");
+        Check.True(Mathf.Abs(weapon.transform.position.y - leftAt.y) <= 0.021f, "It only rises and falls a little where it hangs");
+        Check.True(Vector3.Angle(Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(-108f, 0f, 0f) * Vector3.forward, weapon.transform.forward) <= 19f, "It stands with its blade up, turned to face its owner's body");
+        Check.True(!f.Game.weaponHeld[0] && Vector3.Distance(f.Game.weaponRest[0], weapon.transform.position) < 0.03f, "The others are shown where it floats");
+        Check.True(weapon.GetComponent<UnityEngine.Collider>().enabled, "The floating weapon's grab collider is live in VR");
+        // The owner walks on and turns: the weapon stays.
+        f.Owner.Position += new Vector3(3f, 0f, 0f); f.Owner.Rotation = Quaternion.identity;
+        HeadlessWorld.Invoke(weapon, "Update"); f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update");
+        Check.Near(0, Vector3.Distance(new Vector3(leftAt.x, 0f, leftAt.z), new Vector3(weapon.transform.position.x, 0f, weapon.transform.position.z)), "It does not follow its owner");
+        // Calling it brings it to float in front of them: an arm's length ahead, a little to the right, at chest height.
+        Vector3 before = weapon.transform.position;
+        f.Step(0.3);
+        f.Use(f.Owner); me.RecallWeapon(); f.Step(0.1); HeadlessWorld.Invoke(weapon, "Update");
+        Vector3 expected = f.Owner.Position + new Vector3(SLHWeapon.Side, SLHWeapon.Height, SLHWeapon.Reach);
+        Check.Near(0, Vector3.Distance(new Vector3(expected.x, 0f, expected.z), new Vector3(weapon.transform.position.x, 0f, weapon.transform.position.z)), "The called weapon floats in front of its owner");
+        Check.True(Mathf.Abs(weapon.transform.position.y - SLHWeapon.Height) <= 0.021f, "At chest height");
+        Check.True(Vector3.Distance(before, weapon.transform.position) > 2f, "It left the place where it had been left");
+        Check.True(Vector3.Angle(Quaternion.Euler(-108f, 0f, 0f) * Vector3.forward, weapon.transform.forward) <= 19f, "Turned to the way its owner faces");
+        Check.True(!f.Game.weaponHeld[0] && Vector3.Distance(f.Game.weaponRest[0], weapon.transform.position) < 0.03f, "And the others are shown it there");
+        // Taken up, the authority hears that it is in a hand.
+        f.Step(0.3);
+        weapon.OnPickup();
+        Check.True(f.Game.weaponHeld[0], "Taking the weapon up is told to the others");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+
+        // A weapon without a guard cannot raise one; the trigger press simply does nothing.
+        int held = f.Game.weaponSlots[0];
+        f.Game.weaponSlots[0] = 14;
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.3);
+        Check.Near(0, f.Game.blockUntil[0], "Twin blades cannot raise a guard");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        f.Game.weaponSlots[0] = held;
+
+        // Desktop keeps its keys: the same trigger events change nothing there.
+        f.Owner.inVR = false;
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.Near(0, f.Game.blockUntil[0], "Outside VR a trigger event does not raise the guard");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+
+        // On desktop the right button holds the guard up for as long as it is down and lowers it when released. Its
+        // event and the direct read of the mouse both report it.
+        UnityEngine.Input.RightHeld = true;
+        HeadlessWorld.Invoke(me, "Update");
+        me.InputDrop(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "On desktop the right button raises the guard");
+        f.Step(0.3); HeadlessWorld.Invoke(me, "Update");
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "Holding the right button keeps the guard up");
+        UnityEngine.Input.RightHeld = false;
+        HeadlessWorld.Invoke(me, "Update");
+        me.InputDrop(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.RIGHT));
+        Check.Near(0, f.Game.blockUntil[0], "Releasing the right button lowers the guard");
+
+        // Either report alone is enough, and neither cancels the other while the other still says the button is down.
+        me.InputDrop(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The right button's event raises the guard by itself");
+        HeadlessWorld.Invoke(me, "Update");
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "A mouse read that reports nothing does not lower it");
+        f.Step(0.3); HeadlessWorld.Invoke(me, "Update");
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "It stays up while the event's button is down");
+        UnityEngine.Input.RightHeld = true;
+        HeadlessWorld.Invoke(me, "Update");
+        me.InputDrop(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.RIGHT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "Nor does the event's release lower a guard the mouse still holds");
+        UnityEngine.Input.RightHeld = false;
+        HeadlessWorld.Invoke(me, "Update");
+        Check.Near(0, f.Game.blockUntil[0], "Only when both reports say the button is up does the guard come down");
+        UnityEngine.Input.RightHeld = true;
+        HeadlessWorld.Invoke(me, "Update");
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The mouse read alone raises the guard as well");
+        UnityEngine.Input.RightHeld = false;
+        HeadlessWorld.Invoke(me, "Update");
+        Check.Near(0, f.Game.blockUntil[0], "And alone lowers it again");
+
+        // In VR the same event is a grip button and leaves the guard alone.
+        f.Owner.inVR = true;
+        me.InputDrop(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.RIGHT));
+        Check.Near(0, f.Game.blockUntil[0], "In VR a grip event does not raise the guard");
+        me.InputDrop(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.RIGHT));
+        f.Owner.inVR = false;
+    }
+
+    [Scenario("Shield as a pickup: in VR it waits by the left hip, guards only while held, comes back when let go, and is shown to others")]
+    private static void ShieldPickup()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // A teammate, in the party before the route begins, to be seen carrying a shield.
+        VRCPlayerApi mate = f.AddActor(2);
+        int mateSlot = f.Slot(mate);
+        Check.Equal(1, mateSlot, "The second player takes roster slot one");
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        var shieldObject = new GameObject("Shield and its pickup");
+        VRC.SDK3.Components.VRCPickup pickup = shieldObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
+        SLHShield shield = shieldObject.AddComponent<SLHShield>();
+        UnityEngine.Collider grip = shieldObject.AddComponent<UnityEngine.Collider>();
+        GameObject[] models = new GameObject[7];
+        for (int i = 0; i < 7; i++) { models[i] = new GameObject("Shield model " + i); models[i].transform.parent = shieldObject.transform; models[i].SetActive(false); }
+        shield.game = f.Game; shield.player = me; shield.pickup = pickup; shield.models = models; me.shield = shield;
+        shieldObject.SetActive(false);
+        HeadlessWorld.Invoke(shield, "Start");
+        // Before joining nothing is worn.
+        bool accepted = me.accepted; me.accepted = false;
+        HeadlessWorld.Invoke(shield, "Tick");
+        Check.True(!shieldObject.activeSelf, "Before joining no shield is in the world");
+        me.accepted = accepted;
+
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        // On desktop it is the view model at the lower left of the view, as it always was, and not a pickup.
+        f.Owner.inVR = false;
+        HeadlessWorld.Invoke(shield, "Tick");
+        Check.True(shieldObject.activeSelf && models[0].activeSelf && !models[1].activeSelf, "Joined, the round shield every traveller owns is worn");
+        Check.True(!pickup.pickupable && !grip.enabled, "On desktop it is a view model, not offered for grabbing");
+        Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(0), "And stops blows, as it always did on desktop");
+
+        // In VR it is a pickup: waiting by the left hip, face to the way the body faces.
+        f.Owner.inVR = true;
+        f.Owner.Position = new Vector3(3f, 0f, -2f); f.Owner.Rotation = Quaternion.Euler(0f, 90f, 0f);
+        f.Step(0.3); HeadlessWorld.Invoke(shield, "Tick"); f.Step(0.3);
+        Check.True(pickup.pickupable && grip.enabled, "In VR it is offered for grabbing");
+        Vector3 hip = f.Owner.Position + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset;
+        Check.Position(hip, shieldObject.transform.position, "It waits by the left hip, on the way the body faces");
+        Check.Near(1, Vector3.Dot(shieldObject.transform.forward, Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(shield.waitTurn.x, shield.waitTurn.y, shield.waitTurn.z) * Vector3.forward),
+            "With its face to the way the player faces, tipped back", .01f);
+        Check.True(!f.Game.offHandHeld[0] && Vector3.Distance(f.Game.offHandRest[0], hip) < .01f, "The others are told where it waits");
+        Check.Equal(-1, f.Game.GuardItem(0), "Waiting by the hip, it stops nothing");
+        // The empty left hand's trigger raises nothing, and says where the shield is.
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.Near(0, f.Game.blockUntil[0], "An empty left hand cannot raise the shield's guard");
+        Check.True(((string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me)).Contains("拿起盾"), "And is told to take it up");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        // Taken up with the grip: the authority hears it, and the guard is that hand's trigger.
+        f.Step(0.3);
+        pickup.IsHeld = true; pickup.currentHand = VRC.SDKBase.VRC_Pickup.PickupHand.Left; shield.OnPickup();
+        Check.True(f.Game.offHandHeld[0], "Taking the shield up is told to the others");
+        Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(0), "And it is what stops a blow");
+        shield.OnPickupUseDown();
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The trigger of the hand that holds it raises the guard");
+        shield.OnPickupUseUp();
+        Check.Near(0, f.Game.blockUntil[0], "Letting the trigger go lowers it");
+        // The same trigger presses what the hand points at first.
+        var aimed = new GameObject("Aimed button");
+        UnityEngine.Collider aimedCollider = aimed.AddComponent<UnityEngine.Collider>();
+        SLHInteraction button = aimed.AddComponent<SLHInteraction>();
+        button.game = f.Game; button.player = me; button.action = 13; button.argument = 2; button.interactionRadius = 3f;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = aimedCollider };
+        shield.OnPickupUseDown(); shield.OnPickupUseUp();
+        UnityEngine.Physics.RaycastResult = null;
+        Check.Equal(2, f.Game.selectedSlots[0], "The trigger presses the button the hand points at");
+        Check.Near(0, f.Game.blockUntil[0], "And raises no guard while it does");
+        // Let go: the others see where it was left, it stays there for a moment, then comes back to the hip by itself.
+        Vector3 leftAt = hip + new Vector3(0f, 0f, .6f);
+        f.Step(0.3);
+        shieldObject.transform.position = leftAt; pickup.IsHeld = false; shield.OnDrop();
+        Check.True(!f.Game.offHandHeld[0] && Vector3.Distance(f.Game.offHandRest[0], leftAt) < .01f, "The others are shown where it was left");
+        f.Step(1); HeadlessWorld.Invoke(shield, "Tick");
+        Check.Position(leftAt, shieldObject.transform.position, "It stays where it was left for a moment");
+        f.Step(0.6);
+        for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(shield, "Tick"); }
+        Check.Position(hip, shieldObject.transform.position, "Then it comes back to the hip by itself");
+        // From there it follows its owner.
+        f.Owner.Position += new Vector3(0f, 0f, 2f);
+        for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(shield, "Tick"); }
+        Check.Position(f.Owner.Position + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset, shieldObject.transform.position, "And follows its owner from there");
+        // Where it waits is kept near its owner, as the weapon's place is.
+        f.Step(0.3);
+        me.ReportOffHandRest(false, f.Owner.GetPosition() + new Vector3(20f, 0f, 0f));
+        Check.True(Vector3.Distance(f.Game.offHandRest[0], f.Owner.GetPosition()) < 4f, "A place reported from far away is kept near its owner");
+        // A bow takes the left hand: the shield goes out of the world, and of the hand.
+        f.Step(0.3);
+        pickup.IsHeld = true; shield.OnPickup();
+        Check.True(f.Game.offHandHeld[0], "Taken up again");
+        f.Game.selectedSlots[0] = 0; f.Game.weaponSlots[0] = 5; f.Game.weaponOut[0] = true;
+        HeadlessWorld.Invoke(shield, "Tick");
+        Check.True(!shieldObject.activeSelf && !pickup.IsHeld, "A bow takes the left hand: the shield is put away, out of the hand too");
+        f.Game.weaponSlots[0] = 0;
+        HeadlessWorld.Invoke(shield, "Tick");
+        Check.True(shieldObject.activeSelf && Vector3.Distance(shieldObject.transform.position, f.Owner.GetPosition() + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset) < .01f, "Back to the sword, it comes again to the hip");
+        Check.True(f.Game.offHandHeld[0], "Taken up and put away within a moment, the authority has not yet heard the last of it");
+        f.Step(0.3);
+        Check.True(!f.Game.offHandHeld[0], "And soon does: the report held back goes when it may");
+
+        // Another player's shield: by their hip while they do not hold it, in their left hand while they do.
+        me.remoteWeaponRoots[mateSlot] = new GameObject("Remote weapon root").transform;
+        me.remoteOffHandRoots[mateSlot] = new GameObject("Remote shield root").transform;
+        me.remoteOffHandRoots[mateSlot].gameObject.SetActive(false);
+        me.remoteOffHandModels = new GameObject[28];
+        f.Game.offHands[mateSlot] = SLHGame.RoundShield;
+        mate.Position = new Vector3(-4f, 0f, 6f); mate.Rotation = Quaternion.identity;
+        f.Game.offHandHeld[mateSlot] = false;
+        f.Use(f.Owner);
+        HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
+        Check.True(me.remoteOffHandRoots[mateSlot].gameObject.activeSelf, "Another's shield is shown");
+        Check.True(Vector3.Distance(mate.Position + shield.waitOffset, me.remoteOffHandRoots[mateSlot].position) < .03f, "By their hip, the way they face");
+        f.Game.offHandHeld[mateSlot] = true;
+        mate.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, mate.Position + Vector3.up, Quaternion.Euler(90f, 0f, 0f));
+        f.Use(f.Owner);
+        HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
+        Check.Position(mate.Position + Vector3.up, me.remoteOffHandRoots[mateSlot].position, "In their left hand while they hold it");
+        // A desktop player's shield never leaves their hand, whatever was last said of it.
+        f.Game.offHandHeld[mateSlot] = false; mate.inVR = false;
+        Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(mateSlot), "A desktop player's shield guards without being picked up");
+    }
+
+    [Scenario("Font: every character the world writes is in the font file's own character map")]
+    private static void FontCoverage() { FontMap.Run(); }
+
+    [Scenario("Starting weapon, crafted equipment, guard rules, replay farming and difficulty tiers")]
+    private static void EquipmentAndReplay()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // A new traveller picks one starter: twin blades, fast but without any guard.
+        f.Action(f.Owner, 27, 14);
+        Check.True(f.Game.HasWeapon(0, 14), "Starter twin blades are granted");
+        Check.Equal(14, f.Game.EquippedWeapon(0), "The starter sits in the selected slot");
+        Check.True(!f.Game.weaponOut[0], "And is not summoned until its owner calls for it");
+        f.Action(f.Owner, 27, 13);
+        Check.True(!f.Game.HasWeapon(0, 13), "A second starter is refused");
+        f.Action(f.Owner, 13, 0); f.Step(0.2);
+        f.Action(f.Owner, 10); f.Step(0.1);
+        Check.Near(0, f.Game.blockUntil[0], "Twin blades cannot enter a block");
+        Check.Equal(0, f.Game.BlockQuality(9), "The greatsword without a guard cannot block");
+        Check.Equal(1, f.Game.BlockQuality(8), "The warded greatsword catches blows with its blade");
+        Check.Equal(3, f.Game.BlockQuality(10), "The basher shield guards like a heavy shield");
+
+        // First clear of chapter 1 on normal: the guardian pays its tribute besides the first-clear bonus.
+        f.ReachForge(1);
+        Check.Equal(16, f.Game.materials[0], "First route still guarantees 16 material");
+        Check.Equal(3, f.Game.essence[0], "First elite still guarantees 3 essence");
+        f.Action(f.Owner, 4, 1);
+        Check.Equal(4, f.Game.materials[0], "Chapter weapon forged for 12");
+        f.Action(f.Owner, 3); f.SolvePuzzle(1); f.Action(f.Owner, 3);
+        f.FightUntilStage(8); f.Action(f.Owner, 7);
+        Check.Equal(17, f.Game.materials[0], "4 left + 8 first clear + 5 tribute");
+        Check.Equal(1, f.Game.essence[0], "One essence of tribute");
+        Check.Equal(0, f.Game.crystals[0], "No echo crystals on normal");
+
+        // Crafting is a choice: the basher shield costs 12 vine fibre and 1 essence.
+        f.Action(f.Owner, 23, 10);
+        Check.True(f.Game.HasWeapon(0, 10), "Basher shield crafted");
+        Check.Equal(5, f.Game.materials[0], "Crafting consumes exactly the recipe");
+        Check.Equal(0, f.Game.essence[0], "Crafting consumes the essence");
+        Check.Equal(10, f.Game.weaponSlots[1], "The new piece fills the first slot still holding the starter");
+        f.Action(f.Owner, 23, 10);
+        Check.Equal(5, f.Game.materials[0], "Owned equipment cannot be crafted twice");
+        f.Action(f.Owner, 23, 13);
+        Check.True(!f.Game.HasWeapon(0, 13), "A recipe from a later chapter stays locked");
+        f.Action(f.Owner, 23, 19);
+        Check.True(!f.Game.HasWeapon(0, 19), "A crystal recipe cannot be paid without crystals");
+        f.Action(f.Owner, 18, 2 * 100 + 10); f.Action(f.Owner, 13, 2);
+        Check.Equal(10, f.Game.EquippedWeapon(0), "Crafted shield equipped through the loadout request");
+
+        // Guard values: the heavy shield turns a blocked 100 into 12.
+        f.Step(3.5);
+        f.Rpc(f.Owner, "RequestBlock", true);
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "Blocking weapon raises a guard");
+        f.Step(0.4);
+        // A guard only covers the front, and earlier attacks turned the actor around: face the blow again.
+        f.Owner.Rotation = Quaternion.identity;
+        f.Use(f.Owner); f.Game.Hurt(0, 100, f.Owner.Position + new Vector3(0, 0, 3), -1);
+        Check.Near(110 - 12, f.Game.health[0], "Heavy shield guard leaves 12 percent of a blocked hit");
+        f.Step(0.6);
+        f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -3), -1);
+        Check.Near(110 - 12 - 40, f.Game.health[0], "A blow from behind is not guarded by a shield");
+        f.Rpc(f.Owner, "RequestBlock", false);
+
+        // A floating shield stops a hit regardless of facing; three charges, then nothing.
+        f.Game.weaponSlots[2] = 12; f.Game.shieldCharges[0] = 3;
+        f.Step(0.6);
+        f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -3), -1);
+        Check.Near(110 - 12 - 40, f.Game.health[0], "Floating shield negates a hit from behind");
+        Check.Equal(2, f.Game.shieldCharges[0], "One charge spent");
+        f.Game.weaponSlots[2] = 10; f.Game.shieldCharges[0] = 0;
+
+        // Chapter 2 first clear supplies wind stone for a crystal recipe later.
+        f.Action(f.Owner, 8); f.ReachForge(2);
+        f.Action(f.Owner, 4, 2); f.Action(f.Owner, 3); f.SolvePuzzle(2); f.Action(f.Owner, 3);
+        f.FightUntilStage(8); f.Action(f.Owner, 7); f.Action(f.Owner, 8);
+        Check.Equal(17, f.Game.materials[1], "Chapter 2 first clear leaves 17 wind stone");
+        f.Action(f.Owner, 23, 19);
+        Check.True(!f.Game.HasWeapon(0, 19), "Chain shield still waits for an echo crystal");
+
+        // Hard is a replay challenge: closed for uncleared chapters, richer drops and tougher numbers.
+        int clears = f.Game.Progress(f.Game.clearMasks[0]);
+        f.Action(f.Owner, 25, 2);
+        Check.Equal(2, f.Game.difficulty, "Host selects hard");
+        f.Action(f.Owner, 2, 3);
+        Check.Equal(0, f.Game.stage, "Hard is closed for a chapter the party has not cleared");
+        f.Action(f.Owner, 2, 1);
+        Check.Equal(1, f.Game.stage, "Cleared chapter 1 can be replayed on hard");
+        f.Action(f.Owner, 3);
+        Check.Near((52 + 6) * 1.45, f.Game.enemyMaxHealth[0], "Hard scales enemy health by 1.45");
+        f.Step(3.5);
+        f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
+        Check.Near(120 - 26, f.Game.health[0], "Hard scales damage taken by 1.3");
+        f.FightUntilStage(4);
+        Check.Equal(5 + 16, f.Game.materials[0], "Replay route drops 2 per already-credited enemy on hard");
+        Check.Equal(3, f.Game.essence[0], "Replay elite drops 2 essence on hard");
+        f.Action(f.Owner, 3); f.SolvePuzzle(1); f.Action(f.Owner, 3);
+        f.FightUntilStage(8); f.Action(f.Owner, 7);
+        Check.Equal(21 + 8, f.Game.materials[0], "Hard guardian drops 8 more");
+        Check.Equal(4, f.Game.essence[0], "Hard guardian drops one essence");
+        Check.Equal(2, f.Game.crystals[0], "Hard guardian drops two echo crystals");
+        Check.Equal(clears, f.Game.Progress(f.Game.clearMasks[0]), "A replay does not change the clear mask");
+
+        // The crystal recipe is now payable: 12 wind stone and 1 crystal, no essence.
+        f.Action(f.Owner, 23, 19);
+        Check.True(f.Game.HasWeapon(0, 19), "Chain shield crafted with an echo crystal");
+        Check.Equal(5, f.Game.materials[1], "Crystal recipe consumes 12 wind stone");
+        Check.Equal(1, f.Game.crystals[0], "One echo crystal spent");
+        f.Action(f.Owner, 8);
+
+        // Easy: gentler numbers, thinner drops, and no hard-mode gate.
+        f.Action(f.Owner, 25, 0);
+        f.Action(f.Owner, 2, 2);
+        Check.Equal(2, f.Game.chapter, "Chapter 2 starts on easy");
+        f.Action(f.Owner, 3);
+        Check.Near((52 + 12) * 0.8, f.Game.enemyMaxHealth[0], "Easy scales enemy health by 0.8");
+        f.Step(3.5);
+        f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
+        Check.Near(120 - 13, f.Game.health[0], "Easy scales damage taken by 0.65");
+        int before = f.Game.materials[1];
+        f.FightUntilStage(4);
+        Check.Equal(before + 8, f.Game.materials[1], "Replay route drops 1 per enemy on easy");
+        Check.Equal(4 + 1, f.Game.essence[0], "Replay elite drops 1 essence on easy");
+
+        // Records carry the new fields, version 1 records still join, and a crafted piece survives the round trip.
+        f.Action(f.Owner, 8);
+        string packed = f.Game.PackSlot(0);
+        Check.Equal(30, packed.Split('|').Length, "Record keeps version 4 with 30 fields");
+        Check.True(f.Clients[1].ValidRecord(packed), "Own packed record validates locally");
+        VRCPlayerApi friend = f.AddActor(2, restore: false, join: false);
+        PlayerData.Strings[(2, f.Clients[2].saveKey)] = packed;
+        f.Restore(friend); f.Join(friend);
+        int friendSlot = f.Slot(friend);
+        Check.Equal(1, friendSlot, "Returning player rejoins from a version 2 record");
+        Check.True(friendSlot >= 0 && f.Game.HasWeapon(friendSlot, 10) && f.Game.HasWeapon(friendSlot, 19), "Crafted equipment restored from the record");
+        Check.True(friendSlot >= 0 && f.Game.crystals[friendSlot] == 1, "Echo crystals restored from the record");
+        string legacy = "1|0|1|0|0|0|0|0|0|1|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0";
+        VRCPlayerApi old = f.AddActor(3, restore: false, join: false);
+        PlayerData.Strings[(3, f.Clients[3].saveKey)] = legacy;
+        f.Restore(old); f.Join(old);
+        int oldSlot = f.Slot(old);
+        Check.True(oldSlot >= 0 && f.Game.HasWeapon(oldSlot, 1) && f.Game.weaponSlots[oldSlot * 3] == 1, "A version 1 record still joins with its forged sword");
+        Check.True(oldSlot >= 0 && !f.Game.HasWeapon(oldSlot, 10), "A version 1 record owns no crafted equipment");
+    }
+
+    [Scenario("Summon: one weapon at a time, called for by its owner, and nothing struck until it is")]
+    private static void SummonAndQuickBar()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // Nothing is summoned on joining, and there is nothing to strike with.
+        Check.True(!f.Game.weaponOut[0] && !f.Game.weaponHeld[0], "On joining no weapon is summoned");
+        Check.Equal(-1, f.Game.WeaponInHand(0), "So nothing is in hand");
+        VRCPlayerApi mate = f.AddActor(2);
+        mate.Position = f.Game.ArenaPosition();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        int target = Array.FindIndex(f.Game.enemyActive, active => active);
+        f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0);
+        float before = f.Game.enemyHealth[target];
+        f.Rpc(f.Owner, "RequestAttack", target, false);
+        Check.Near(before, f.Game.enemyHealth[target], "Without a summoned weapon an attack request strikes nothing");
+        Check.Near(0, f.Game.lastAttack[0], "And is not counted as a swing");
+        // A quick slot is called through its own request: the weapon is out, not yet in a hand, and now the request strikes.
+        f.Rpc(f.Owner, "RequestSummon", 1);
+        Check.True(f.Game.weaponOut[0] && !f.Game.weaponHeld[0] && f.Game.selectedSlots[0] == 1, "Calling a quick slot brings its weapon out, not yet in a hand");
+        Check.Equal(f.Game.weaponSlots[1], f.Game.WeaponInHand(0), "What is in hand is the weapon of the slot called");
+        f.Rpc(f.Owner, "RequestAttack", target, false);
+        Check.True(f.Game.enemyHealth[target] < before, "With the weapon out the same request lands");
+        // One player keeps one weapon: calling another quick slot replaces it.
+        f.Game.weaponSlots[2] = 5; f.Step(0.3);
+        f.Rpc(f.Owner, "RequestSummon", 2);
+        Check.Equal(5, f.Game.WeaponInHand(0), "The weapon out is the one in the slot called last");
+        f.Rpc(f.Owner, "RequestDismiss");
+        Check.True(!f.Game.weaponOut[0] && !f.Game.weaponHeld[0], "A weapon can be put away");
+        // Where it is left is kept for the others, as long as it is near its owner; further away is not believed.
+        f.Step(0.3);
+        f.Rpc(f.Owner, "RequestSummon", 0);
+        Vector3 leftAt = f.Owner.Position + new Vector3(1f, 1.2f, 0f);
+        f.Rpc(f.Owner, "RequestWeaponRest", false, leftAt);
+        Check.True(!f.Game.weaponHeld[0] && Vector3.Distance(leftAt, f.Game.weaponRest[0]) < .01f, "Where the weapon is left is kept, for the others to see");
+        f.Step(0.3);
+        f.Rpc(f.Owner, "RequestWeaponRest", true, Vector3.zero);
+        Check.True(f.Game.weaponHeld[0], "Taking it up is kept too");
+        f.Step(0.3);
+        f.Rpc(f.Owner, "RequestWeaponRest", false, f.Owner.Position + new Vector3(40f, 0f, 0f));
+        Check.True(Vector3.Distance(f.Game.weaponRest[0], f.Owner.Position) <= 1.01f, "A place far from its owner is not believed: it is shown near them instead");
+        // Downed, a traveller cannot call a weapon; and there is no seventh quick slot.
+        f.Game.weaponOut[0] = false; f.Game.health[0] = 0; f.Step(0.3);
+        f.Rpc(f.Owner, "RequestSummon", 0);
+        Check.True(!f.Game.weaponOut[0], "A downed traveller cannot call a weapon");
+        f.Game.health[0] = f.Game.MaxHealth(0); f.Step(0.3);
+        f.Rpc(f.Owner, "RequestSummon", 7);
+        Check.True(!f.Game.weaponOut[0], "There is no seventh quick slot");
+        // Another player's weapon is their own.
+        f.Rpc(f.Owner, "RequestSummon", 0);
+        Check.True(f.Game.weaponOut[0] && !f.Game.weaponOut[f.Slot(mate)], "One traveller's weapon is not another's");
+        f.Step(0.3);
+        f.Rpc(mate, "RequestSummon", 2);
+        Check.True(f.Game.weaponOut[f.Slot(mate)] && f.Game.selectedSlots[f.Slot(mate)] == 2 && f.Game.selectedSlots[0] == 0, "Each calls their own slot");
+
+        // The party moves on: a summoned weapon stays summoned, but comes to its owner again instead of staying where
+        // it was left. In a fresh world, where the way is open.
+        var g = new RuntimeFixture(); g.StartSolo();
+        g.Summon(g.Owner, 0);
+        g.Rpc(g.Owner, "RequestWeaponRest", false, g.Owner.Position + new Vector3(1f, 1.2f, 0f));
+        Check.True(Vector3.Distance(g.Game.weaponRest[0], g.Owner.Position + new Vector3(1f, 1.2f, 0f)) < .01f, "The weapon is left somewhere in camp");
+        g.Action(g.Owner, 2, 1); g.Step(0.3);
+        Check.True(g.Game.weaponOut[0] && !g.Game.weaponHeld[0] && g.Game.weaponRest[0].sqrMagnitude < 0.0001f, "Travelling on, the weapon is summoned still and comes to hand again");
+        // Leaving the party puts it away.
+        g.Action(g.Owner, 1); g.Step(0.3);
+        Check.True(!g.Game.weaponOut[0] && !g.Game.weaponHeld[0], "Leaving the party leaves no weapon out");
+    }
+
+    [Scenario("Stick gesture: the right stick held down calls the weapon and held up opens the backpack, and only in VR")]
+    private static void StickGesture()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        // On desktop the look events are the mouse: nothing comes of them, however long they last.
+        f.Owner.inVR = false;
+        me.InputLookVertical(-1f, new VRC.Udon.Common.UdonInputEventArgs(-1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(3);
+        Check.True(!f.Game.weaponOut[0] && !bag.IsOpen(), "On desktop the look events are the mouse, and call nothing");
+        // In VR. A look event comes only when the stick's value changes (VRChat's own ClientSim sends them so, and the
+        // client likewise): a stick pushed to its stop and held still says nothing more for as long as it is held. It
+        // used to be read as let go after a third of a second, so that no push ever lasted the two seconds: that is
+        // why the gesture never worked in a headset.
+        f.Owner.inVR = true;
+        me.InputLookVertical(-1f, new VRC.Udon.Common.UdonInputEventArgs(-1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1);
+        me.InputLookVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.1);
+        Check.True(!f.Game.weaponOut[0], "A push held for a second is not long enough");
+        me.InputLookVertical(-1f, new VRC.Udon.Common.UdonInputEventArgs(-1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1.9);
+        Check.True(!f.Game.weaponOut[0], "And not before two seconds");
+        f.Step(0.3);
+        Check.True(f.Game.weaponOut[0], "Pushed down and held still for two seconds, with no report after the first, the weapon is called");
+        me.InputLookVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.1);
+        // A push that eases off without coming back to the middle is still held.
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.8);
+        me.InputLookVertical(0.5f, new VRC.Udon.Common.UdonInputEventArgs(0.5f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1.4);
+        Check.True(bag.IsOpen(), "A push that eases off short of the middle is still held: the backpack opens");
+        f.Step(2);
+        Check.True(bag.IsOpen(), "Holding it up does not close it again: one push is one deed");
+        me.InputLookVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.1);
+        // Let go and push up again: it closes.
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(2.3);
+        Check.True(!bag.IsOpen(), "Pushed up again, it closes");
+        me.InputLookVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.1);
+        // A push that turns round on its way is let go, not counted.
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1.5);
+        me.InputLookVertical(-1f, new VRC.Udon.Common.UdonInputEventArgs(-1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1.5);
+        Check.True(!bag.IsOpen(), "A push that turns round on its way does not open the backpack");
+        me.InputLookVertical(0f, new VRC.Udon.Common.UdonInputEventArgs(0f, VRC.Udon.Common.HandType.RIGHT)); f.Step(0.1);
+        // The left stick is for walking: it calls nothing.
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.LEFT)); f.Step(3);
+        Check.True(!bag.IsOpen(), "The left stick opens nothing");
+        // A push followed by silence is held, as a stick held still is: it opens the backpack in its own two seconds.
+        bag.Open(false);
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(2.3);
+        Check.True(bag.IsOpen(), "A push whose reports then fall silent is held, and opens the backpack in its two seconds");
+        // A stick let go without a word (a menu opened and let every input go, and no report said so) is given up after
+        // a long silence, so that the next push is counted from its own start.
+        f.Step(7);
+        me.InputLookVertical(1f, new VRC.Udon.Common.UdonInputEventArgs(1f, VRC.Udon.Common.HandType.RIGHT)); f.Step(1);
+        Check.True(bag.IsOpen(), "The next push is counted from its own start: a second of it does nothing");
+        f.Step(1.3);
+        Check.True(!bag.IsOpen(), "And closes the backpack in its own two seconds");
+
+        // With the backpack open, the free hand's trigger presses the card it points at before it does anything else;
+        // pointing at nothing, it raises the guard as always.
+        bag.Open(true);
+        UnityEngine.Collider cardCollider = bag.cards[0].gameObject.AddComponent<UnityEngine.Collider>();
+        cardCollider.isTrigger = true;
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = cardCollider };
+        float interact = me.lastInteract;
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.True(me.lastInteract > interact && !(f.Game.blockUntil[0] > f.Game.Now()), "The free hand's trigger pressed the card and raised no guard");
+        UnityEngine.Physics.RaycastResult = null;
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.3);
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        Check.True(f.Game.blockUntil[0] > f.Game.Now(), "Pointing at nothing, the same trigger raises the guard");
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Near(0, f.Game.blockUntil[0], "Letting the trigger go lowers it again");
+        // While it is open nothing is struck; the hand is choosing.
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        f.Step(0.3);
+        f.Action(f.Owner, 11); f.Step(0.1);
+        Check.Near(0, f.Game.lastAttack[0], "With the backpack open the attack key strikes nothing");
+    }
+
+    [Scenario("New skill rules: the sword's wave passes on, vines hold, the tide throws back and the hammer shakes the ground")]
+    private static void NewSkillMechanics()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        f.Summon(f.Owner, 0);
+        Vector3 centre = f.Game.EncounterPosition();
+        f.Owner.Position = centre + new Vector3(0, 0, -3); f.Owner.Rotation = Quaternion.identity;
+        f.Game.enemyActive[1] = true; f.Game.enemyActive[2] = true; f.Game.enemyActive[3] = true;
+        for (int e = 0; e < 4; e++) { f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000; f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; }
+        // Held where they are laid, so that only the skill moves them; the vines below are the one test of walking.
+        for (int e = 0; e < 4; e++) f.Game.enemyRootUntil[e] = f.Game.Now() + 100;
+        // The traveller's sword: the wave passes through the enemy it struck and the two nearest behind it.
+        f.Game.enemyPositions[0] = centre; f.Game.enemyPositions[1] = centre + new Vector3(.5f, 0, 2.5f);
+        f.Game.enemyPositions[2] = centre + new Vector3(-1f, 0, 2.9f); f.Game.enemyPositions[3] = centre + new Vector3(0, 0, 6.5f);
+        f.Game.enemyForwards[0] = Vector3.back;
+        int serial = f.Game.castSerial[0];
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(988, f.Game.enemyHealth[0], "The enemy struck takes the wave in full");
+        Check.Near(992.8f, f.Game.enemyHealth[1], "The first one behind it takes the wave's passing");
+        Check.Near(992.8f, f.Game.enemyHealth[2], "So does the second");
+        Check.Near(1000, f.Game.enemyHealth[3], "The third, further on, is out of the wave's reach");
+        Check.Equal(serial + 1, f.Game.castSerial[0], "The cast is numbered, for everyone to draw");
+        Check.Equal(0, f.Game.castWeapon[0], "With its weapon");
+        Check.Equal(0, f.Game.castTarget[0], "Its target");
+        Check.Equal(1 | 2 | 4, f.Game.castHits[0], "And every enemy it touched");
+        Check.Position(f.Game.enemyPositions[0], f.Game.castPoint[0], "Where it landed");
+        f.Step(1.3);
+        // A wave off to the side reaches nobody behind its target.
+        f.Game.enemyPositions[1] = centre + new Vector3(2.5f, 0, 2f);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(992.8f, f.Game.enemyHealth[1], "An enemy standing well to the side of the line is not reached");
+        Check.Near(985.6f, f.Game.enemyHealth[2], "The one on the line is reached again");
+        f.Step(1.3);
+
+        f.Game.focus[0] = 100;
+        // The bud sword's vines: the guard held cannot walk for a second and a half, and walks again after.
+        f.Game.unlockMasks[0] |= 1; f.Game.weaponSlots[0] = 1;
+        f.Game.enemyActive[1] = f.Game.enemyActive[2] = f.Game.enemyActive[3] = false;
+        f.Game.enemyPositions[0] = centre; f.Game.enemyNextAttacks[0] = 1e9;
+        f.Game.enemyHealth[0] = 1000; f.Game.enemySlowUntil[0] = 0; f.Game.enemyRootUntil[0] = 0;
+        f.Game.enemyPosture[0] = 0; f.Game.enemyBreakUntil[0] = 0;
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.True(f.Game.enemyRootUntil[0] > f.Game.Now() && f.Game.enemyRootUntil[0] <= f.Game.Now() + 1.5, "The enemy struck is held by vines for a second and a half");
+        f.Step(1);
+        Check.Near(0, Vector3.Distance(f.Game.enemyPositions[0], centre), "A held guard does not walk, though its target stands further off than it likes");
+        f.Step(1.2);
+        Check.True(Vector3.Distance(f.Game.enemyPositions[0], centre) > .3f, "Once the vines let go it walks again");
+        f.Game.weaponSlots[0] = 0; f.Step(1.3);
+
+        f.Game.focus[0] = 100;
+        // The tide staff: everything gathered near the enemy struck is thrown back from it, but not the enemy itself.
+        f.Game.weaponSlots[0] = 3;
+        f.Game.enemyActive[1] = f.Game.enemyActive[2] = f.Game.enemyActive[3] = true;
+        f.Game.enemyPositions[0] = centre; f.Game.enemyPositions[1] = centre + new Vector3(1f, 0, 0);
+        f.Game.enemyPositions[2] = centre + new Vector3(-2f, 0, 1); f.Game.enemyPositions[3] = centre + new Vector3(3f, 0, 5);
+        f.Game.enemyPosture[0] = 0; f.Game.enemyBreakUntil[0] = 0;
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Position(centre, f.Game.enemyPositions[0], "The enemy struck is not moved");
+        Check.Position(centre + new Vector3(3f, 0, 0), f.Game.enemyPositions[1], "A guard beside it is thrown two metres away from it");
+        Check.True(Vector3.Distance(f.Game.enemyPositions[2], f.Game.enemyPositions[0]) > 4.2f, "So is one further off, along the same way");
+        Check.Position(centre + new Vector3(3f, 0, 5), f.Game.enemyPositions[3], "One beyond four metres is out of the burst");
+        // At the edge of the ground a guard keeps to, the throw stops there.
+        f.Game.enemyPositions[0] = centre + new Vector3(-9.5f, 0, 0); f.Game.enemyPositions[1] = centre + new Vector3(-10.6f, 0, 0);
+        f.Game.enemyPosture[0] = 0; f.Game.enemyBreakUntil[0] = 0; f.Game.focus[0] = 100;
+        f.Step(1.3);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.True(Vector3.Distance(f.Game.enemyPositions[1], centre) < 12.5f, "A guard thrown towards the edge of its ground stops inside it");
+        Check.True(Vector3.Distance(f.Game.enemyPositions[1], centre + new Vector3(-10.6f, 0, 0)) > 1f, "But it is thrown as far as the edge allows");
+        // A guardian is too heavy to throw.
+        f.Game.enemyPositions[0] = centre;
+        f.Game.enemyActive[6] = true; f.Game.enemyKinds[6] = 4; f.Game.enemyPositions[6] = centre + new Vector3(1f, 0, 0);
+        f.Game.enemyHealth[6] = f.Game.enemyMaxHealth[6] = 1000; f.Game.enemyNextAttacks[6] = 1e9;
+        f.Game.enemyPosture[0] = 0; f.Game.enemyBreakUntil[0] = 0; f.Game.focus[0] = 100;
+        f.Step(1.3);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Position(centre + new Vector3(1f, 0, 0), f.Game.enemyPositions[6], "A guardian is too heavy for the tide to throw");
+        f.Game.enemyActive[6] = false;
+        f.Game.weaponSlots[0] = 0; f.Step(1.3);
+
+        // The hammer: its blow breaks the ground, and the guards standing near the one it struck are shaken too.
+        f.Game.unlockMasks[0] |= 1 << 3; f.Game.weaponSlots[0] = 4;
+        f.Game.enemyPositions[0] = centre; f.Game.enemyPositions[1] = centre + new Vector3(2f, 0, 2f);
+        f.Game.enemyPositions[2] = centre + new Vector3(0, 0, 2.9f); f.Game.enemyPositions[3] = centre + new Vector3(0, 0, 3.3f);
+        for (int e = 0; e < 4; e++) { f.Game.enemyPosture[e] = 0; f.Game.enemyBreakUntil[e] = 0; }
+        f.Game.focus[0] = 100;
+        float[] before = new float[4]; for (int e = 0; e < 4; e++) before[e] = f.Game.enemyHealth[e];
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(52, before[0] - f.Game.enemyHealth[0], "The enemy struck takes the whole blow");
+        Check.Near(26, before[1] - f.Game.enemyHealth[1], "A guard within three metres of it takes half");
+        Check.Near(26, before[2] - f.Game.enemyHealth[2], "So does one just inside");
+        Check.Near(0, before[3] - f.Game.enemyHealth[3], "One further away takes nothing");
+    }
+
+    [Scenario("Enemy charge: the strike carries the guard to where it aimed, and stops at walls and at the edge of its ground")]
+    private static void EnemyLunge()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        VRCPlayerApi inLine = f.AddActor(2), beside = f.AddActor(3);
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.05);
+        Vector3 centre = f.Game.EncounterPosition();
+        inLine.Position = beside.Position = centre + new Vector3(0, 0, 40);
+        int e = 0;
+        // One melee guard in the middle of its ground, the owner straight in front of it, far enough to be charged.
+        for (int other = 1; other < 7; other++) f.Game.enemyActive[other] = false;
+        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 500;
+        f.Game.enemyNextAttacks[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Game.enemyLungeUntil[e] = 0;
+        f.Owner.Position = centre + new Vector3(0, 0, 4);
+        // The charge is told as long as the rush will be: past where its target stands, and no further than seven metres.
+        int waited = 0;
+        while (f.Game.enemyShapes[e] != 1 && waited++ < 40) f.Step(0.05);
+        Check.Equal(1, f.Game.enemyShapes[e], "The guard charges");
+        Vector3 origin = f.Game.enemyOrigins[e], direction = f.Game.enemyForwards[e];
+        float told = Vector3.Distance(f.Game.enemyLungeTo[e], origin);
+        float toTarget = Vector3.Distance(f.Game.enemyAims[e], origin);
+        Check.Near((float)Math.Floor(Mathf.Min(toTarget + 1.2f, 7f) / 0.5f) * 0.5f, told, "The rush is told to just past where the target stands, in half-metre steps", .01f);
+        Check.True(toTarget > 2f && told > 3f, "And it is a real rush");
+        // Through the wind-up the guard stands where it is; the owner steps aside, out of the line.
+        f.Owner.Position = origin + new Vector3(6f, 0, 0);
+        f.Step(0.4);
+        Check.Near(0, Vector3.Distance(f.Game.enemyPositions[e], origin), "Through the wind-up the guard does not move");
+        // The blow is judged from where it stood, along the line it told; then it is carried to the mark.
+        int lineSlot = f.Slot(inLine), besideSlot = f.Slot(beside);
+        inLine.Position = origin + direction * 3; beside.Position = origin + direction * 3 + new Vector3(3f, 0, 0);
+        f.Game.invulnerableUntil[lineSlot] = 0; f.Game.invulnerableUntil[besideSlot] = 0;
+        waited = 0;
+        while (!(f.Game.enemyLungeUntil[e] > 0) && waited++ < 40) f.Step(0.05);
+        Check.True(f.Game.enemyLungeUntil[e] > 0, "The strike begins the rush");
+        Check.True(Vector3.Distance(f.Game.enemyPositions[e], origin) < 2f, "It begins from where the guard stood");
+        Check.True(f.Game.health[lineSlot] < f.Game.MaxHealth(lineSlot), "Someone standing in the line when it lands is hurt");
+        Check.Near(f.Game.MaxHealth(besideSlot), f.Game.health[besideSlot], "Someone beside it is not");
+        float travelled = 0; Vector3 last = f.Game.enemyPositions[e];
+        while (f.Game.enemyLungeUntil[e] > 0 && waited++ < 80) { f.Step(0.02); travelled += Vector3.Distance(last, f.Game.enemyPositions[e]); last = f.Game.enemyPositions[e]; }
+        Check.Near(0, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyPositions[e]), "The guard arrives where the strike was aimed", .01f);
+        Check.Near(told, travelled, "And it covered the whole way", .3f);
+        // The ground it told is the ground it crossed: the warning line is as long as the rush.
+        Check.Near(told, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]), "The line told and the rush are one length", .01f);
+        inLine.Position = beside.Position = centre + new Vector3(0, 0, 40);
+
+        // A guard charging outwards stops at the edge of the ground it keeps to.
+        f.Step(1);
+        f.Game.enemyActive[1] = true; f.Game.enemyKinds[1] = 0; f.Game.enemyPositions[1] = centre + new Vector3(-10f, 0, 0);
+        f.Game.enemyNextAttacks[1] = 0; f.Game.enemyCastEnds[1] = 0;
+        inLine.Position = centre + new Vector3(-14f, 0, 0);
+        waited = 0;
+        while (f.Game.enemyShapes[1] != 1 && waited++ < 40) f.Step(0.05);
+        Check.Equal(1, f.Game.enemyShapes[1], "The guard charges towards the edge");
+        f.Step(2);
+        Check.True(Vector3.Distance(f.Game.enemyPositions[1], centre) < 12.5f, "The rush stops inside the edge of its ground");
+        Check.True(Vector3.Distance(f.Game.enemyPositions[1], centre) > 11f, "But only there");
+        f.Game.enemyActive[1] = false;
+
+        // A wall stops it short.
+        f.Step(1);
+        f.Game.enemyPositions[e] = centre;
+        inLine.Position = centre + new Vector3(0, 0, 40);
+        f.Owner.Position = centre + new Vector3(0, 0, 4);
+        // A wall across the way, three metres ahead of the guard. The owner, standing four metres ahead on the same
+        // line, is still seen through it: the test names the wall by the probes the guard sends along its charge.
+        UnityEngine.Physics.LinecastResult = (a, b) => b.z > centre.z + 2.8f && Mathf.Abs(b.z - (centre.z + 4f)) > 0.05f;
+        f.Game.enemyNextAttacks[e] = 0;
+        waited = 0;
+        while (f.Game.enemyShapes[e] != 1 && waited++ < 40) f.Step(0.05);
+        UnityEngine.Physics.LinecastResult = null;
+        float walled = Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]);
+        Check.True(walled <= 3f && walled >= 1.5f, "A wall three metres ahead caps the rush before it: " + walled.ToString("0.0") + " m");
+        // A guard broken while it is still winding up has its charge called off altogether.
+        f.Step(2.5);
+        UnityEngine.Physics.LinecastResult = null;
+        f.Game.enemyPositions[e] = centre; f.Game.enemyNextAttacks[e] = 0;
+        f.Owner.Position = centre + new Vector3(0, 0, 4);
+        waited = 0;
+        while (f.Game.enemyShapes[e] != 1 && waited++ < 40) f.Step(0.05);
+        f.Step(1.0);
+        f.Use(f.Owner); f.Combat.BreakEnemy(e, 3, f.Game.Now());
+        f.Step(2);
+        Check.Equal(0, f.Game.enemyShapes[e], "The charge is called off");
+        Check.Near(0, Vector3.Distance(f.Game.enemyPositions[e], f.Game.enemyOrigins[e]), "A guard broken before its blow lands does not rush");
+        f.Step(2.5);
+
+        // A sweep steps in a short way, and a shot from a distance carries nobody.
+        f.Game.enemyKinds[e] = 1; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
+        f.Game.enemyNextAttacks[e] = 0; f.Game.enemyBreakUntil[e] = 0;
+        inLine.Position = f.Game.enemyPositions[e] + new Vector3(2f, 0, 0);
+        waited = 0;
+        while (f.Game.enemyShapes[e] != 2 && waited++ < 60) f.Step(0.05);
+        Check.Equal(2, f.Game.enemyShapes[e], "The heavy guard sweeps");
+        Check.Near(SLHCombat.StepReach, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]), "Its rush is a short step", .01f);
+        Check.True(SLHCombat.StepReach <= 1.2f, "A step, and not a charge");
+        f.Step(2.5);
+        f.Game.enemyKinds[e] = 2; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
+        f.Game.enemyNextAttacks[e] = 0; f.Game.enemyBreakUntil[e] = 0;
+        waited = 0;
+        while (f.Game.enemyShapes[e] != 3 && waited++ < 60) f.Step(0.05);
+        Check.Equal(3, f.Game.enemyShapes[e], "The ranged guard shoots");
+        Check.Near(0, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]), "And is carried nowhere", .01f);
+    }
+
+    [Scenario("Vines stop a charge: a guard held while it winds up strikes nobody and moves nowhere, and starts nothing until let go")]
+    private static void VinesStopCharge()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        VRCPlayerApi inLine = f.AddActor(2);
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.05);
+        f.Summon(f.Owner, 0);
+        Vector3 centre = f.Game.EncounterPosition();
+        int e = 0;
+        for (int other = 1; other < 7; other++) f.Game.enemyActive[other] = false;
+        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000;
+        f.Game.enemyPosture[e] = 0; f.Game.enemyBreakUntil[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Game.enemyLungeUntil[e] = 0;
+        f.Game.enemyNextAttacks[e] = 0;
+        // The owner, with the bud sword, stands three metres in front of the guard: near enough to reach it, far enough
+        // to be charged.
+        f.Owner.Position = centre + new Vector3(0, 0, -3); f.Owner.Rotation = Quaternion.identity;
+        int waited = 0;
+        while (f.Game.enemyShapes[e] != 1 && waited++ < 40) f.Step(0.05);
+        Check.Equal(1, f.Game.enemyShapes[e], "The guard winds up a charge at the owner");
+        Vector3 origin = f.Game.enemyOrigins[e], direction = f.Game.enemyForwards[e];
+        inLine.Position = origin + direction * 2;
+        int lineSlot = f.Slot(inLine);
+        f.Game.invulnerableUntil[lineSlot] = 0;
+        float health = f.Game.health[lineSlot], own = f.Game.health[0];
+        // The vines take the guard while it winds up, and the charge with them.
+        f.Game.unlockMasks[0] |= 1; f.Game.weaponSlots[0] = 1; f.Game.focus[0] = 100; f.Game.enemyPosture[e] = 0;
+        f.Rpc(f.Owner, "RequestAttack", e, true);
+        Check.Equal(0, f.Game.enemyShapes[e], "The charge is called off at once");
+        Check.Equal(0, f.Game.enemyCastEnds[e], "Nothing is left to run out");
+        Check.Near(0, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyPositions[e]), "And nowhere is left for it to rush to", .001f);
+        Check.Equal(1, f.Game.enemyCancels[e], "And it is counted, so that no view draws a strike for it");
+        f.Step(1);
+        Check.Equal(0, f.Game.enemyShapes[e], "Held, it starts nothing new");
+        f.Step(1.2);
+        Check.Equal(0, f.Game.enemyShapes[e], "Nor the instant the vines let go");
+        Check.Near(health, f.Game.health[lineSlot], "Nobody in the line of the charge is hurt");
+        Check.Near(own, f.Game.health[0], "Nor the owner");
+        Check.Near(0, Vector3.Distance(f.Game.enemyPositions[e], origin), "And the guard has not moved", .01f);
+
+        // Let go, it charges again; the vines take it part of the way through its rush, and it stops where it is.
+        waited = 0;
+        while (f.Game.enemyShapes[e] != 1 && waited++ < 60) f.Step(0.05);
+        Check.Equal(1, f.Game.enemyShapes[e], "Let go, it charges again");
+        f.Owner.Position = origin + direction * 3 + new Vector3(6f, 0, 0); inLine.Position = centre + new Vector3(0, 0, 40);
+        waited = 0;
+        while (!(f.Game.enemyLungeUntil[e] > 0) && waited++ < 80) f.Step(0.05);
+        Check.True(f.Game.enemyLungeUntil[e] > 0, "The rush begins");
+        f.Step(0.1);
+        float gone = Vector3.Distance(origin, f.Game.enemyPositions[e]);
+        Check.True(gone > .5f && gone < 5f, "And gets part of the way: " + gone.ToString("0.00") + " m");
+        f.Combat.HoldEnemy(e, 1.5, f.Game.Now());
+        f.Step(0.4);
+        Check.Near(0, Vector3.Distance(f.Game.enemyPositions[e], origin) - gone, "The vines stop it where it had got to", .01f);
+        Check.Equal(0, f.Game.enemyLungeUntil[e], "The rush is over");
+        Check.Equal(2, f.Game.enemyCancels[e], "And the stop is counted too, so that the views stop with it");
+
+        // A guardian is too heavy for the vines: it is slowed, not held, and its cast runs on.
+        f.Game.enemyActive[6] = true; f.Game.enemyKinds[6] = 4; f.Game.enemyHealth[6] = f.Game.enemyMaxHealth[6] = 1000;
+        f.Game.enemyPositions[6] = centre + new Vector3(20, 0, 0); f.Game.enemyCastEnds[6] = f.Game.Now() + 1; f.Game.enemyShapes[6] = 1;
+        double root = f.Game.enemyRootUntil[6]; int cancels = f.Game.enemyCancels[6];
+        f.Combat.HoldEnemy(6, 1.5, f.Game.Now());
+        Check.True(f.Game.enemyRootUntil[6] == root, "A guardian is not held");
+        Check.Equal(1, f.Game.enemyShapes[6], "Its cast runs on");
+        Check.Equal(cancels, f.Game.enemyCancels[6], "And nothing of it is called off");
+        Check.True(f.Game.enemySlowUntil[6] > f.Game.Now(), "It is only slowed");
+        f.Game.enemyActive[6] = false;
+    }
+
+    // An enemy view with the kit of a strike, out of plain test objects: a flash, dust, fire, a shot, a line, vines and
+    // a voice with its five sounds.
+    private static SLHEnemyView StrikeView(RuntimeFixture f, int e)
+    {
+        SLHEnemyView view = PlateView(f, e);
+        view.strikeFlash = new GameObject("StrikeFlash").transform; view.strikeFlash.gameObject.SetActive(false);
+        view.strikeFlashShape = view.strikeFlash.gameObject.AddComponent<UnityEngine.MeshFilter>();
+        view.strikeFlash.gameObject.AddComponent<UnityEngine.MeshRenderer>();
+        view.strikeDust = new GameObject("StrikeDust").AddComponent<ParticleSystem>();
+        view.strikeFire = new GameObject("StrikeFire").AddComponent<ParticleSystem>();
+        view.strikeShot = new GameObject("StrikeShot").transform; view.strikeShot.gameObject.SetActive(false);
+        view.strikeLine = new GameObject("StrikeLine").AddComponent<UnityEngine.LineRenderer>();
+        view.vines = new GameObject("StrikeVines").AddComponent<UnityEngine.MeshRenderer>();
+        view.voice = new GameObject("StrikeVoice").AddComponent<AudioSource>();
+        view.soundRush = new UnityEngine.AudioClip("Rush"); view.soundSweep = new UnityEngine.AudioClip("Sweep"); view.soundSlam = new UnityEngine.AudioClip("Slam");
+        view.soundBlast = new UnityEngine.AudioClip("Blast"); view.soundBurn = new UnityEngine.AudioClip("Burn");
+        return view;
+    }
+
+
+    private static bool HeardOf(UnityEngine.AudioSource voice, string clip) { return voice.Played.Any(entry => entry.StartsWith(clip + "@", StringComparison.Ordinal)); }
+
+    [Scenario("Enemy strike view: a charge is drawn as a rush to its mark, and each attack shows itself when it lands")]
+    private static void EnemyStrikeView()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(.2);
+        int e = Array.FindIndex(f.Game.enemyActive, active => active);
+        SLHEnemyView view = StrikeView(f, e);
+        // The authority's state of one charge, laid out by hand: the guard at the origin, aimed four metres ahead of
+        // itself, to be carried five. The authority's own position stays where it was throughout, as it does on a
+        // client that is not the authority until its next snapshot arrives.
+        Vector3 origin = f.Game.enemyPositions[e];
+        f.Game.enemyOrigins[e] = origin; f.Game.enemyForwards[e] = Vector3.forward; f.Game.enemyAims[e] = origin + Vector3.forward * 4;
+        f.Game.enemyLungeTo[e] = origin + Vector3.forward * 5;
+        f.Game.enemyShapes[e] = 1; f.Game.enemyCastEnds[e] = f.Game.Now() + 1.3;
+        HeadlessWorld.Invoke(view, "Update");
+        Check.Position(origin, view.transform.position, "The view stands where the authority has the guard");
+        Check.Equal(0, view.strikeDust.emitted, "Nothing is thrown while the charge winds up");
+        HeadlessWorld.Advance(.5); f.Game.enemyCastEnds[e] = f.Game.Now() + .8; HeadlessWorld.Invoke(view, "Update");
+        Check.Position(origin, view.transform.position, "Through the wind-up the view stands still");
+        // The cast runs out: the view sets off at once, on its own, not waiting for the authority's position to move.
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0;
+        HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(40, view.strikeDust.emitted, "Dust bursts from under the guard as it sets off");
+        Check.True(HeardOf(view.voice, "Rush"), "The rush is heard");
+        Check.True(!view.strikeFlash.gameObject.activeSelf, "Nothing has landed yet, so nothing shows on the ground");
+        HeadlessWorld.Advance(.14); HeadlessWorld.Invoke(view, "Update");
+        float part = Vector3.Distance(origin, view.transform.position);
+        Check.True(part > .5f && part < 4f, "A seventh of a second in, it is part of the way: " + part.ToString("0.00") + " m");
+        Check.True(view.strikeDust.emitted > 40, "It throws up more dust all along its rush: " + view.strikeDust.emitted + " grains so far");
+        HeadlessWorld.Advance(.05); HeadlessWorld.Invoke(view, "Update");
+        Check.True(Vector3.Distance(origin, view.transform.position) > part, "Gathering speed as it goes");
+        for (int i = 0; i < 6; i++) { HeadlessWorld.Advance(.05); HeadlessWorld.Invoke(view, "Update"); }
+        Check.Position(f.Game.enemyLungeTo[e], view.transform.position, "It arrives where the strike was aimed, and waits there for the authority to catch up");
+        Check.True(view.strikeFlash.gameObject.activeSelf, "A flash shows where it landed");
+        Check.True(HeardOf(view.voice, "Slam"), "And the landing is heard");
+        Check.True(view.strikeDust.emitted >= 40 + 46, "In a cloud of its own dust: " + view.strikeDust.emitted + " grains in all");
+        // The next snapshot says the same thing, a little apart: the view eases over to it.
+        f.Game.enemyPositions[e] = f.Game.enemyLungeTo[e] + Vector3.right * .3f;
+        HeadlessWorld.Advance(.8); HeadlessWorld.Invoke(view, "Update");
+        Check.True(Vector3.Distance(f.Game.enemyPositions[e], view.transform.position) < .2f, "Once the hold is over the view follows the authority again");
+        // The flash fades and goes.
+        for (int i = 0; i < 12; i++) { HeadlessWorld.Advance(.1); HeadlessWorld.Invoke(view, "Update"); }
+        Check.True(!view.strikeFlash.gameObject.activeSelf, "The flash does not stay");
+
+        // A sweep: a fan of light on the ground in front of the guard, swung across the way it faces.
+        f.Game.enemyShapes[e] = 2; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeFlash.gameObject.activeSelf && view.strikeFlashShape.sharedMesh == view.strikeFan, "A sweep shows itself as a fan");
+        Check.Near(1, Vector3.Dot(view.strikeFlash.up, Vector3.up), "Laid flat on the ground, its face turned up", .01f);
+        Check.True(HeardOf(view.voice, "Sweep"), "A sweep is heard as air");
+        Check.Equal(f.Game.enemyOrigins[e] + Vector3.up * .06f, view.strikeFlash.position, "Where the guard stood");
+
+        // A shot: a lump of light leaves the guard's hand the moment the cast begins, and lands on the mark as it ends.
+        view.strikeFlash.gameObject.SetActive(false);
+        f.Game.enemyShapes[e] = 3; f.Game.enemyCastEnds[e] = f.Game.Now() + 1; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeShot.gameObject.activeSelf, "The shot is in flight from the first moment of the cast");
+        Check.Position(f.Game.enemyOrigins[e] + Vector3.up * 1.4f, view.strikeShot.position, "It leaves from the guard's hand");
+        HeadlessWorld.Advance(.5); f.Game.enemyCastEnds[e] = f.Game.Now() + .5; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeShot.position.y > f.Game.enemyOrigins[e].y + 1.5f, "Halfway, it is at the top of its lob");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.strikeShot.gameObject.activeSelf, "The shot is gone once it has landed");
+        Check.True(view.strikeFlash.gameObject.activeSelf && view.strikeFlashShape.sharedMesh == view.strikeDisc && HeardOf(view.voice, "Blast"), "And it bursts where the mark stood");
+        Check.Position(f.Game.enemyAims[e] + Vector3.up * .06f, view.strikeFlash.position, "On the mark");
+
+        // A ring: the ring of the ground shows itself, whole, and the blow is felt near by.
+        f.Game.enemyShapes[e] = 4; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeFlashShape.sharedMesh == view.strikeRing && HeardOf(view.voice, "Slam"), "A ring shows itself as the ring of the ground, and lands with a heavy blow");
+        int before = HeadlessWorld.Pulses.Count;
+        f.Owner.Position = f.Game.enemyOrigins[e] + Vector3.right * 3; f.Game.enemyShapes[e] = 4; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Use(f.Owner); HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(before + 2, HeadlessWorld.Pulses.Count, "A blow that breaks the ground near the local player is felt in both hands");
+        f.Owner.Position = f.Game.enemyOrigins[e] + Vector3.right * 30;
+
+        // A cross, a burn and a feint: cracks and lines, fire that outlasts the cast, and only a breath for a feint.
+        f.Game.enemyShapes[e] = 5; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeFlashShape.sharedMesh == view.strikeCracks && view.strikeLine.enabled, "A cross shows itself as cracks and lines of light");
+        view.strikeFlash.gameObject.SetActive(false); view.strikeLine.enabled = false;
+        f.Game.enemyShapes[e] = 6; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update"); HeadlessWorld.Invoke(view, "Update"); HeadlessWorld.Invoke(view, "Update");
+        int embers = view.strikeFire.emitted;
+        Check.True(embers > 0, "Fire rises from the mark while the ground burns");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; int bursts = view.strikeDust.emitted; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.strikeFlashShape.sharedMesh == view.strikeDisc && view.strikeDust.emitted > bursts && HeardOf(view.voice, "Burn"), "A burn leaves its scorch, grit and its roar");
+        view.strikeFlash.gameObject.SetActive(false); view.strikeDust.emitted = 0; view.strikeLine.enabled = false; view.voice.Played.Clear();
+        f.Game.enemyShapes[e] = 7; f.Game.enemyCastEnds[e] = f.Game.Now() + .3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.strikeFlash.gameObject.activeSelf && view.strikeDust.emitted == 0 && !view.strikeLine.enabled && !HeardOf(view.voice, "Slam") && !HeardOf(view.voice, "Blast"),
+            "A feint lands nothing: no flash, no grit, no heavy sound");
+        Check.True(HeardOf(view.voice, "Sweep") && view.voice.Played.Last().EndsWith("@0.30"), "Only a breath of air, quietly");
+
+        // Held by vines: the shoots stand about the enemy for exactly as long as the authority holds it.
+        HeadlessWorld.Advance(.4); f.Game.enemyRootUntil[e] = f.Game.Now() + 1; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.vines.enabled, "The vines show while the enemy is held");
+        f.Game.enemyRootUntil[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!view.vines.enabled, "And go when it is let go");
+
+        // Called off: the vines take the guard while it winds up a charge. The authority counts it; the view sets no
+        // rush going, throws no dust, lands nothing, and stays where it is.
+        Vector3 stood = view.transform.position;
+        f.Game.enemyPositions[e] = stood; f.Game.enemyOrigins[e] = stood; f.Game.enemyAims[e] = stood + Vector3.forward * 4; f.Game.enemyLungeTo[e] = stood + Vector3.forward * 5;
+        f.Game.enemyShapes[e] = 1; f.Game.enemyCastEnds[e] = f.Game.Now() + 1.3; HeadlessWorld.Invoke(view, "Update");
+        int dust = view.strikeDust.emitted; view.voice.Played.Clear(); view.strikeFlash.gameObject.SetActive(false);
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Game.enemyLungeTo[e] = stood; f.Game.enemyCancels[e]++; HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(dust, view.strikeDust.emitted, "A charge called off throws no dust");
+        Check.True(!HeardOf(view.voice, "Rush") && !HeardOf(view.voice, "Slam"), "And is heard neither rushing nor landing");
+        Check.True(!view.strikeFlash.gameObject.activeSelf, "And lands nothing");
+        HeadlessWorld.Advance(.5); HeadlessWorld.Invoke(view, "Update");
+        Check.Position(stood, view.transform.position, "The view stays where the guard stood");
+
+        // A rush in motion, stopped by the vines: the view stops with the authority where it has got to, and lands
+        // nothing there.
+        f.Game.enemyAims[e] = stood + Vector3.forward * 4; f.Game.enemyLungeTo[e] = stood + Vector3.forward * 5;
+        f.Game.enemyShapes[e] = 1; f.Game.enemyCastEnds[e] = f.Game.Now() + 1.3; HeadlessWorld.Invoke(view, "Update");
+        f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(dust + 40, view.strikeDust.emitted, "A charge that runs its course sets off");
+        HeadlessWorld.Advance(.1); HeadlessWorld.Invoke(view, "Update");
+        float reached = Vector3.Distance(stood, view.transform.position);
+        Check.True(reached > .5f && reached < 4f, "And is part of the way");
+        f.Game.enemyPositions[e] = view.transform.position; f.Game.enemyLungeTo[e] = view.transform.position; f.Game.enemyLungeUntil[e] = 0;
+        f.Game.enemyRootUntil[e] = f.Game.Now() + 1; f.Game.enemyCancels[e]++;
+        HeadlessWorld.Invoke(view, "Update");
+        int thrown = view.strikeDust.emitted; view.strikeFlash.gameObject.SetActive(false);
+        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(thrown, view.strikeDust.emitted, "The view stops rushing with the authority: no more dust");
+        Check.True(!view.strikeFlash.gameObject.activeSelf && !HeardOf(view.voice, "Slam"), "And lands nothing where it stopped");
+        Check.Position(f.Game.enemyPositions[e], view.transform.position, "And waits there for the authority");
+    }
+
+    // The kit of the skill signatures, out of plain test objects.
+    // The kit of the skill signatures out of plain test objects: every shape, line, streak, burst, light and number
+    // the runtime can reach, so that what it draws can be counted.
+    private static SLHCombatFX SignatureKit(RuntimeFixture f)
+    {
+        SLHCombatFX fx = new GameObject("CombatFX").AddComponent<SLHCombatFX>();
+        fx.game = f.Game; fx.player = f.Clients[1];
+        for (int i = 0; i < fx.flashes.Length; i++)
+        {
+            fx.flashes[i] = new GameObject("Flash " + i).AddComponent<UnityEngine.MeshRenderer>();
+            fx.flashes[i].gameObject.AddComponent<UnityEngine.MeshFilter>(); fx.flashes[i].gameObject.SetActive(false);
+        }
+        fx.discShapes = new UnityEngine.Mesh[] { new UnityEngine.Mesh("Disc"), new UnityEngine.Mesh("Ring"), new UnityEngine.Mesh("ThinRing"), new UnityEngine.Mesh("Cracks"), new UnityEngine.Mesh("Vines"), new UnityEngine.Mesh("Arc") };
+        fx.pillars = new UnityEngine.MeshRenderer[3];
+        for (int i = 0; i < fx.pillars.Length; i++) { fx.pillars[i] = new GameObject("Pillar " + i).AddComponent<UnityEngine.MeshRenderer>(); fx.pillars[i].gameObject.SetActive(false); }
+        fx.dome = new GameObject("Dome").AddComponent<UnityEngine.MeshRenderer>(); fx.dome.gameObject.SetActive(false);
+        for (int i = 0; i < fx.lines.Length; i++)
+        {
+            fx.lines[i] = new GameObject("Line " + i).AddComponent<UnityEngine.LineRenderer>();
+            fx.halos[i] = new GameObject("Halo " + i).AddComponent<UnityEngine.LineRenderer>();
+        }
+        for (int i = 0; i < fx.travellers.Length; i++)
+        {
+            fx.travellers[i] = new GameObject("Traveller " + i).transform;
+            fx.travellers[i].gameObject.AddComponent<UnityEngine.MeshFilter>();
+            fx.travellerSkins[i] = fx.travellers[i].gameObject.AddComponent<UnityEngine.MeshRenderer>();
+            fx.trails[i] = new GameObject("Trail " + i).AddComponent<UnityEngine.LineRenderer>();
+            fx.travellers[i].gameObject.SetActive(false);
+        }
+        fx.travellerShapes = new UnityEngine.Mesh[] { new UnityEngine.Mesh("Orb"), new UnityEngine.Mesh("Bow"), new UnityEngine.Mesh("Arrow"), new UnityEngine.Mesh("ThinRing"), new UnityEngine.Mesh("Ring"), new UnityEngine.Mesh("Arc") };
+        for (int i = 0; i < fx.sparks.Length; i++)
+        {
+            fx.sparks[i] = new GameObject("Sparks " + i).AddComponent<ParticleSystem>();
+            fx.orbs[i] = new GameObject("Orbs " + i).AddComponent<ParticleSystem>();
+            fx.motes[i] = new GameObject("Motes " + i).AddComponent<ParticleSystem>();
+        }
+        fx.whiteSparks = new GameObject("White sparks").AddComponent<ParticleSystem>();
+        fx.smoke = new GameObject("Smoke").AddComponent<ParticleSystem>();
+        fx.glows = new UnityEngine.Light[] { new GameObject("Glow 0").AddComponent<UnityEngine.Light>(), new GameObject("Glow 1").AddComponent<UnityEngine.Light>() };
+        fx.burst = new GameObject("Burst light").AddComponent<UnityEngine.Light>();
+        for (int i = 0; i < fx.numberTexts.Length; i++)
+        {
+            fx.numbers[i] = new GameObject("Number " + i).transform;
+            fx.numbers[i].localScale = Vector3.one * .01f;
+            fx.numberTexts[i] = fx.numbers[i].gameObject.AddComponent<UnityEngine.UI.Text>();
+            fx.numbers[i].gameObject.SetActive(false);
+        }
+        fx.huntMark = new GameObject("Hunt mark").transform;
+        fx.huntMark.gameObject.AddComponent<UnityEngine.MeshFilter>(); fx.huntMark.gameObject.AddComponent<UnityEngine.MeshRenderer>();
+        fx.huntMark.gameObject.SetActive(false);
+        fx.voice = new GameObject("Voice").AddComponent<UnityEngine.AudioSource>(); fx.soundBurst = new UnityEngine.AudioClip("Burst");
+        return fx;
+    }
+    private static int Showing(Transform[] shapes) { return shapes.Count(shape => shape.gameObject.activeSelf); }
+    private static int Showing(UnityEngine.MeshRenderer[] shapes) { return shapes.Count(shape => shape.gameObject.activeSelf); }
+    private static UnityEngine.Mesh Flying(SLHCombatFX fx) { return fx.travellers.First(shape => shape.gameObject.activeSelf).GetComponent<UnityEngine.MeshFilter>().sharedMesh; }
+    private static UnityEngine.Mesh[] Flashes(SLHCombatFX fx) { return fx.flashes.Where(shape => shape.gameObject.activeSelf).Select(shape => shape.GetComponent<UnityEngine.MeshFilter>().sharedMesh).ToArray(); }
+    // Every grain every burst has let go of.
+    private static int Light(SLHCombatFX fx) { return fx.sparks.Sum(burst => burst.emitted) + fx.orbs.Sum(burst => burst.emitted) + fx.motes.Sum(burst => burst.emitted) + fx.whiteSparks.emitted + fx.smoke.emitted; }
+    private static int Lines(SLHCombatFX fx) { return fx.lines.Count(line => line.enabled); }
+    // The brightest light on the ground, from the pooled lights and the burst's own.
+    private static float Glowing(SLHCombatFX fx) { return Mathf.Max(fx.glows.Max(lamp => lamp.intensity), fx.burst.intensity); }
+    // The light left in the shapes still showing: a flash goes out by losing it, not by being switched off.
+    private static float Power(SLHCombatFX fx) { return fx.flashes.Where(shape => shape.gameObject.activeSelf).Select(shape => shape.sharedMaterial.GetFloat("_Power")).Concat(new[] { 0f }).Max(); }
+    // Long enough for everything showing to have faded, so that each signature is read on its own.
+    private static void Settle(SLHCombatFX fx) { for (int i = 0; i < 9; i++) { HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(fx, "Update"); } }
+
+    [Scenario("Skill signatures: every client draws the cast the authority recorded, each weapon in its own layers of light")]
+    private static void SkillSignatures()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Step(0.5);
+        SLHCombatFX fx = SignatureKit(f);
+        // The family of each weapon: what its skill looks like.
+        int[][] families = { new[] { 0, 8 }, new[] { 1 }, new[] { 2, 12, 19 }, new[] { 3, 11, 17, 18 }, new[] { 4, 9, 15 }, new[] { 5, 13, 16 }, new[] { 6 }, new[] { 7, 10 }, new[] { 14 }, new[] { SLHGame.Staff } };
+        for (int family = 0; family < families.Length; family++)
+            foreach (int weapon in families[family]) Check.Equal(family, fx.Family(weapon), "Weapon " + weapon + " draws the signature of its family " + family);
+        Check.True(!SameColour(fx.Element(1), fx.Element(0)) && !SameColour(fx.Element(4), fx.Element(5)) && !SameColour(fx.Element(6), fx.Element(3)), "Each element has its own colour");
+        Check.True(!SameColour(fx.Element(SLHGame.Staff), fx.Element(4)), "The staff's crimson is not the hammer's orange");
+        Vector3 point = new Vector3(3f, 0f, 3f);
+        Action<int, int, int> cast = (weapon, target, hits) =>
+        {
+            f.Game.castSerial[0]++; f.Game.castWeapon[0] = weapon; f.Game.castTarget[0] = target; f.Game.castHits[0] = hits; f.Game.castPoint[0] = point;
+            HeadlessWorld.Invoke(fx, "Update");
+        };
+
+        // The sword's wave: a crescent flies to the mark with a streak behind it, and a line of light runs on through
+        // what stood behind it.
+        int light = Light(fx);
+        cast(0, 1, 1 | 4);
+        Check.Equal("Arc", Flying(fx).name, "The sword's skill flies as a crescent");
+        Check.Equal(1, fx.trails.Count(trail => trail.enabled), "With a streak behind it");
+        Check.Equal(1, Lines(fx), "And a line running on through the enemies behind its mark");
+        Check.Equal(1, fx.halos.Count(line => line.enabled), "Each line a bright core in a soft halo");
+        Check.Equal(light, Light(fx), "Nothing has burst yet: the wave is still flying");
+        HeadlessWorld.Advance(.3); HeadlessWorld.Invoke(fx, "Update");
+        Check.Equal(0, Showing(fx.travellers), "The crescent is gone once it has arrived");
+        UnityEngine.Mesh[] broke = Flashes(fx);
+        Check.True(broke.Any(mesh => mesh.name == "Disc") && broke.Any(mesh => mesh.name == "Ring"), "It breaks in a white-hot core and a ring on the ground");
+        Check.True(broke.All(mesh => mesh.name != "Cracks"), "And leaves the ground whole: that is the hammer's");
+        Check.True(Light(fx) > light + 100, "In a burst of gold sparks, orbs and motes");
+        Check.True(Glowing(fx) > 2f, "And the ground is lit where it landed");
+        float bright = Power(fx);
+        HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(Power(fx) < bright && Power(fx) > 0f, "The shapes go out by losing their light, a little at a time");
+        Settle(fx);
+        Check.Equal(0, Showing(fx.flashes), "Until none is showing");
+        Check.Equal(0f, Glowing(fx), "And the light on the ground with them");
+        cast(0, 1, 1 << 1);
+        Check.Equal(0, Lines(fx), "With nothing behind its mark, the wave runs on no further");
+        Settle(fx);
+
+        // The lance: lightning from the hand to the enemy in three strokes, and a leap to each enemy it chained to,
+        // each bolt a bright core in a soft halo.
+        f.Game.enemyActive[2] = true; f.Game.enemyActive[3] = true; f.Game.enemyActive[5] = true;
+        cast(6, 2, (1 << 2) | (1 << 5) | (1 << 3));
+        Check.Equal(5, Lines(fx), "Five bolts: three to the enemy struck, and one leap to each it chained to");
+        Check.Equal(5, fx.halos.Count(line => line.enabled), "Each in a core and a halo");
+        Settle(fx);
+        Check.Equal(0, Lines(fx), "The lightning does not stay");
+
+        // The hammer: the ground cracks, a ring and a pillar stand up out of it, dust rises, and the blow is felt by a
+        // player standing near.
+        int pulses = HeadlessWorld.Pulses.Count;
+        f.Owner.Position = point + Vector3.right * 3;
+        light = Light(fx);
+        cast(4, 0, 1);
+        broke = Flashes(fx);
+        Check.True(broke.Any(mesh => mesh.name == "Cracks") && broke.Any(mesh => mesh.name == "Ring"), "The hammer cracks the ground and sends a ring out from it");
+        Check.Equal(1, Showing(fx.pillars), "And stands a pillar of light on it");
+        Check.True(Light(fx) > light + 180, "In a burst of orange with a white-hot core");
+        Check.True(fx.smoke.emitted > 0, "And dust");
+        Check.Equal(pulses + 2, HeadlessWorld.Pulses.Count, "And the local player feels it in both hands when they stand near");
+        HeadlessWorld.Advance(.15); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.pillars.First(pillar => pillar.gameObject.activeSelf).transform.localScale.y > 3f, "The pillar is a tall one");
+        f.Owner.Position = point + Vector3.right * 30; pulses = HeadlessWorld.Pulses.Count;
+        Settle(fx);
+        cast(4, 0, 1);
+        Check.Equal(pulses, HeadlessWorld.Pulses.Count, "And not when they stand far off");
+        Settle(fx);
+
+        // Vines: shoots grow out of the ground under the enemy, and the ground glows green.
+        cast(1, 0, 1);
+        broke = Flashes(fx);
+        Check.True(broke.Any(mesh => mesh.name == "Vines") && broke.Any(mesh => mesh.name == "Disc"), "The vines stand in a green glow");
+        Check.True(Glowing(fx) > 1f, "That lights the ground");
+        Settle(fx);
+
+        // The tide: two ripples run out one after the other, a short pillar of spray stands, and the ground is lit blue.
+        cast(3, 0, 1);
+        broke = Flashes(fx);
+        Check.Equal(2, broke.Count(mesh => mesh.name == "Ring"), "Two ripples");
+        Check.True(broke.Any(mesh => mesh.name == "Disc") && Showing(fx.pillars) == 1, "A pool of water and a pillar of spray");
+        Settle(fx);
+
+        // The bow: an arrow flies to the mark, and the hunter's ring hangs over the enemy while the mark lasts.
+        f.Game.enemyActive[1] = true; f.Game.enemyPositions[1] = point;
+        f.Game.enemyMarkedUntil[1] = f.Game.Now() + 8;
+        cast(5, 1, 1 << 1);
+        Check.Equal("Arrow", Flying(fx).name, "The bow's skill flies as an arrow");
+        HeadlessWorld.Advance(.3); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.huntMark.gameObject.activeSelf, "The hunter's ring hangs over the marked enemy");
+        Check.True(Vector3.Distance(fx.huntMark.transform.position, f.Game.enemyPositions[1] + Vector3.up * 2.6f) < .2f, "Just over its head");
+        Settle(fx);
+        f.Game.enemyMarkedUntil[1] = 0; HeadlessWorld.Invoke(fx, "Update");
+        Check.True(!fx.huntMark.gameObject.activeSelf, "And is gone with the mark");
+        Settle(fx);
+
+        // The ring: it flies out, strikes, and comes back to the hand, leaving ghosts of itself where it struck.
+        cast(2, 0, 1 << 0);
+        Check.Equal("Ring", Flying(fx).name, "The ring flies out as a ring");
+        HeadlessWorld.Advance(.3); HeadlessWorld.Invoke(fx, "Update");
+        Check.Equal(1, Showing(fx.travellers), "It is on its way back");
+        broke = Flashes(fx);
+        Check.True(broke.Count(mesh => mesh.name == "ThinRing") >= 2, "Leaving ghosts of itself where it struck");
+        Settle(fx);
+
+        // The lantern: a dome of warm light over the spot, out to its edge.
+        cast(7, 0, 1);
+        Check.True(fx.dome.gameObject.activeSelf, "A dome stands over the spot");
+        HeadlessWorld.Advance(.15); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.dome.transform.localScale.x > 6f, "Growing to cover the ward");
+        Check.True(Glowing(fx) > 2f, "Lit from inside");
+        Settle(fx);
+        Check.True(!fx.dome.gameObject.activeSelf, "And gone with the moment");
+
+        // The hidden staff's burst: a streak to the mark, a white-hot core, three rings out to eighteen metres, a
+        // pillar fourteen metres tall, a cloud of embers and smoke, the whole arena lit, and the sound of it.
+        pulses = HeadlessWorld.Pulses.Count;
+        f.Owner.Position = point + Vector3.right * 12;
+        light = Light(fx);
+        cast(SLHGame.Staff, 0, 1 | 2 | 4);
+        broke = Flashes(fx);
+        Check.Equal(3, broke.Count(mesh => mesh.name == "Ring"), "Three rings run out");
+        Check.True(broke.Any(mesh => mesh.name == "Disc") && Showing(fx.pillars) == 1, "On a white-hot core, with a pillar standing");
+        Check.True(Light(fx) > light + 300, "In a cloud of crimson embers and sparks");
+        Check.True(fx.burst.intensity > 6f, "The burst's own light, felt across the arena");
+        Check.Equal(pulses + 2, HeadlessWorld.Pulses.Count, "Felt in both hands twelve metres off");
+        Check.True(fx.voice.Played.Any(entry => entry.StartsWith("Burst@", StringComparison.Ordinal)), "And heard where it landed");
+        HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.pillars.First(pillar => pillar.gameObject.activeSelf).transform.localScale.y > 10f, "The pillar is twelve metres tall");
+        Settle(fx);
+        Check.Equal(0f, Glowing(fx), "The burst's light goes out");
+
+        // Numbers: a plain blow in ivory, a skill's in ember and larger, one struck home in gold with a mark, several
+        // blows in one number that says how many, a big one larger still; each rises and goes, and the ten are reused.
+        fx.Number(1, point, 36, 0, 1);
+        Check.Equal("36", fx.numberTexts[0].text, "A plain blow is its number");
+        Check.True(SameColour(fx.numberTexts[0].color, new Color(.94f, .9f, .8f)), "In ivory");
+        fx.Number(1, point, 48, 1, 1);
+        Check.Equal("48", fx.numberTexts[1].text, "A skill's blow is its number");
+        Check.True(fx.numberTexts[1].color.r > fx.numberTexts[1].color.g, "In ember");
+        fx.Number(2, point, 20, 2, 3);
+        Check.Equal("20 ×3!", fx.numberTexts[2].text, "Three blows between two snapshots are one number, saying how many, and marked as struck home");
+        // Past the first instant, when each stands at its size.
+        HeadlessWorld.Advance(.3); HeadlessWorld.Invoke(fx, "Update");
+        float plain = fx.numbers[0].transform.localScale.x, skill = fx.numbers[1].transform.localScale.x;
+        Check.True(skill > plain, "A skill's number is larger than a plain one's");
+        fx.Number(3, point, 400, 1, 1);
+        HeadlessWorld.Invoke(fx, "Update");
+        Vector3 born = fx.numbers[3].transform.position;
+        HeadlessWorld.Advance(.3); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.numbers[3].transform.localScale.x > skill, "A very large number is larger still");
+        HeadlessWorld.Advance(.5); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.numbers[3].transform.position.y > born.y + .3f && fx.numbers[3].transform.position.y < born.y + .5f, "Each rises a little: up the front of the body, and no further than a plate's underside");
+        HeadlessWorld.Advance(.5); HeadlessWorld.Invoke(fx, "Update");
+        Check.Equal(0, Showing(fx.numbers), "And goes");
+        for (int i = 0; i < 14; i++) fx.Number(1, point, 10, 0, 1);
+        Check.True(Showing(fx.numbers) <= 10, "Ten numbers, used in turn");
+        fx.Word(point, "部位破坏", 2);
+        Check.True(fx.numberTexts.Any(text => text.text == "部位破坏"), "A word over a mark");
+        Settle(fx);
+
+        // A plain strike for the striker's own client: a small ring facing them, sparks, and a breath of light.
+        light = Light(fx);
+        fx.Strike(0, point + Vector3.up);
+        Check.True(Flashes(fx).Any(mesh => mesh.name == "ThinRing"), "A ring where it landed");
+        Check.True(Light(fx) > light, "Sparks");
+        Check.True(Glowing(fx) > 0f, "And a breath of light");
+        Settle(fx);
+
+        // An enemy beaten: a cloud of light where it stood.
+        int motes = fx.motes[0].emitted;
+        fx.Motes(point, 70);
+        Check.Equal(motes + 70, fx.motes[0].emitted, "In motes of gold");
+        Settle(fx);
+
+        // In VR the same look with two fifths fewer sparks.
+        f.Owner.inVR = true;
+        HeadlessWorld.Invoke(fx, "Update");
+        light = Light(fx);
+        cast(4, 0, 1);
+        int desktop = 120 + 30 + 40 + 60, inVR = Light(fx) - light;
+        Check.True(inVR < desktop && inVR >= (int)(desktop * .6f) - 4, "Fewer grains, the same signature: " + inVR + " against " + desktop);
+        f.Owner.inVR = false;
+    }
+
     private static void ExerciseBossMechanic(RuntimeFixture f, int chapter)
     {
         if (chapter == 1)
@@ -184,7 +3161,7 @@ internal static class ScenarioSuite
             Check.True((f.Game.bossMechanicMask & 1) != 0, "Cut seedbed root via actual node");
             f.Owner.Position = f.Game.NodePosition(0) + Vector3.forward * 3;
             f.Step(3.5);
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Deer charge hits prepared root and exposes core");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Deer charge hits prepared root and exposes core");
         }
         else if (chapter == 2)
         {
@@ -192,33 +3169,33 @@ internal static class ScenarioSuite
             f.RetreatAndStep(0.5);
             f.Owner.Position = f.Game.ArenaPosition() + Vector3.forward * 8;
             f.Step(3);
-            Check.True(f.Game.bossTrial > 0 && f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Closing wind gate drops gryphon");
+            Check.True(f.Game.bossTrial > 0 && f.Game.enemyBreakUntil[6] > f.Game.Now(), "Closing wind gate drops gryphon");
         }
         else if (chapter == 3)
         {
             f.Owner.Position = f.Game.ArenaPosition() + Vector3.forward * 8;
             f.Step(2.2);
-            Check.True(f.Game.bossMechanicUntil > HeadlessWorld.Now, "Jellyfish starts water draw");
+            Check.True(f.Game.bossMechanicUntil > f.Game.Now(), "Jellyfish starts water draw");
             f.Node(f.Owner, 0); f.Node(f.Owner, 1);
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Freeze two streams exposes jellyfish");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Freeze two streams exposes jellyfish");
         }
         else if (chapter == 4)
         {
             foreach (int n in new[] { 0, 1, 2, 3 }) f.Node(f.Owner, n);
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Cool and break both armor sides exposes furnace");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Cool and break both armor sides exposes furnace");
         }
         else if (chapter == 5)
         {
             int trueNode = f.Game.bossTrueIndex;
             f.Node(f.Owner, trueNode);
             f.Node(f.Owner, f.Game.bossTrueIndex);
-            Check.True(f.Game.enemyMarkedUntil[6] > HeadlessWorld.Now, "Identify real dancer marks true body");
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Two true identifications expose dancer");
+            Check.True(f.Game.enemyMarkedUntil[6] > f.Game.Now(), "Identify real dancer marks true body");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Two true identifications expose dancer");
         }
         else if (chapter == 6)
         {
             foreach (int n in new[] { 0, 1, 2 }) f.Node(f.Owner, n);
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Three energized rods expose thunder boss");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Three energized rods expose thunder boss");
         }
         else
         {
@@ -228,7 +3205,7 @@ internal static class ScenarioSuite
             {
                 f.Node(f.Owner, pair * 2); f.Node(f.Owner, pair * 2 + 1);
                 Check.Equal(pair + 1, f.Game.bossTrial, "Final sequential echo pair completed");
-                Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Echo pair exposes core");
+                Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Echo pair exposes core");
             }
             FightToFraction(f, 0.333f);
             Check.Equal(3, f.Game.bossPhase, "Final boss enters blackout phase");
@@ -239,7 +3216,7 @@ internal static class ScenarioSuite
             f.Step(8.5);
             Check.Equal(4, f.Game.bossTrial, "Blackout resolved by safety lamp");
             Check.Near(0, f.Game.bossChargeUntil, "Successful blackout does not schedule another long phase");
-            Check.True(f.Game.enemyBreakUntil[6] > HeadlessWorld.Now, "Final output window after blackout");
+            Check.True(f.Game.enemyBreakUntil[6] > f.Game.Now(), "Final output window after blackout");
         }
     }
     private static void FightToFraction(RuntimeFixture f, float fraction)
@@ -249,10 +3226,463 @@ internal static class ScenarioSuite
         { f.Attack(f.Owner, 6); f.RetreatAndStep(1.25); }
         Check.True(budget > 0, "Boss reaches required fraction via actual attack damage");
     }
+    [Scenario("Redeem code: the stele gives the hidden staff only to the one who cuts the right code, once, and it is saved with them")]
+    private static void RedeemCode()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        VRCPlayerApi mate = f.AddActor(2);
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        SLHRedeemStele stele = new GameObject("Stele").AddComponent<SLHRedeemStele>();
+        stele.game = f.Game; stele.player = me; me.stele = stele;
+        stele.places = new UnityEngine.UI.Text[6];
+        for (int i = 0; i < 6; i++) stele.places[i] = new GameObject("Place" + i).AddComponent<UnityEngine.UI.Text>();
+        stele.answer = new GameObject("Answer").AddComponent<UnityEngine.UI.Text>();
+        HeadlessWorld.Invoke(stele, "Start"); HeadlessWorld.Invoke(stele, "Update");
+        f.Game.steleAt = f.Owner.Position;
+        // Nobody starts with the staff, and nothing in the catalogue gives it: not forged, not crafted, not a starting weapon.
+        Check.True(!f.Game.HasWeapon(0, SLHGame.Staff) && !f.Game.HasWeapon(f.Slot(mate), SLHGame.Staff), "Nobody starts with the staff");
+        Check.Equal("爆裂法杖", f.Game.WeaponName(SLHGame.Staff), "It has a name of its own, not the traveller sword's");
+        Check.Equal(6, f.Game.WeaponFamily(SLHGame.Staff), "And a family of its own, not the shields'");
+        Check.Equal("秘藏", f.Game.FamilyName(6), "Which is called the hidden");
+        string[] fields = f.Game.PackSlot(0).Split('|');
+        Check.Equal("20", fields[28], "The record's left-hand field is still where it was");
+        Check.Equal("0", fields[29], "And its last field says: no staff");
+        // The keys cut digits into the places, six at most; the wipe clears them.
+        foreach (int key in new[] { 2, 4, 5, 2, 0, 7, 9 }) f.Action(f.Owner, 31, key);
+        Check.Equal("245207", Cut(stele), "Six digits are cut, in order, and a seventh is not taken");
+        Check.Equal(0, f.Game.redeemSerial[0], "Nothing has been asked yet");
+        f.Action(f.Owner, 31, 10);
+        Check.Equal("", Cut(stele), "The wipe clears the places");
+        // The stele asks only about a whole code.
+        f.Action(f.Owner, 31, 1); f.Action(f.Owner, 31, 11);
+        Check.Equal(0, f.Game.redeemSerial[0], "A digit short of a code, nothing is asked");
+        Check.Equal("刻满六个数字。", stele.answer.text, "And the stele says why");
+        // A wrong code is taken to the authority, answered, and gives nothing.
+        foreach (int key in new[] { 1, 1, 1, 1, 1, 1 }) f.Action(f.Owner, 31, key);
+        f.Action(f.Owner, 31, 11);
+        Check.Equal(1, f.Game.redeemSerial[0], "The wrong code was taken to the authority");
+        HeadlessWorld.Invoke(stele, "Update");
+        Check.Equal(1, f.Game.redeemAnswer[0], "And answered: no");
+        Check.Equal("石碑没有回应。", stele.answer.text, "In the stele's own words");
+        Check.True(!f.Game.HasWeapon(0, SLHGame.Staff), "Nothing is given for a wrong code");
+        // The stele takes one code in four seconds.
+        foreach (int key in new[] { 2, 4, 5, 2, 0, 7 }) f.Action(f.Owner, 31, key);
+        f.Action(f.Owner, 31, 11);
+        Check.Equal(1, f.Game.redeemSerial[0], "The right code, cut too soon, is not even asked");
+        f.Step(4.1);
+        f.Action(f.Owner, 31, 11);
+        Check.Equal(2, f.Game.redeemSerial[0], "Cut again once the stele woke, it is asked");
+        HeadlessWorld.Invoke(stele, "Update");
+        Check.Equal(3, f.Game.redeemAnswer[0], "And answered: given");
+        Check.True(f.Game.HasWeapon(0, SLHGame.Staff), "The staff is this traveller's now");
+        Check.Equal("", Cut(stele), "The places are wiped of the code that worked");
+        Check.True(stele.answer.text.Contains("爆裂法杖"), "And the stele says what it gave");
+        Check.Equal("爆裂法杖已收入行囊：打开行囊，把它放进快捷位。", (string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me), "In the traveller's own ear, where to find it");
+        // It is saved with the record.
+        f.Accept(f.Owner); me.FlushSave();
+        string saved = PlayerData.Strings[(1, me.saveKey)];
+        Check.Equal("1", saved.Split('|')[29], "The record says the staff was redeemed");
+        Check.Equal("4", saved.Split('|')[0], "In the record's fourth version");
+        Check.True(me.ValidRecord(saved), "Which this build reads back");
+        // Once given, it is not given again.
+        f.Step(4.1);
+        foreach (int key in new[] { 2, 4, 5, 2, 0, 7 }) f.Action(f.Owner, 31, key);
+        f.Action(f.Owner, 31, 11);
+        HeadlessWorld.Invoke(stele, "Update");
+        Check.Equal(2, f.Game.redeemAnswer[0], "The right code again is answered: already yours");
+        Check.Equal(1, f.Game.staffOwned[0], "And nothing is given twice");
+        // It is theirs alone. Another traveller has to cut the code for themselves, and only from beside the stele.
+        Check.True(!f.Game.HasWeapon(f.Slot(mate), SLHGame.Staff), "The staff does not pass to a neighbour");
+        mate.Position = f.Owner.Position + new Vector3(30, 0, 0);
+        int mateSerial = f.Game.redeemSerial[f.Slot(mate)];
+        f.Rpc(mate, "RequestRedeem", 245207);
+        Check.Equal(mateSerial, f.Game.redeemSerial[f.Slot(mate)], "A code sent from away from the stele is not taken");
+        f.Game.steleAt = mate.Position;
+        f.Rpc(mate, "RequestRedeem", 245207);
+        Check.Equal(mateSerial + 1, f.Game.redeemSerial[f.Slot(mate)], "Sent from beside it, the code is taken");
+        Check.Equal(3, f.Game.redeemAnswer[f.Slot(mate)], "And answered for them");
+        Check.True(f.Game.HasWeapon(f.Slot(mate), SLHGame.Staff), "The staff is theirs too now, each by their own code");
+        // Five wrong codes in a row shut the stele for a minute.
+        var g = new RuntimeFixture(); g.StartSolo(); g.Game.steleAt = g.Owner.Position;
+        for (int attempt = 0; attempt < 5; attempt++) { g.Rpc(g.Owner, "RequestRedeem", 100000 + attempt); g.Step(4.1); }
+        Check.Equal(5, g.Game.redeemSerial[0], "Five wrong codes were each taken");
+        Check.Equal(1, g.Game.redeemAnswer[0], "And each refused");
+        g.Rpc(g.Owner, "RequestRedeem", 245207);
+        Check.Equal(5, g.Game.redeemSerial[0], "The sixth, the right one, is not taken: the stele is shut for a minute");
+        g.Step(61);
+        g.Rpc(g.Owner, "RequestRedeem", 245207);
+        Check.Equal(6, g.Game.redeemSerial[0], "A minute later it is taken");
+        Check.True(g.Game.HasWeapon(0, SLHGame.Staff), "And it gives the staff");
+        // Records: a staff in a quick slot needs the flag, and the flag needs the record's fourth version.
+        var h = new RuntimeFixture();
+        VRCPlayerApi stranger = h.AddActor(3, restore: false, join: false);
+        PlayerData.Strings[(3, h.Clients[3].saveKey)] = Record3((9, SLHGame.Staff));
+        h.Restore(stranger);
+        Check.True(h.Clients[3].storageError, "A version 3 record with the staff in a quick slot is refused");
+        var j = new RuntimeFixture();
+        VRCPlayerApi other = j.AddActor(4, restore: false, join: false);
+        PlayerData.Strings[(4, j.Clients[4].saveKey)] = Record4((9, SLHGame.Staff));
+        j.Restore(other);
+        Check.True(j.Clients[4].storageError, "So is a version 4 record with the staff in a slot but no flag");
+        Check.True(!j.Clients[4].ValidRecord(Record4((29, 2))), "And a flag that is neither yes nor no");
+        var k = new RuntimeFixture();
+        VRCPlayerApi keeper = k.AddActor(5, restore: false, join: false);
+        PlayerData.Strings[(5, k.Clients[5].saveKey)] = Record4((9, SLHGame.Staff), (29, 1));
+        k.Restore(keeper); k.Join(keeper);
+        Check.True(!k.Clients[5].storageError && k.Slot(keeper) >= 0, "The flag with the staff in a slot is a good record");
+        Check.True(k.Game.HasWeapon(k.Slot(keeper), SLHGame.Staff) && k.Game.EquippedWeapon(k.Slot(keeper)) == SLHGame.Staff, "And the staff comes back in its quick slot");
+        Check.True(k.Game.StarterOpen(k.Slot(keeper)), "Owning the staff does not close the choice of a starting weapon");
+        var m = new RuntimeFixture();
+        VRCPlayerApi old = m.AddActor(6, restore: false, join: false);
+        PlayerData.Strings[(6, m.Clients[6].saveKey)] = Record3();
+        m.Restore(old); m.Join(old);
+        Check.True(!m.Clients[6].storageError && m.Slot(old) >= 0 && !m.Game.HasWeapon(m.Slot(old), SLHGame.Staff), "A version 3 record still joins, without the staff");
+    }
+    private static string Cut(SLHRedeemStele stele)
+    {
+        string cut = "";
+        foreach (UnityEngine.UI.Text place in stele.places) if (place.text != "·") cut += place.text;
+        return cut;
+    }
+
+    [Scenario("Burst staff: the hidden staff's spell levels everything within six metres of where it lands, for 60 focus and a ten-second wait")]
+    private static void BurstStaff()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        // Without the staff redeemed it is nobody's: it cannot even be put in a quick slot.
+        f.Action(f.Owner, 18, SLHGame.Staff);
+        Check.True(f.Game.weaponSlots[0] != SLHGame.Staff, "The staff cannot be chosen by anyone who has not redeemed it");
+        f.Game.staffOwned[0] = 1;
+        f.Game.weaponSlots[0] = SLHGame.Staff; f.Summon(f.Owner, 0); f.Step(0.3);
+        Check.Equal(SLHGame.Staff, f.Game.WeaponInHand(0), "Redeemed, the staff can be called for");
+        Check.True(f.Game.combat.IsRanged(SLHGame.Staff) && f.Game.OffHandAllowed(SLHGame.Staff), "It strikes at a distance, in one hand, so a shield may go in the other");
+        Check.Near(20f, f.Game.combat.WeaponRange(SLHGame.Staff), "Twenty metres");
+        Check.Near(.8f, f.Game.combat.WeaponCooldown(SLHGame.Staff), "Its bolt every 0.8 s");
+        Check.Near(SLHCombat.BurstAgain, f.Game.combat.SkillRepeat(SLHGame.Staff), "Its burst once in ten seconds");
+        Check.Near(.8f, f.Game.combat.SkillCooldown(0, SLHGame.Staff), "And a hold may send it 0.8 s after its swing");
+        Check.Near(1.2f, f.Game.combat.SkillRepeat(0), "Every other weapon still repeats in 1.2 s");
+        Check.Equal(1, f.Game.BlockQuality(SLHGame.Staff), "It catches a blow like a blade");
+        // In a chapter, standing ten metres before a guard, with two more near it and one further on.
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        Vector3 centre = f.Game.EncounterPosition();
+        Vector3 stand = centre + new Vector3(0, 0, -10);
+        f.Owner.Position = stand; f.Owner.Rotation = Quaternion.identity;
+        for (int e = 0; e < 7; e++) f.Game.enemyActive[e] = false;
+        for (int e = 0; e < 3; e++) { f.Game.enemyActive[e] = true; f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000; f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; f.Game.enemyRootUntil[e] = f.Game.Now() + 100; }
+        f.Game.enemyPositions[0] = centre; f.Game.enemyPositions[1] = centre + new Vector3(2, 0, 1); f.Game.enemyPositions[2] = centre + new Vector3(0, 0, 7.5f);
+        f.Game.focus[0] = 100; int serial = f.Game.castSerial[0];
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(600, f.Game.enemyHealth[0], "The guard aimed at takes the burst");
+        Check.Near(600, f.Game.enemyHealth[1], "So does everything within six metres of it");
+        Check.Near(1000, f.Game.enemyHealth[2], "Nothing beyond that");
+        Check.Equal(serial + 1, f.Game.castSerial[0], "The cast is on record");
+        Check.Equal(SLHGame.Staff, f.Game.castWeapon[0], "As the staff's");
+        Check.Equal(0, f.Game.castTarget[0], "On the guard aimed at");
+        Check.Equal(1 | 2, f.Game.castHits[0], "Touching both");
+        Check.Position(centre, f.Game.castPoint[0], "Where it landed");
+        Check.Near(40, f.Game.focus[0], "For sixty focus");
+        Check.True(f.Game.enemyBreakUntil[0] > f.Game.Now() && f.Game.enemyBreakUntil[1] > f.Game.Now(), "The burst breaks whatever it does not kill");
+        // Ten seconds before it may be cast again.
+        f.Game.focus[0] = 100; f.Step(1);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(600, f.Game.enemyHealth[0], "A second burst inside the ten seconds strikes nothing");
+        Check.Equal(serial + 1, f.Game.castSerial[0], "And is not on record");
+        Check.Near(100, f.Game.focus[0], "Nor does it cost anything");
+        f.Step(9.2);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(200, f.Game.enemyHealth[0], "After the ten seconds it is cast again");
+        // It takes its focus.
+        f.Step(10.1); f.Game.focus[0] = 59;
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Near(200, f.Game.enemyHealth[0], "With less than sixty focus the burst is not cast");
+        Check.Near(59, f.Game.focus[0], "And costs nothing");
+        // Cast at the ground: it lands eight metres ahead, as far as the way is clear, and bursts there.
+        f.Game.enemyActive[0] = f.Game.enemyActive[1] = f.Game.enemyActive[2] = false;
+        f.Game.enemyActive[3] = true; f.Game.enemyKinds[3] = 0; f.Game.enemyHealth[3] = f.Game.enemyMaxHealth[3] = 1000; f.Game.enemyCastEnds[3] = 0; f.Game.enemyNextAttacks[3] = 1e9;
+        f.Game.enemyActive[4] = true; f.Game.enemyKinds[4] = 0; f.Game.enemyHealth[4] = f.Game.enemyMaxHealth[4] = 1000; f.Game.enemyCastEnds[4] = 0; f.Game.enemyNextAttacks[4] = 1e9;
+        f.Game.enemyPositions[3] = stand + new Vector3(1, 0, 8); f.Game.enemyPositions[4] = stand + new Vector3(0, 0, 16.5f);
+        f.Game.enemyRootUntil[3] = f.Game.enemyRootUntil[4] = f.Game.Now() + 100;
+        f.Game.focus[0] = 100; f.Step(10.1); serial = f.Game.castSerial[0];
+        f.Rpc(f.Owner, "RequestAttack", -1, true);
+        Check.Near(600, f.Game.enemyHealth[3], "The guard standing where the burst lands takes it");
+        Check.Near(1000, f.Game.enemyHealth[4], "The one further on does not");
+        Check.Equal(-1, f.Game.castTarget[0], "No guard was aimed at");
+        Check.Position(stand + new Vector3(0, 0, SLHCombat.BurstReach), f.Game.castPoint[0], "It landed eight metres ahead");
+        // Armour is nothing to it.
+        f.Game.enemyActive[3] = f.Game.enemyActive[4] = false;
+        f.Game.enemyActive[5] = true; f.Game.enemyKinds[5] = 1; f.Game.enemyHealth[5] = f.Game.enemyMaxHealth[5] = 1000; f.Game.enemyCastEnds[5] = 0; f.Game.enemyNextAttacks[5] = 1e9;
+        f.Game.enemyPositions[5] = stand + new Vector3(0, 0, 12); f.Game.enemyForwards[5] = Vector3.back; f.Game.enemyRootUntil[5] = f.Game.Now() + 100;
+        f.Game.focus[0] = 100; f.Step(10.1);
+        f.Rpc(f.Owner, "RequestAttack", 5, true);
+        Check.Near(600, f.Game.enemyHealth[5], "A heavy guard's front takes the burst in full");
+        // The last chapter's guardian keeps the floor of its phase, as against everything.
+        f.Game.enemyActive[5] = false; f.Game.chapter = 7; f.Game.bossPhase = 1;
+        f.Game.enemyActive[6] = true; f.Game.enemyKinds[6] = 0; f.Game.enemyHealth[6] = f.Game.enemyMaxHealth[6] = 3200; f.Game.enemyCastEnds[6] = 0; f.Game.enemyNextAttacks[6] = 1e9;
+        f.Game.enemyPositions[6] = stand + new Vector3(0, 0, 12); f.Game.enemyHealth[6] = 2300; f.Game.enemyRootUntil[6] = f.Game.Now() + 100;
+        f.Game.focus[0] = 100; f.Step(10.1);
+        f.Rpc(f.Owner, "RequestAttack", 6, true);
+        Check.Near(3200 * 0.666f, f.Game.enemyHealth[6], "It takes the guardian to the floor of its first phase, and no further", .01f);
+    }
+
+    [Scenario("Damage record and part breaks: every blow is on record for all to draw, and a break knocks a part off the enemy")]
+    private static void DamageRecord()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        f.Summon(f.Owner, 0);
+        Vector3 centre = f.Game.EncounterPosition();
+        // A heavy guard, facing the traveller two metres away.
+        f.Owner.Position = centre + new Vector3(0, 0, -2); f.Owner.Rotation = Quaternion.identity;
+        f.Game.enemyActive[0] = true; f.Game.enemyKinds[0] = 1; f.Game.enemyHealth[0] = f.Game.enemyMaxHealth[0] = 1000; f.Game.enemyCastEnds[0] = 0; f.Game.enemyNextAttacks[0] = 1e9;
+        f.Game.enemyPositions[0] = centre; f.Game.enemyForwards[0] = Vector3.back;
+        int serial = f.Game.enemyHitSerial[0];
+        f.Rpc(f.Owner, "RequestAttack", 0, false);
+        Check.Equal(serial + 1, f.Game.enemyHitSerial[0], "The blow is counted");
+        Check.Near(1000 - 14 * 0.45f, f.Game.enemyHealth[0], "Its shield blunts the front of a heavy guard to less than half");
+        Check.Near(14 * 0.45f, f.Game.enemyHitAmount[0], "And what got through is on record");
+        Check.Equal(0, f.Game.enemyHitKind[0], "A plain blow");
+        Check.Equal(0, f.Game.combat.NextPart(0), "Its shield is the part it will lose first");
+        // A break knocks the shield off.
+        f.Game.combat.BreakEnemy(0, 5f, f.Game.Now());
+        Check.Equal(1, f.Game.enemyPartLost[0], "The shield is off");
+        Check.Equal(1, f.Game.enemyPartSerial[0], "Which is on record too");
+        Check.Equal(-1, f.Game.combat.NextPart(0), "And it has nothing left to lose");
+        // With the shield gone its front is like any other's, once the break is over.
+        f.Step(5.1);
+        f.Rpc(f.Owner, "RequestAttack", 0, false);
+        Check.Near(1000 - 14 * 0.45f - 14, f.Game.enemyHealth[0], "The next blow takes the front in full: the shield that blunted it is gone");
+        Check.Near(14, f.Game.enemyHitAmount[0], "On record at the amount it hurt");
+        Check.Equal(0, f.Game.enemyHitKind[0], "A plain blow again");
+        // A blow on a broken enemy is struck home harder, and marked so.
+        f.Game.combat.BreakEnemy(0, 5f, f.Game.Now());
+        f.Step(0.7);
+        f.Rpc(f.Owner, "RequestAttack", 0, false);
+        Check.Near(1000 - 14 * 0.45f - 14 - 14 * 1.45f, f.Game.enemyHealth[0], "It takes nearly half again as much");
+        Check.Equal(2, f.Game.enemyHitKind[0], "And marked as struck while broken");
+        f.Step(5.1);
+        // Every kind loses what it carries, in order; a plain guard carries nothing.
+        f.Game.enemyKinds[1] = 2; f.Game.enemyKinds[2] = 3; f.Game.enemyKinds[3] = 0;
+        Check.Equal(1, f.Game.combat.NextPart(1), "A caster loses its rod");
+        Check.Equal(2, f.Game.combat.NextPart(2), "An elite its crest");
+        Check.Equal(-1, f.Game.combat.NextPart(3), "A plain guard has nothing to knock off");
+        Check.Equal(3, f.Game.combat.NextPart(6), "A guardian its outer ornament");
+        f.Game.enemyPartLost[6] = 8;
+        Check.Equal(4, f.Game.combat.NextPart(6), "Then its inner one");
+        f.Game.enemyPartLost[6] = 24;
+        Check.Equal(-1, f.Game.combat.NextPart(6), "Then nothing");
+        f.Game.enemyPartLost[6] = 0;
+        // A skill is marked as one.
+        f.Game.focus[0] = 100; f.Step(1.3);
+        f.Rpc(f.Owner, "RequestAttack", 0, true);
+        Check.Equal(1, f.Game.enemyHitKind[0], "A skill's blow is marked as a skill's");
+        f.Game.enemyHealth[0] = 5; f.Step(1.3);
+        serial = f.Game.enemyHitSerial[0];
+        f.Rpc(f.Owner, "RequestAttack", 0, false);
+        Check.True(!f.Game.enemyActive[0] && f.Game.enemyHitSerial[0] == serial + 1, "The blow that kills is counted");
+        // An enemy spawned again is whole.
+        f.Game.combat.SpawnElite();
+        Check.Equal(0, f.Game.enemyPartLost[0], "A guard spawned again carries its parts");
+        Check.Equal(2, f.Game.combat.NextPart(0), "Here an elite, which loses its crest first");
+    }
+
+    // An enemy view with the kit of damage, out of plain test objects: eight joints of a biped, the three kits a
+    // regular carries, its skin, the cracks, shards, sparks and smoke, and the marks it draws with.
+    private static SLHEnemyView WoundView(RuntimeFixture f, int e, out GameObject[] kits)
+    {
+        SLHEnemyView view = StrikeView(f, e);
+        view.model = new GameObject("Visuals");
+        for (int i = 0; i < view.limbs.Length; i++)
+        {
+            view.limbs[i] = new GameObject("Limb " + i).transform;
+            view.limbRest[i] = view.limbs[i].localPosition; view.limbTurn[i] = view.limbs[i].localRotation;
+        }
+        view.limbGait[0] = 0;
+        kits = new GameObject[3];
+        for (int k = 0; k < 3; k++) { kits[k] = new GameObject("Kit " + k); view.kits[k] = kits[k]; }
+        view.skin = new UnityEngine.Material();
+        view.wound = new GameObject("Wound").AddComponent<UnityEngine.MeshRenderer>();
+        view.shards = new GameObject("Shards").AddComponent<ParticleSystem>();
+        view.hurtSparks = new GameObject("HurtSparks").AddComponent<ParticleSystem>();
+        view.hurtSmoke = new GameObject("HurtSmoke").AddComponent<ParticleSystem>();
+        view.soundShatter = new UnityEngine.AudioClip("Shatter");
+        return view;
+    }
+    // A number of frames of the view and the marks it draws with.
+    private static void Frames(SLHEnemyView view, SLHCombatFX fx, int count, float step)
+    {
+        for (int i = 0; i < count; i++) { HeadlessWorld.Advance(step); HeadlessWorld.Invoke(view, "Update"); HeadlessWorld.Invoke(fx, "Update"); }
+    }
+    private static UnityEngine.Vector3 Down(Quaternion turn) { return turn * new UnityEngine.Vector3(0f, -1f, 0f); }
+
+    [Scenario("Enemy damage stages: a worn enemy shows its wear, a blow lights it up and numbers it, a break knocks a part off it")]
+    private static void EnemyDamageStages()
+    {
+        var f = new RuntimeFixture(); f.StartSolo(); f.Step(.3);
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(.2);
+        int e = 1;
+        GameObject[] kits;
+        SLHEnemyView view = WoundView(f, e, out kits);
+        // A whole guard, posed by the same frames: what the worn one does differently from it is its wear and nothing
+        // else (both sway as they stand, by the same clock).
+        GameObject[] spare;
+        SLHEnemyView whole = WoundView(f, 3, out spare);
+        SLHCombatFX fx = SignatureKit(f); f.Clients[1].combatFX = fx;
+        f.Game.enemyKinds[e] = 1; f.Game.enemyKinds[3] = 0; f.Game.enemyMaxHealth[e] = f.Game.enemyMaxHealth[3] = 1000;
+        f.Game.enemyHealth[e] = f.Game.enemyHealth[3] = 1000;
+        f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; f.Game.enemyRootUntil[e] = f.Game.Now() + 100;
+        f.Game.enemyCastEnds[3] = 0; f.Game.enemyNextAttacks[3] = 1e9; f.Game.enemyRootUntil[3] = f.Game.Now() + 100;
+        f.Game.enemyPositions[3] = f.Game.enemyPositions[e] + new UnityEngine.Vector3(20f, 0f, 0f);
+        Check.Equal(0, view.Stage(e), "Whole at full strength");
+        Action<int> both = count =>
+        {
+            for (int i = 0; i < count; i++) { HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(view, "Update"); HeadlessWorld.Invoke(whole, "Update"); HeadlessWorld.Invoke(fx, "Update"); }
+        };
+        both(4);
+        Check.True(!view.wound.enabled, "A whole enemy shows no cracks");
+        Check.Near(1.5f, view.skin.GetFloat("_Emission"), "Its core burns as it always did", .001f);
+        Check.Near(0f, view.skin.GetFloat("_Flash"), "And nothing flashes", .001f);
+        Check.True(kits[0].activeSelf, "A heavy guard carries its shield");
+        Check.Near(1f, view.chapterModels[0].transform.localScale.x, "At its own size", .001f);
+        float droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
+        Check.True(droop < .01f, "Standing as the whole one stands: " + droop.ToString("0.000"));
+        // Wounded: under 60% of its life.
+        f.Game.enemyHealth[e] = 550;
+        Check.Equal(1, view.Stage(e), "Wounded under 60%");
+        both(12);
+        Check.True(view.wound.enabled, "Cracks of light stand on a wounded enemy");
+        float size = view.wound.transform.localScale.x;
+        Check.True(size > .3f && size < .6f, "Small ones to begin with: " + size.ToString("0.00"));
+        UnityEngine.Color crack = view.wound.sharedMaterial.color;
+        Check.True(crack.r > crack.g && crack.g > crack.b, "In orange");
+        Check.True(view.skin.GetFloat("_Emission") > 1.9f, "Its core burns hotter");
+        UnityEngine.Color skin = view.skin.color;
+        Check.True(skin.r > skin.b, "And it is singed");
+        droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
+        Check.True(droop > .08f && droop < .2f, "It carries its head a little low: " + droop.ToString("0.000"));
+        // Battered: under 30%.
+        f.Game.enemyHealth[e] = 200;
+        Check.Equal(2, view.Stage(e), "Battered under 30%");
+        int embers = view.hurtSparks.emitted, smoke = view.hurtSmoke.emitted;
+        both(14);
+        size = view.wound.transform.localScale.x;
+        Check.True(size > .8f, "The cracks have spread: " + size.ToString("0.00"));
+        crack = view.wound.sharedMaterial.color;
+        Check.True(crack.r > .9f && crack.g < .45f, "And turned red");
+        droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
+        Check.True(droop > .2f, "Its head hangs: " + droop.ToString("0.000"));
+        droop = UnityEngine.Vector3.Distance(Down(view.limbs[2].localRotation), Down(whole.limbs[2].localRotation));
+        Check.True(droop > .12f, "And its arm with it: " + droop.ToString("0.000"));
+        Check.True(view.skin.color.b < skin.b, "It is charred");
+        Check.True(view.hurtSparks.emitted > embers + 8, "It throws sparks");
+        Check.True(view.hurtSmoke.emitted > smoke + 4, "And smokes");
+        // A blow, as the authority records it: a flash through the whole body, a puff of size, sparks, and a number.
+        int sparks = view.hurtSparks.emitted;
+        f.Game.enemyHitSerial[e]++; f.Game.enemyHitAmount[e] = 36; f.Game.enemyHitKind[e] = 1;
+        HeadlessWorld.Advance(.01); HeadlessWorld.Invoke(view, "Update");
+        Check.Near(1f, view.skin.GetFloat("_Flash"), "The blow lights the body white", .001f);
+        Check.Near(1.05f, view.chapterModels[0].transform.localScale.x, "And puffs it up for a moment", .001f);
+        Check.Equal(sparks + 22, view.hurtSparks.emitted, "With sparks where it landed");
+        Check.Equal("36", fx.numberTexts[0].text, "And its number over its head");
+        // Placed where it can be read from its first frame: clear of the body, on the reader's side of it, so that
+        // neither the head nor the plate above it hides it, and under the plate.
+        HeadlessWorld.Invoke(fx, "Update");
+        UnityEngine.Vector3 floated = fx.numbers[0].transform.position - f.Game.enemyPositions[e]; floated.y = 0f;
+        Check.True(floated.magnitude > .35f, "The number floats clear of the body, on the reader's side: " + floated.magnitude.ToString("0.00"));
+        Check.True(fx.numbers[0].transform.position.y - f.Game.enemyPositions[e].y < 1.8f, "And starts below the plate");
+        HeadlessWorld.Advance(.5); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.numbers[0].transform.position.y - f.Game.enemyPositions[e].y < 1.6f, "And rises no further than the plate's underside: " + (fx.numbers[0].transform.position.y - f.Game.enemyPositions[e].y).ToString("0.00"));
+        floated = fx.numbers[0].transform.position - f.Game.enemyPositions[e]; floated.y = 0f;
+        Check.True(floated.magnitude > .35f, "Still clear of the body as it rises: " + floated.magnitude.ToString("0.00"));
+        HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(view, "Update");
+        Check.Near(0f, view.skin.GetFloat("_Flash"), "The flash is over in a moment", .001f);
+        Check.Near(1f, view.chapterModels[0].transform.localScale.x, "And the body settles", .001f);
+        // Several blows between two snapshots are one number, saying how many; one struck home is marked.
+        f.Game.enemyHitSerial[e] += 3; f.Game.enemyHitAmount[e] = 20; f.Game.enemyHitKind[e] = 2;
+        HeadlessWorld.Advance(.01); HeadlessWorld.Invoke(view, "Update");
+        Check.Equal("20 ×3!", fx.numberTexts[1].text, "Three blows between two snapshots, the last struck home");
+        // A part knocked off: the shield flies, spins and drops out of sight, in shards, and stays off.
+        int shards = view.shards.emitted;
+        UnityEngine.Vector3 home = kits[0].transform.localPosition;
+        f.Game.enemyPartLost[e] = 1; f.Game.enemyPartSerial[e]++;
+        HeadlessWorld.Advance(.01); HeadlessWorld.Invoke(view, "Update");
+        Check.True(kits[0].activeSelf, "The shield is in flight");
+        Check.Equal(shards + 36, view.shards.emitted, "In a shower of shards");
+        Check.True(HeardOf(view.voice, "Shatter"), "Heard");
+        Check.True(fx.numberTexts.Any(text => text.text == "部位破坏"), "And a word over its head");
+        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(view, "Update");
+        Check.True(kits[0].activeSelf && UnityEngine.Vector3.Distance(kits[0].transform.localPosition, home) > .2f, "It flies out and falls");
+        HeadlessWorld.Advance(.5); HeadlessWorld.Invoke(view, "Update");
+        Check.True(!kits[0].activeSelf, "Then drops out of sight");
+        Check.Near(0f, UnityEngine.Vector3.Distance(kits[0].transform.localPosition, home), "Put back where it belongs, out of sight", .001f);
+        HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(view, "Update");
+        Check.True(!kits[0].activeSelf, "And stays off while the guard lives");
+        Check.True(!kits[1].activeSelf && !kits[2].activeSelf, "It carried only the one");
+        // Beaten: shards and light, and the body goes white-hot before it folds.
+        shards = view.shards.emitted;
+        f.Game.enemyActive[e] = false;
+        HeadlessWorld.Advance(.01); HeadlessWorld.Invoke(view, "Update");
+        Check.Equal(shards + 60, view.shards.emitted, "It comes apart in shards");
+        Check.Near(1f, view.skin.GetFloat("_Flash"), "White-hot", .001f);
+        // Spawned again, it is whole: its shield back, its cracks gone, nothing flashing.
+        f.Game.enemyActive[e] = true; f.Game.enemyPartLost[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e];
+        both(4);
+        Check.True(kits[0].activeSelf, "Its shield is back");
+        Check.True(!view.wound.enabled, "Its cracks are gone");
+        Check.Near(0f, view.skin.GetFloat("_Flash"), "Nothing flashing", .001f);
+        Check.Equal(0, view.Stage(e), "Whole");
+    }
+
+    private static string Record4(params (int index, int value)[] values)
+    {
+        int[] data = new int[30]; data[0] = 4; data[28] = SLHGame.RoundShield;
+        foreach (var value in values) data[value.index] = value.value;
+        return string.Join("|", data);
+    }
     private static string Record(params (int index, int value)[] values)
     {
         int[] data = new int[26]; data[0] = 1;
         foreach (var value in values) data[value.index] = value.value;
         return string.Join("|", data);
+    }
+    private static string Record2(params (int index, int value)[] values)
+    {
+        int[] data = new int[28]; data[0] = 2;
+        foreach (var value in values) data[value.index] = value.value;
+        return string.Join("|", data);
+    }
+    private static string Record3(params (int index, int value)[] values)
+    {
+        int[] data = new int[29]; data[0] = 3; data[28] = SLHGame.RoundShield;
+        foreach (var value in values) data[value.index] = value.value;
+        return string.Join("|", data);
+    }
+    private static UnityEngine.AudioSource Feedback(SLHPlayer reader)
+    {
+        reader.feedbackAudio = new GameObject("Feedback audio").AddComponent<UnityEngine.AudioSource>();
+        reader.soundSwing = new UnityEngine.AudioClip("Swing"); reader.soundHit = new UnityEngine.AudioClip("Hit");
+        reader.soundSkill = new UnityEngine.AudioClip("Skill"); reader.soundBlock = new UnityEngine.AudioClip("Block");
+        reader.soundHurt = new UnityEngine.AudioClip("Hurt"); reader.soundDown = new UnityEngine.AudioClip("Down");
+        reader.soundPickup = new UnityEngine.AudioClip("Pickup"); reader.soundCollect = new UnityEngine.AudioClip("Collect");
+        reader.soundClick = new UnityEngine.AudioClip("Click"); reader.soundLamp = new UnityEngine.AudioClip("Lamp");
+        return reader.feedbackAudio;
+    }
+    private static int Heard(UnityEngine.AudioSource audio, string clip)
+    {
+        return audio.Played.Count(entry => entry.StartsWith(clip + "@", StringComparison.Ordinal));
+    }
+    private static int Felt(int playerId, VRC_Pickup.PickupHand hand)
+    {
+        string prefix = playerId.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + hand + " ";
+        return HeadlessWorld.Pulses.Count(entry => entry.StartsWith(prefix, StringComparison.Ordinal));
+    }
+    // The first enemy of the chapter's route, with the owner standing in front of it.
+    private static int FaceRouteEnemy(RuntimeFixture f)
+    {
+        f.Action(f.Owner, 3);
+        Check.Equal(2, f.Game.stage, "The route begins");
+        int target = Array.FindIndex(f.Game.enemyActive, active => active);
+        Check.True(target >= 0, "The route has an enemy");
+        f.Owner.Position = f.Game.enemyPositions[target] + new Vector3(0, 0, 2); f.Owner.Rotation = Quaternion.Euler(0, 180, 0);
+        return target;
     }
 }
