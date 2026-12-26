@@ -3241,6 +3241,357 @@ internal static class ScenarioSuite
         return forward * 8 + side * lanes * 3.2f;
     }
 
+    [Scenario("Creatures of the third, fourth and fifth chapters: the crab's front and its sidling, the fog spirit's bubbles, the drowned guard's two thrusts, the sluice guard's ordered channels, the cinder's burst, the rivet man's plate, the vent's fire, the foreman's stuck hammer, the fencer's answer, the hound's circling, the candle's copies and the mirror fencer's two")]
+    private static void CreaturesThreeToFive()
+    {
+        for (int chapter = 3; chapter <= 5; chapter++)
+        {
+            var f = new RuntimeFixture(); f.StartSolo();
+            f.Game.clearMasks[0] = 127;
+            f.Action(f.Owner, 2, chapter); f.Action(f.Owner, 3); f.Step(0.05);
+            f.Summon(f.Owner, 0);
+            Vector3 centre = f.Game.EncounterPosition();
+            int e = 0;
+            int[] hazards = f.Game.hazardKind;
+            Vector3 place = Vector3.zero, from = Vector3.zero, aside = Vector3.zero, gone = Vector3.zero;
+            float own = 0f, before = 0f, turned = 0f; int serial = 0, waited = 0, blows = 0;
+            if (chapter == 3)
+            {
+                // 潮壳蟹, the crab: its front is shell, and it comes on sideways.
+                f.Creature(e, 12, centre); f.Game.enemyNextAttacks[e] = 1e9;
+                f.Strike(f.Owner, e, false);
+                Check.Near(14f * .3f, 500f - f.Game.enemyHealth[e], "A blow from before the crab is turned to a third", .01f);
+                f.Strike(f.Owner, e, true);
+                Check.Near(14f * 1.3f, 500f - f.Game.enemyHealth[e], "A blow from behind it is taken whole", .01f);
+                f.Game.enemyHealth[e] = 500f;
+                f.Owner.Position = centre + new Vector3(0, 0, 8);
+                from = f.Game.enemyPositions[e]; aside = new Vector3(1, 0, 0);
+                f.Step(1);
+                gone = f.Game.enemyPositions[e] - from;
+                Check.True(Vector3.Dot(gone, aside) > .5f && Vector3.Dot(gone, aside) > Vector3.Dot(gone, new Vector3(0, 0, 1)), "It comes on crabwise, more across than straight: " + gone.ToString("F2"));
+
+                // 雾泡灵, the fog spirit: it strikes nothing, but every three seconds leaves a bubble by its feet that
+                // bursts under a foot, hurts and slows; each lasts eight seconds.
+                f.Creature(e, 13, centre); f.Game.enemyNextAttacks[e] = 0;
+                f.Owner.Position = centre + new Vector3(0, 0, 9);
+                place = f.Game.enemyPositions[e];
+                f.Step(3.4);
+                int bubbles = 0; for (int h = 0; h < 16; h++) if (hazards[h] == SLHCombat.HazardBubble) bubbles++;
+                Check.Equal(1, bubbles, "Three seconds in, one bubble stands by the fog spirit");
+                f.Step(3);
+                int again = 0; for (int h = 0; h < 16; h++) if (hazards[h] == SLHCombat.HazardBubble) again++;
+                Check.True(again >= 2, "And every three seconds another: " + again);
+                Check.Equal(0, f.Game.enemyCastSerials[e], "And throws no blow of its own");
+                int bubble = -1; for (int h = 0; h < 16; h++) if (hazards[h] == SLHCombat.HazardBubble) bubble = h;
+                f.Owner.Position = f.Game.hazardPos[bubble]; f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+                own = f.Game.health[0];
+                f.Step(0.2);
+                Check.Near(10f, own - f.Game.health[0], "Whoever steps on a bubble is hurt a little", .01f);
+                Check.True(f.Game.slowUntil[0] > f.Game.Now(), "And slowed for a moment");
+                Check.True(hazards[bubble] != SLHCombat.HazardBubble, "And the bubble is gone with the step");
+                f.Game.slowUntil[0] = 0;
+                for (int h = 0; h < 16; h++) if (hazards[h] == SLHCombat.HazardBubble) { bubble = h; break; }
+                double until = f.Game.hazardUntil[bubble];
+                f.Step(8.4);
+                // The spirit has dropped more by then, maybe into the same place of the pool: what is asked is that the one
+                // watched is gone.
+                Check.True(hazards[bubble] != SLHCombat.HazardBubble || f.Game.hazardUntil[bubble] > until + 1, "A bubble nobody stepped on is gone in eight seconds");
+
+                // 淹卫, the drowned guard: two thrusts, one after the other.
+                f.Creature(e, 14, centre); f.Owner.Position = centre + new Vector3(0, 0, 5);
+                serial = f.Game.enemyCastSerials[e];
+                int[] thrown = new int[3]; blows = 0; waited = 0;
+                while (blows < 2 && waited++ < 160)
+                {
+                    f.Step(0.05);
+                    if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) thrown[blows++] = f.Game.enemyShapes[e];
+                }
+                Check.Equal(2, blows, "The drowned guard throws two thrusts in a row: " + string.Join(",", thrown));
+                Check.Equal(SLHCombat.Thrust, thrown[0], "A thrust");
+                Check.Equal(SLHCombat.Thrust, thrown[1], "And another at once");
+
+                // 潮闸守卫, the sluice guard: it tells the order of three channels, then strikes them one by one in it.
+                f.Creature(e, 15, centre); f.Owner.Position = centre + new Vector3(0, 0, 6);
+                f.Game.health[0] = f.Game.MaxHealth(0);
+                serial = f.Game.enemyCastSerials[e];
+                int[] order = new int[5]; int[] lanes = new int[5]; blows = 0; waited = 0;
+                while (blows < 4 && waited++ < 240)
+                {
+                    f.Step(0.05);
+                    if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0)
+                    {
+                        order[blows] = f.Game.enemyShapes[e]; lanes[blows] = f.Game.enemyLane[e]; blows++;
+                        if (blows == 1)
+                        {
+                            // While the order is told, nobody is struck, and the three channels are named.
+                            f.Game.invulnerableUntil[0] = 0; own = f.Game.health[0];
+                        }
+                        else
+                        {
+                            // Each channel, as it is struck: who stands in it is hurt, and who stands in another is not.
+                            Vector3 origin = f.Game.enemyOrigins[e], forward = f.Game.enemyForwards[e], side = new Vector3(forward.z, 0, -forward.x);
+                            Check.True(f.Combat.InHazard(origin + forward * 8 + side * (lanes[blows - 1] - 1) * 3.2f, SLHCombat.Thrust, origin, f.Game.enemyAims[e], forward, 0f, lanes[blows - 1], f.Game.enemyMeasure[e]), "Channel " + (blows - 1) + " of the order is struck");
+                            Check.True(!f.Combat.InHazard(origin + forward * 8 + side * (lanes[blows - 1] == 2 ? 0 : lanes[blows - 1] + 1) * 3.2f, SLHCombat.Thrust, origin, f.Game.enemyAims[e], forward, 0f, lanes[blows - 1], f.Game.enemyMeasure[e]), "And the next channel over is not");
+                        }
+                    }
+                }
+                Check.Equal(4, blows, "The sluice guard tells its order and strikes three channels: " + string.Join(",", order));
+                Check.Equal(SLHCombat.Order, order[0], "First the order is told");
+                Check.Equal(SLHCombat.Thrust, order[1], "Then a channel");
+                Check.Equal(SLHCombat.Thrust, order[2], "Then another");
+                Check.Equal(SLHCombat.Thrust, order[3], "Then the last");
+                Check.True(lanes[1] >= 0 && lanes[2] >= 0 && lanes[3] >= 0 && lanes[1] != lanes[2] && lanes[2] != lanes[3] && lanes[1] != lanes[3], "Each channel once, in the order told: " + lanes[1] + "," + lanes[2] + "," + lanes[3]);
+            }
+            else if (chapter == 4)
+            {
+                // 炉渣团, the cinder: it swells for a second and a third, then bursts; killed as it swells, it bursts not.
+                // A bystander far off keeps the wave from being thought over when the cinder goes: another would be
+                // spawned into its place at once.
+                f.Creature(1, 13, centre + new Vector3(14f, 0, 0)); f.Creature(e, 16, centre, 500f, false); f.Game.enemyNextAttacks[1] = 1e9;
+                f.Owner.Position = centre + new Vector3(0, 0, 3.4f);
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "The cinder begins to swell");
+                Check.Equal(SLHCombat.Burst, f.Game.enemyShapes[e], "Its blow is a burst");
+                Check.Equal(1, f.Game.enemyStance[e], "And it swells as it tells it");
+                f.Game.enemyHealth[e] = 1f;
+                f.Strike(f.Owner, e, false);
+                Check.True(!f.Game.enemyActive[e], "Struck down as it swells, it is down");
+                f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+                own = f.Game.health[0];
+                f.Step(1.6);
+                Check.Near(own, f.Game.health[0], "And bursts not: whoever stood by it is unharmed");
+                f.Creature(e, 16, centre, 500f, false); f.Owner.Position = centre + new Vector3(0, 0, 2.4f);
+                f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+                own = f.Game.health[0];
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 4), "Left alone, it swells again");
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "Left to swell, it bursts");
+                Check.True(!f.Game.enemyActive[e], "And the burst is its end");
+                Check.True(own - f.Game.health[0] > 10f, "Whoever stood within its reach is hurt: " + (own - f.Game.health[0]).ToString("0.0"));
+                f.Owner.Position = centre + new Vector3(0, 0, 9);
+                f.Game.invulnerableUntil[0] = 0;
+                f.Creature(e, 16, centre + new Vector3(0, 0, 6));
+                Check.True(f.Combat.RangeOf(e) < f.Combat.speciesRadius[16] + 1f, "It comes close before it swells: it bursts from inside its own reach");
+
+                // 铆甲兵, the rivet man: a plate before it that lets a quarter through, a slow turn, and a heavy stamp
+                // where its target stood.
+                f.Creature(e, 17, centre); f.Game.enemyNextAttacks[e] = 1e9;
+                f.Strike(f.Owner, e, false);
+                Check.Near(14f * .25f, 500f - f.Game.enemyHealth[e], "A blow from before the rivet man gets a quarter through", .01f);
+                f.Game.enemyForwards[e] = Vector3.forward;
+                f.Owner.Position = centre - Vector3.forward * 10;
+                f.Step(0.5);
+                turned = Vector3.Angle(Vector3.forward, f.Game.enemyForwards[e]);
+                Check.True(turned > 55f && turned < 85f, "It turns slowly: about seventy-five degrees in half a second, by its ticks: " + turned.ToString("0"));
+                f.Game.enemyForwards[e] = Vector3.forward; f.Owner.Position = centre + Vector3.forward * 4;
+                f.Game.enemyNextAttacks[e] = 0;
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "It begins its stamp");
+                Check.Equal(6, f.Game.enemyShapes[e], "A stamp of its hammer");
+                Vector3 aim = f.Game.enemyAims[e];
+                f.Owner.Position = aim + new Vector3(5f, 0, 0);
+                f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+                own = f.Game.health[0];
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The stamp lands");
+                Check.Near(own, f.Game.health[0], "Whoever has stepped aside is unharmed");
+                Check.True(f.Combat.InHazard(aim, 6, f.Game.enemyOrigins[e], aim, f.Game.enemyForwards[e], 0f), "The ground it told is where its target stood");
+
+                // 炉口机关, the vent: built into the wall, it never moves, and every five seconds fires a line seven
+                // metres long; the line burns for a moment after.
+                f.Creature(e, 18, centre + new Vector3(6f, 0, 0)); f.Game.enemyNextAttacks[e] = 0;
+                f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 5);
+                place = f.Game.enemyPositions[e];
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "The vent fires");
+                Check.Equal(SLHCombat.Thrust, f.Game.enemyShapes[e], "A line of fire");
+                Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "And it never moves", .01f);
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The fire passes");
+                double landed = f.Game.Now(), again = f.Game.enemyNextAttacks[e];
+                int flames = 0; for (int h = 0; h < 16; h++) if (hazards[h] == SLHCombat.HazardFlame) flames++;
+                Check.Equal(3, flames, "And three flames stand along the line");
+                f.Owner.Position = place + new Vector3(0, 0, 4.4f); f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+                own = f.Game.health[0];
+                f.Step(0.3);
+                Check.True(own - f.Game.health[0] > 0f, "Whoever stands in a flame is burned");
+                Check.Near(landed + 5, again, "It fires again five seconds later", .2);
+
+                // 熔铠监工, the foreman of the forge: two hammers, and the second sticks in the ground for three
+                // seconds, its back open meanwhile.
+                f.Creature(e, 19, centre); f.Owner.Position = centre + new Vector3(0, 0, 4);
+                serial = f.Game.enemyCastSerials[e];
+                int[] hammers = new int[3]; blows = 0; waited = 0;
+                while (blows < 2 && waited++ < 160)
+                {
+                    f.Step(0.05);
+                    if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) hammers[blows++] = f.Game.enemyShapes[e];
+                }
+                Check.Equal(2, blows, "The foreman swings twice in a row: " + string.Join(",", hammers));
+                Check.Equal(2, hammers[0], "A hammer");
+                Check.Equal(2, hammers[1], "And another");
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The second lands");
+                Check.Equal(4, f.Game.enemyStance[e], "And it sticks in the ground");
+                before = f.Game.enemyHealth[e];
+                f.Strike(f.Owner, e, true);
+                Check.Near(14f * 2f, before - f.Game.enemyHealth[e], "While it is stuck, its back takes double", .01f);
+                f.Step(3.2);
+                Check.Equal(0, f.Game.enemyStance[e], "Three seconds, and it is free");
+            }
+            else
+            {
+                // 面具剑客, the masked fencer: struck three times in two seconds it holds its guard, and the next blow
+                // that lands on its guard is answered with a thrust at once.
+                f.Creature(e, 20, centre); f.Game.enemyNextAttacks[e] = 1e9;
+                f.Strike(f.Owner, e, false); f.Strike(f.Owner, e, false);
+                Check.Equal(0, f.Game.enemyStance[e], "Struck twice, it holds no guard yet");
+                f.Strike(f.Owner, e, false);
+                Check.Equal(3, f.Game.enemyStance[e], "Struck three times in two seconds, it holds its guard");
+                f.Game.enemyHealth[e] = 500f;
+                f.Strike(f.Owner, e, false);
+                Check.Equal(SLHCombat.Thrust, f.Game.enemyShapes[e], "And a blow on its guard is answered with a thrust");
+                Check.True(f.Game.enemyCastEnds[e] - f.Game.Now() <= .5f, "Told for less than half a second");
+                Check.Equal(0, f.Game.enemyStance[e], "Its guard spent on the answer");
+
+                // 影犬, the hound: it circles its quarry and pounces when it is near enough.
+                f.Creature(e, 21, centre); f.Game.enemyNextAttacks[e] = 1e9;
+                f.Owner.Position = centre + new Vector3(0, 0, 7);
+                from = f.Game.enemyPositions[e]; aside = new Vector3(1, 0, 0);
+                f.Step(1);
+                gone = f.Game.enemyPositions[e] - from;
+                Check.True(gone.magnitude > .5f && Vector3.Dot(gone, aside) > Vector3.Dot(gone, new Vector3(0, 0, 1)) * .5f, "It circles as it closes: " + gone.ToString("F2"));
+                f.Game.enemyNextAttacks[e] = 0;
+                Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 5), "Near enough, it pounces");
+                Check.Equal(1, f.Game.enemyShapes[e], "A pounce is a rush");
+
+                // 烛灵, the candle spirit: every six seconds it makes a hollow copy of itself; a blow on the copy lays
+                // the copy and costs the body nothing, and the copy strikes nothing.
+                f.Creature(e, 22, centre); f.Owner.Position = centre + new Vector3(0, 0, 8);
+                f.Step(6.4);
+                Check.Equal(1, f.Combat.GhostsOf(e), "Six seconds in, the candle spirit has made one copy of itself");
+                int copy = -1; for (int i = 0; i < 6; i++) if (f.Game.enemyActive[i] && f.Game.enemyGhostOf[i] == e) copy = i;
+                Check.True(copy >= 0 && f.Game.enemyKinds[copy] == 6 && f.Game.enemySpecies[copy] == 22, "The copy is a hollow thing of the spirit's own species");
+                Check.True(f.Game.enemyNextAttacks[copy] > f.Game.Now() + 1000, "And strikes nothing");
+                float spirit = f.Game.enemyHealth[e];
+                f.Strike(f.Owner, copy, false);
+                Check.True(!f.Game.enemyActive[copy], "One blow lays the copy");
+                Check.Near(spirit, f.Game.enemyHealth[e], "And the body loses nothing");
+
+                // 镜中剑客, the mirror fencer: it comes with two copies, and its blows are two cuts and a rush.
+                f.Creature(e, 23, centre);
+                Check.Equal(2, f.Combat.GhostsOf(e), "The mirror fencer brings two copies");
+                f.Game.enemyNextAttacks[e] = 0; f.Owner.Position = centre + new Vector3(0, 0, 5);
+                serial = f.Game.enemyCastSerials[e];
+                int[] cuts = new int[4]; blows = 0; waited = 0;
+                while (blows < 3 && waited++ < 240)
+                {
+                    f.Step(0.05);
+                    if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) cuts[blows++] = f.Game.enemyShapes[e];
+                }
+                Check.Equal(3, blows, "The mirror fencer throws three blows in a row: " + string.Join(",", cuts));
+                Check.Equal(2, cuts[0], "A cut");
+                Check.Equal(2, cuts[1], "A second");
+                Check.Equal(1, cuts[2], "And a rush");
+            }
+        }
+    }
+
+    [Scenario("The jellyfish, the foreman and the dancer: their own blows — the ring with a gap, the jet that leaves dangerous water and the tentacles' cross; the sweep, the bolt, the slam and the line of fire, and below half its life four stamps that leave their plates too hot; the dancer's blows as they were")]
+    private static void JellyfishForemanDancer()
+    {
+        // 水母, the jellyfish.
+        var f = new RuntimeFixture(); f.StartSolo();
+        Guardian(f, 3);
+        f.Wait(() => f.Game.enemyShapes[6] != 0, 4);
+        Check.Equal(4, f.Game.enemyShapes[6], "The jellyfish begins with its ring");
+        f.Game.health[0] = f.Game.MaxHealth(0);
+        f.Wait(() => f.Game.enemyShapes[6] == 0, 4);
+        f.Wait(() => f.Game.enemyShapes[6] != 0, 5);
+        Check.Equal(3, f.Game.enemyShapes[6], "Then its jet");
+        Vector3 aim = f.Game.enemyAims[6];
+        f.Owner.Position = aim + new Vector3(6f, 0, 0);
+        f.Wait(() => f.Game.enemyShapes[6] == 0, 4);
+        int water = -1; for (int h = 0; h < 16; h++) if (f.Game.hazardKind[h] == SLHCombat.HazardFoam && Vector3.Distance(f.Game.hazardPos[h], aim) < .5f) water = h;
+        Check.True(water >= 0, "The jet leaves a stretch of dangerous water where it was aimed");
+        Check.Near(6, f.Game.hazardUntil[water] - f.Game.Now(), "For six seconds", .3);
+        f.Game.invulnerableUntil[0] = 0; f.Game.health[0] = f.Game.MaxHealth(0);
+        float own = f.Game.health[0];
+        f.Owner.Position = aim; f.Game.slowUntil[0] = 0;
+        f.Step(0.2);
+        Check.True(own - f.Game.health[0] > 0f && f.Game.slowUntil[0] > f.Game.Now(), "Whoever stands in it is hurt and slowed");
+        f.Owner.Position = f.Game.ArenaPosition() + new Vector3(0, 0, 9);
+        f.Game.slowUntil[0] = 0;
+        f.Wait(() => f.Game.enemyShapes[6] != 0, 5);
+        Check.Equal(5, f.Game.enemyShapes[6], "Then the cross of its tentacles");
+        // Below half its life the ground turns to water in turn, one of the three ways round its arena, two left dry.
+        f.Game.bossPhase = 2;
+        int wet = 0; for (int h = 0; h < 16; h++) if (f.Game.hazardKind[h] == SLHCombat.HazardFoam) wet++;
+        int was = wet;
+        f.Wait(() => f.Game.enemyShapes[6] == 4, 14);
+        f.Game.invulnerableUntil[0] = 0;
+        f.Wait(() => f.Game.enemyShapes[6] == 0, 4);
+        for (int h = 0; h < 16; h++) if (f.Game.hazardKind[h] == SLHCombat.HazardFoam) wet++;
+        Check.Equal(was + 1, wet, "Below half its life, each ring turns one more stretch of the ground to water");
+        Vector3 way = f.Game.ArenaPosition();
+        int ways = 0;
+        for (int h = 0; h < 16; h++) if (f.Game.hazardKind[h] == SLHCombat.HazardFoam && Vector3.Distance(f.Game.hazardPos[h], way) > 3f && Vector3.Distance(f.Game.hazardPos[h], way) < 5f) ways++;
+        Check.Equal(1, ways, "One of the three ways round its arena: the other two stay dry");
+
+        // 巨匠, the foreman.
+        var g = new RuntimeFixture(); g.StartSolo();
+        Guardian(g, 4);
+        int[] blows = new int[5]; int count = 0; int waited = 0;
+        g.Game.health[0] = g.Game.MaxHealth(0);
+        int serial = g.Game.enemyCastSerials[6];
+        while (count < 4 && waited++ < 400)
+        {
+            g.Step(0.05);
+            g.Game.invulnerableUntil[0] = g.Game.Now() + 1;
+            if (g.Game.enemyCastSerials[6] - serial > count && g.Game.enemyShapes[6] != 0) blows[count++] = g.Game.enemyShapes[6];
+        }
+        Check.Equal(4, count, "The foreman throws four blows in turn: " + string.Join(",", blows));
+        Check.Equal(2, blows[0], "A sweep of its left arm");
+        Check.Equal(3, blows[1], "A bolt from its chest");
+        Check.Equal(6, blows[2], "A slam of its right arm");
+        Check.Equal(SLHCombat.Thrust, blows[3], "A line of fire");
+        // The line of fire leaves three flames along it.
+        g.Wait(() => g.Game.enemyShapes[6] == 0, 4);
+        int flames = 0; for (int h = 0; h < 16; h++) if (g.Game.hazardKind[h] == SLHCombat.HazardFlame) flames++;
+        Check.Equal(3, flames, "Three flames stand along the line of fire");
+        // Below half its life, every fourth blow begins a run of four stamps, one on each plate, in a told order.
+        g.Game.bossPhase = 2;
+        serial = g.Game.enemyCastSerials[6];
+        int[] stamped = new int[8]; int stamps = 0, lastSerial = serial; waited = 0;
+        // Its blows go on as before until the one that begins a run of stamps: four in a row then, each on a plate.
+        while (stamps < 4 && waited++ < 900)
+        {
+            g.Step(0.05);
+            g.Game.invulnerableUntil[0] = g.Game.Now() + 1;
+            if (g.Game.enemyShapes[6] == 6 && g.Game.enemyLane[6] >= 0 && g.Game.enemyCastSerials[6] != lastSerial) { stamped[stamps++] = g.Game.enemyLane[6]; lastSerial = g.Game.enemyCastSerials[6]; }
+        }
+        Check.Equal(4, stamps, "Below half its life, four stamps in a row: " + string.Join(",", stamped));
+        Check.Equal(4, new System.Collections.Generic.HashSet<int>(stamped).Count, "One on each of the four plates: " + string.Join(",", stamped));
+        g.Wait(() => g.Game.enemyShapes[6] == 0, 3);
+        int hot = 0; for (int h = 0; h < 16; h++) if (g.Game.hazardKind[h] == SLHCombat.HazardOverheat) hot++;
+        Check.True(hot >= 1, "The plate it stamped is too hot to stand on");
+        Vector3 hotAt = Vector3.zero;
+        for (int h = 0; h < 16; h++) if (g.Game.hazardKind[h] == SLHCombat.HazardOverheat) hotAt = g.Game.hazardPos[h];
+        g.Owner.Position = hotAt; g.Game.invulnerableUntil[0] = 0; g.Game.health[0] = g.Game.MaxHealth(0);
+        float ownHot = g.Game.health[0];
+        g.Step(0.2);
+        Check.True(ownHot - g.Game.health[0] >= 12f, "Whoever stands on the hot plate is burned: " + (ownHot - g.Game.health[0]).ToString("0.0"));
+
+        // 舞者, the dancer: its blows are as they were.
+        var d = new RuntimeFixture(); d.StartSolo();
+        Guardian(d, 5);
+        int[] dance = new int[3]; int steps = 0; waited = 0;
+        int mark = d.Game.enemyCastSerials[6];
+        while (steps < 3 && waited++ < 300)
+        {
+            d.Step(0.05);
+            d.Game.invulnerableUntil[0] = d.Game.Now() + 1;
+            if (d.Game.enemyCastSerials[6] - mark > steps && d.Game.enemyShapes[6] != 0) dance[steps++] = d.Game.enemyShapes[6];
+        }
+        Check.Equal(3, steps, "The dancer throws three blows in turn: " + string.Join(",", dance));
+        Check.Equal(2, dance[0], "Its sweep");
+        Check.Equal(1, dance[1], "Its rush");
+        Check.Equal(5, dance[2], "Its turning cross");
+    }
+
     // An enemy view with the kit of a strike, out of plain test objects: a flash, dust, fire, a shot, a line, vines and
     // a voice with its five sounds.
     private static SLHEnemyView StrikeView(RuntimeFixture f, int e)

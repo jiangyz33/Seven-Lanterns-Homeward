@@ -742,6 +742,7 @@ public static class SLHSceneValidator
             RequireArray(fx.hazardSkins, 16, "SLHCombatFX.hazardSkins", errors);
             RequireArray(fx.hazardDomes, 16, "SLHCombatFX.hazardDomes", errors);
             RequireArray(fx.hazardFire, 16, "SLHCombatFX.hazardFire", errors);
+            Require(fx.hazardWaterSkin != null && fx.hazardHeatSkin != null, errors, "SLHCombatFX needs the two other skins of its domes: dangerous water's and a hot plate's.");
             if (fx.hazardSkins != null && fx.hazardDomes != null && fx.hazardFire != null)
                 for (int h = 0; h < fx.hazardSkins.Length && h < 16 && fx.hazardSkins[h] != null && fx.hazardDomes[h] != null && fx.hazardFire[h] != null; h++)
                     Require(!fx.hazardSkins[h].gameObject.activeSelf && fx.hazardDomes[h].transform.IsChildOf(fx.hazardSkins[h]) && fx.hazardFire[h].transform.IsChildOf(fx.hazardSkins[h])

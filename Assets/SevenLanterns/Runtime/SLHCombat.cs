@@ -48,8 +48,9 @@ public class SLHCombat : UdonSharpBehaviour
     public const int TraitTail = 2, TraitBelly = 3, TraitShieldUp = 4, TraitPerched = 5, TraitThrower = 6, TraitBackOpen = 7, TraitStrafe = 8,
         TraitBubbles = 9, TraitChannels = 11, TraitBomber = 12, TraitJet = 14, TraitStuck = 15, TraitCounter = 16, TraitHound = 17, TraitCandle = 18,
         TraitMirror = 19, TraitStormBird = 21, TraitOrb = 22;
-    // Ground that harms: a bubble of foam that bursts under a foot and slows it, and a flame that stands where a vent fired.
-    public const int HazardBubble = 1, HazardFlame = 3;
+    // Ground that harms: a bubble of foam that bursts under a foot and slows it, a stretch of dangerous water that a
+    // jet leaves where it lands, a flame that stands where a vent or a forge-heart fired, and a floor plate gone too hot.
+    public const int HazardBubble = 1, HazardFoam = 2, HazardFlame = 3, HazardOverheat = 4;
     // The last chapter's road: earlier chapters' creatures, faded, in fixed companies. A shield-bearer before a far
     // striker, a storm orb over armour, a spear over a hound.
     public int[] FadedRoad = { 8, 9, 26, 17, 14, 24, 8, 21 };
@@ -76,6 +77,10 @@ public class SLHCombat : UdonSharpBehaviour
     public int[] speciesTrait = { 0, 0, 0, 0,  0, 0, TraitTail, TraitBelly,  TraitShieldUp, TraitPerched, TraitThrower, TraitBackOpen,  TraitStrafe, TraitBubbles, 0, TraitChannels,  TraitBomber, 0, TraitJet, TraitStuck,  TraitCounter, TraitHound, TraitCandle, TraitMirror,  0, TraitStormBird, TraitOrb, 0,  0, 0, 0, 0 };
     // The six orders three lanes can be struck in, as digits in threes: 012, 021, 102, 120, 201, 210.
     public int[] LaneOrders = { 5, 7, 11, 15, 19, 21 };
+    // The foreman's run of stamps, below half its life: how many are left, and the blow it was begun on, which says
+    // the order of the plates.
+    private int heatLeft, heatFrom;
+
     // What the authority alone keeps of each enemy: when it next drops a bubble or makes a copy, how often it has been
     // struck behind or in a run, when it last took a perch.
     private double[] nextBubble = new double[7], nextGhost = new double[7], backAt = new double[7], hitAt = new double[7];
@@ -335,7 +340,8 @@ public class SLHCombat : UdonSharpBehaviour
         if (shape == 0) return 0f;
         if (shape == 3 || shape == Lanes || shape == Order) return 22f;
         if (shape == Burst) return speciesRadius[species] + .5f;
-        if (shape == 2) return 7f;
+        // A sweep or a stamp reaches as far as its ground tells.
+        if (shape == 2 || shape == 6) return 7f;
         return Digit(speciesReach[species], beat, 32) + 1.2f;
     }
 
@@ -440,14 +446,34 @@ public class SLHCombat : UdonSharpBehaviour
         }
         else if (c == 3)
         {
-            shape = cycle % 3 == 0 ? 4 : cycle % 3 == 1 ? 3 : 1;
+            // The jellyfish's own blows (the design's): a ring of water with a gap in it, a jet that leaves a stretch of
+            // dangerous water where it lands, and the cross of its tentacles. It draws its water while the ring is told.
+            shape = cycle % 3 == 0 ? 4 : cycle % 3 == 1 ? 3 : 5;
             if (cycle % 3 == 0)
             {
                 game.bossMechanicMask = 0; game.bossMechanicUntil = now + 12;
                 game.notice = game.ExplicitHints() ? "水母在吸水：12 秒内冻结任意两道水流。" : "水母在吸水。";
             }
         }
-        else if (c == 4) shape = game.bossPhase == 2 && cycle % 4 == 3 ? 6 : shape;
+        else if (c == 4)
+        {
+            // The foreman's own blows (the design's): a sweep of its left arm, a bolt from its chest, a slam of its right
+            // arm, and a line of fire from its forge-heart eight metres long. The bolt is the one its armour is cooled
+            // by, where it lands. Below half its life, every fourth blow begins a run of four stamps in place of it,
+            // one on each floor plate in turn, each leaving its plate too hot to stand on.
+            if (heatLeft > 0)
+            {
+                int stamp = 4 - heatLeft;
+                lane = (heatFrom + stamp) % 4; shape = 6; measure = 0f; duration = game.TelegraphScale() * .8f;
+                target = game.NodePosition(lane);
+            }
+            else if (game.bossPhase == 2 && cycle % 4 == 3) { heatLeft = 4; heatFrom = cycle; lane = heatFrom % 4; shape = 6; measure = 0f; duration = game.TelegraphScale() * .8f; target = game.NodePosition(lane); }
+            else
+            {
+                shape = cycle % 4 == 0 ? 2 : cycle % 4 == 1 ? 3 : cycle % 4 == 2 ? 6 : Thrust;
+                if (shape == Thrust) measure = 8f;
+            }
+        }
         else if (c == 5)
         {
             if (cycle % 2 == 0) SwapIllusions();
@@ -494,6 +520,22 @@ public class SLHCombat : UdonSharpBehaviour
             }
         }
         if (e == 6) ResolveBossMechanic(shape, origin, aim, direction, now, reach);
+        // What a guardian's blow leaves on the ground: the jellyfish's jet a stretch of dangerous water where it landed,
+        // and below half its life one of the three ways round its arena at each ring, two left dry; the foreman's line of
+        // fire three flames along it, and each of its stamps its plate too hot to stand on.
+        if (e == 6 && game.chapter == 3 && shape == 3) PlaceHazard(HazardFoam, aim, 2.5f, now + 6, 6);
+        if (e == 6 && game.chapter == 3 && game.bossPhase == 2 && shape == 4)
+        {
+            float way = (game.bossCycle % 3) * 2.0944f;
+            PlaceHazard(HazardFoam, game.ArenaPosition() + new Vector3(Mathf.Sin(way) * 4f, 0f, Mathf.Cos(way) * 4f), 2.5f, now + 5, 6);
+        }
+        if (e == 6 && game.chapter == 4 && shape == Thrust)
+            for (int k = 1; k <= 3; k++) PlaceHazard(HazardFlame, origin + direction * (k * 2.6f - .8f), 1.6f, now + 1.5, 6);
+        if (e == 6 && game.chapter == 4 && shape == 6 && lane >= 0)
+        {
+            PlaceHazard(HazardOverheat, game.NodePosition(lane), 2.4f, now + 1.6, 6);
+            if (heatLeft > 0) heatLeft--;
+        }
         if (!game.enemyActive[e]) return;
         int beats = Beats(species);
         bool last = beats == 0 || beat[e] % beats == 0;
@@ -529,6 +571,8 @@ public class SLHCombat : UdonSharpBehaviour
             if (e == 6) game.enemyNextAttacks[e] = now + 1.9;
             else game.enemyNextAttacks[e] = now + (last ? speciesRest[species] : speciesGap[species]);
             if (e == 6 && game.chapter == 1 && game.bossPhase == 2 && game.bossCycle % 4 == 1) game.enemyNextAttacks[e] = now + 0.4;
+            // The foreman's stamps come one upon the next.
+            if (e == 6 && game.chapter == 4 && heatLeft > 0) game.enemyNextAttacks[e] = now + 0.35;
         }
         game.Dirty();
     }
@@ -596,7 +640,7 @@ public class SLHCombat : UdonSharpBehaviour
     }
 
     // The ground's own work each tick: a bubble bursts under a foot, hurts it a little and slows it; a flame burns
-    // whoever stands in it, as often as a blow may land.
+    // whoever stands in it, as often as a blow may land; so do dangerous water, which slows too, and a plate gone hot.
     private void TickHazards(double now)
     {
         bool changed = false;
@@ -619,6 +663,10 @@ public class SLHCombat : UdonSharpBehaviour
                     break;
                 }
                 if (kind == HazardFlame) game.Hurt(s, 6f, game.hazardPos[h], game.hazardOwner[h]);
+                // Dangerous water: cold and heavy, it slows whoever stands in it and wears at them.
+                if (kind == HazardFoam) { game.Hurt(s, 5f, game.hazardPos[h], game.hazardOwner[h]); game.slowUntil[s] = now + 1; }
+                // A plate gone too hot burns like a blow.
+                if (kind == HazardOverheat) game.Hurt(s, 12f, game.hazardPos[h], game.hazardOwner[h]);
             }
         }
         if (changed) game.Dirty();

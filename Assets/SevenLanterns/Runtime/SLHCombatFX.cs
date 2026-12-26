@@ -47,6 +47,9 @@ public class SLHCombatFX : UdonSharpBehaviour
     public Transform[] hazardSkins = new Transform[16];
     public MeshRenderer[] hazardDomes = new MeshRenderer[16];
     public ParticleSystem[] hazardFire = new ParticleSystem[16];
+    // The dome's own skin is a bubble's; dangerous water and a plate gone hot have skins of their own, put on the dome
+    // by the ground's kind.
+    public Material hazardWaterSkin, hazardHeatSkin;
     // The staff's burst is heard wherever it lands.
     public AudioSource voice;
     public AudioClip soundBurst;
@@ -137,8 +140,9 @@ public class SLHCombatFX : UdonSharpBehaviour
         DrawHazards(t);
     }
 
-    // The dangerous ground, as the authority lays it: a bubble as a pale dome that trembles, a flame as fire standing on
-    // the spot, each as wide as the authority says and gone when its time is past.
+    // The dangerous ground, as the authority lays it: a bubble as a pale dome that trembles, dangerous water as a
+    // shallow blue pool, a plate gone hot as a low red glow, a flame as fire standing on the spot, each as wide as the
+    // authority says and gone when its time is past.
     private void DrawHazards(float t)
     {
         if (hazardSkins == null) return;
@@ -153,8 +157,16 @@ public class SLHCombatFX : UdonSharpBehaviour
             if (!on) continue;
             float radius = game.hazardRadius[h], pulse = 1f + .06f * Mathf.Sin(t * 5f + h);
             skin.position = game.hazardPos[h];
-            skin.localScale = new Vector3(radius * 2f * pulse, kind == SLHCombat.HazardBubble ? radius * 2f * pulse : 1f, radius * 2f * pulse);
-            if (hazardDomes != null && h < hazardDomes.Length && hazardDomes[h] != null) hazardDomes[h].enabled = kind == SLHCombat.HazardBubble;
+            // A bubble stands as a dome; dangerous water lies as a shallow pool; a plate gone hot as a low red glow.
+            bool domed = kind == SLHCombat.HazardBubble || kind == SLHCombat.HazardFoam || kind == SLHCombat.HazardOverheat;
+            float rise = kind == SLHCombat.HazardFoam ? .14f : kind == SLHCombat.HazardOverheat ? .45f : 1f;
+            skin.localScale = new Vector3(radius * 2f * pulse, domed ? radius * 2f * pulse * rise : 1f, radius * 2f * pulse);
+            if (hazardDomes != null && h < hazardDomes.Length && hazardDomes[h] != null)
+            {
+                hazardDomes[h].enabled = domed;
+                Material skinOf = kind == SLHCombat.HazardFoam ? hazardWaterSkin : kind == SLHCombat.HazardOverheat ? hazardHeatSkin : null;
+                if (skinOf != null && hazardDomes[h].sharedMaterial != skinOf) hazardDomes[h].sharedMaterial = skinOf;
+            }
             if (hazardFire != null && h < hazardFire.Length && hazardFire[h] != null)
             {
                 bool burning = kind == SLHCombat.HazardFlame;

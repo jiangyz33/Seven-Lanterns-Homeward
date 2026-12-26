@@ -542,7 +542,11 @@ public static partial class SevenLanternsWorldBuilder
             fire.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             hazardSkins[i] = skin; hazardFire[i] = fire; skin.gameObject.SetActive(false);
         }
+        // Dangerous water and a plate gone hot wear skins of their own on the same dome.
+        Material waterSkin = SLHGeneratedArt.Fx("FxHazardWater"); waterSkin.SetColor("_Color", new Color(.42f, .74f, 1f, .6f)); waterSkin.SetFloat("_Power", .9f);
+        Material heatSkin = SLHGeneratedArt.Fx("FxHazardHeat"); heatSkin.SetColor("_Color", new Color(1f, .4f, .16f, .75f)); heatSkin.SetFloat("_Power", 1.3f);
         Required(fx, "hazardSkins", hazardSkins); Required(fx, "hazardDomes", hazardDomes); Required(fx, "hazardFire", hazardFire);
+        fx.hazardWaterSkin = waterSkin; fx.hazardHeatSkin = heatSkin;
         player.combatFX = fx;
     }
 

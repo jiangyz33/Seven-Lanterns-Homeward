@@ -184,9 +184,9 @@ internal sealed class RuntimeFixture
     }
     // A creature of a species standing where it is put, as the authority spawns it, facing the way of the world, and
     // nothing else on the ground: its next blow is due at once.
-    public void Creature(int e, int species, Vector3 at, float life = 500f)
+    public void Creature(int e, int species, Vector3 at, float life = 500f, bool alone = true)
     {
-        for (int other = 0; other < 7; other++) Game.enemyActive[other] = false;
+        if (alone) for (int other = 0; other < 7; other++) Game.enemyActive[other] = false;
         Combat.Spawn(e, species % 4, life, -1, species);
         Game.enemyPositions[e] = at; Game.enemyForwards[e] = Vector3.forward; Game.enemyNextAttacks[e] = 0;
     }

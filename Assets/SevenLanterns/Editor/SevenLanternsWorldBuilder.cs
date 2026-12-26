@@ -20,7 +20,7 @@ using VRC.Udon;
 public static partial class SevenLanternsWorldBuilder
 {
     public const string ScenePath = "Assets/SevenLanterns/Scenes/Generated/SevenLanternsHomeward.unity";
-    public const string GeneratorVersion = "2026.12.26.2";
+    public const string GeneratorVersion = "2026.12.26.4";
     private static GameObject world, persistent;
     private static SLHGame game;
     private static SLHPlayer player;

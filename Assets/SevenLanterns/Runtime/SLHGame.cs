@@ -230,7 +230,8 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public int[] enemyLane = new int[7];
     [UdonSynced] public float[] enemyMeasure = new float[7];
     [UdonSynced] public int[] enemyOrder = new int[7];
-    // Dangerous ground: sixteen places at most, each of a kind, a place, a radius, an end and the enemy that laid it.
+    // Dangerous ground: sixteen places at most, each of a kind (1 a bubble of foam that bursts and slows, 2 a stretch
+    // of dangerous water, 3 a flame, 4 a plate gone too hot), a place, a radius, an end and the enemy that laid it.
     [UdonSynced] public int[] hazardKind = new int[16];
     [UdonSynced] public Vector3[] hazardPos = new Vector3[16];
     [UdonSynced] public float[] hazardRadius = new float[16];

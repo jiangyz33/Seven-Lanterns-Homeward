@@ -776,11 +776,14 @@ internal static class SLHActorArt
         return 0;
     }
 
-    // Which joints a species has: a vent has no limbs, a lump no head, a bird no second ornament.
+    // Which joints a species has: a vent is a block with a nozzle and no limbs (its body and head are drawn: with them
+    // left out it stood in the world as a ring with nothing on it, ClientSim 2026-12-26), a lump no head, a bird no
+    // second ornament.
     internal static bool SpeciesUsed(int species, int bone)
     {
         int form = FormOf(species);
-        if (bone < ExtraA) return form != FormVent && !(form == FormBlob && bone == Head);
+        if (bone == Body || bone == Head) return !(form == FormBlob && bone == Head);
+        if (bone < ExtraA) return form != FormVent;
         switch (form)
         {
             case FormSac: return bone == ExtraA;
