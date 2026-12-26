@@ -42,6 +42,11 @@ public class SLHCombatFX : UdonSharpBehaviour
     public Transform[] numbers = new Transform[10];
     // The hunter's mark: a ring hanging over a marked enemy for as long as the mark lasts.
     public Transform huntMark;
+    // Dangerous ground, sixteen places as the authority lays it: each a skin set where the ground harms, with a bubble's
+    // dome and a flame's fire, shown by the ground's kind.
+    public Transform[] hazardSkins = new Transform[16];
+    public MeshRenderer[] hazardDomes = new MeshRenderer[16];
+    public ParticleSystem[] hazardFire = new ParticleSystem[16];
     // The staff's burst is heard wherever it lands.
     public AudioSource voice;
     public AudioClip soundBurst;
@@ -129,6 +134,34 @@ public class SLHCombatFX : UdonSharpBehaviour
         AnimateLights(t);
         AnimateNumbers(t);
         PlaceHuntMark(t);
+        DrawHazards(t);
+    }
+
+    // The dangerous ground, as the authority lays it: a bubble as a pale dome that trembles, a flame as fire standing on
+    // the spot, each as wide as the authority says and gone when its time is past.
+    private void DrawHazards(float t)
+    {
+        if (hazardSkins == null) return;
+        double now = game.Now();
+        for (int h = 0; h < hazardSkins.Length && h < 16; h++)
+        {
+            Transform skin = hazardSkins[h];
+            if (skin == null) continue;
+            int kind = game.hazardKind[h];
+            bool on = kind != 0 && game.hazardUntil[h] > now;
+            if (skin.gameObject.activeSelf != on) skin.gameObject.SetActive(on);
+            if (!on) continue;
+            float radius = game.hazardRadius[h], pulse = 1f + .06f * Mathf.Sin(t * 5f + h);
+            skin.position = game.hazardPos[h];
+            skin.localScale = new Vector3(radius * 2f * pulse, kind == SLHCombat.HazardBubble ? radius * 2f * pulse : 1f, radius * 2f * pulse);
+            if (hazardDomes != null && h < hazardDomes.Length && hazardDomes[h] != null) hazardDomes[h].enabled = kind == SLHCombat.HazardBubble;
+            if (hazardFire != null && h < hazardFire.Length && hazardFire[h] != null)
+            {
+                bool burning = kind == SLHCombat.HazardFlame;
+                if (burning && !hazardFire[h].isEmitting) hazardFire[h].Play();
+                else if (!burning && hazardFire[h].isEmitting) hazardFire[h].Stop();
+            }
+        }
     }
 
     // The size each line of text was built at, so that it can be grown for a big number and set back again.

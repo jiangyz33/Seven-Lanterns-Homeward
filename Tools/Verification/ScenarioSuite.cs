@@ -281,7 +281,8 @@ internal static class ScenarioSuite
             Check.True(!(f.Game.blockUntil[0] > Clock(f)), "The guard came down after its four fifths of a second" + on);
             Check.True(f.Game.enemyBreakUntil[0] > Clock(f), "A five-second break is still on" + on);
             Check.Near(0, Vector3.Distance(f.Game.enemyPositions[0], atSpawn[0]), "A broken enemy stands still" + on);
-            Check.True(Vector3.Distance(f.Game.enemyPositions[1], player) < Vector3.Distance(atSpawn[1], player) - 1f, "A walking enemy closes in" + on);
+            // The chapter's second creature is the spore sac, which keeps its place and throws; the first walks.
+            Check.Near(0, Vector3.Distance(f.Game.enemyPositions[1], atSpawn[1]), "The spore sac keeps its place while it throws" + on);
             Check.True(Vector3.Distance(f.Game.enemyPositions[3], player) < Vector3.Distance(atSpawn[3], player) - 0.2f, "The other walking enemy closes in" + on);
             Check.True(f.Game.enemyCastSerials[2] > 0, "The archer has cast" + on);
             f.Step(3.5);
@@ -1873,7 +1874,7 @@ internal static class ScenarioSuite
         Check.Near(0, view.postureFill.fillAmount, "The posture bar starts empty");
         Check.True(view.healthRow.activeSelf && view.postureRow.activeSelf, "A real enemy shows both bars");
         Check.True(!view.statusRow.activeSelf && view.postureText.gameObject.activeSelf, "While the enemy stands idle the cast's place is hidden, and the posture's numbers shown");
-        Check.True(view.label.text.StartsWith("侵蚀守卫"), "The name is the enemy's own");
+        Check.True(view.label.text.StartsWith(view.SpeciesNames[f.Combat.SpeciesOf(e)]), "The name is the enemy's own, by its species: " + view.label.text);
         // The plate is its built size whatever the distance, and keeps its upright whatever the height of the eye.
         view.plate.position = new Vector3(0, 2.9f, 0);
         f.Owner.Position = new Vector3(0, 0, -3f); HeadlessWorld.Invoke(view, "Update");
@@ -1948,10 +1949,10 @@ internal static class ScenarioSuite
         Check.Equal("<color=#C3A6FF>断环之影</color>", view.label.text, "The illusion is named for what it is, in violet");
 
         // An elite's name is written in violet; the spine is tinted by what the enemy is.
-        f.Game.enemyKinds[e] = 3; HeadlessWorld.Invoke(view, "Update");
-        Check.True(view.label.text.StartsWith("<color=#C3A6FF>灯芯守卫"), "An elite's name is violet");
+        f.Game.enemyKinds[e] = 3; f.Game.enemySpecies[e] = f.Game.chapter * 4 + 3; HeadlessWorld.Invoke(view, "Update");
+        Check.True(view.label.text.StartsWith("<color=#C3A6FF>" + view.SpeciesNames[f.Combat.SpeciesOf(e)]), "An elite's name is violet, and its species' own");
         Check.True(SameColour(new UnityEngine.Color(.76f, .65f, 1f), view.spine.color), "So is its spine");
-        f.Game.enemyKinds[e] = 0;
+        f.Game.enemyKinds[e] = 0; f.Game.enemySpecies[e] = f.Game.chapter * 4;
 
         // The last keeper's charge takes the same place, in the third phase of the seventh chapter.
         SLHEnemyView keeper = PlateView(f, 6);
@@ -2456,10 +2457,11 @@ internal static class ScenarioSuite
         f.Action(f.Owner, 2, 1);
         Check.Equal(1, f.Game.stage, "Cleared chapter 1 can be replayed on hard");
         f.Action(f.Owner, 3);
-        Check.Near((52 + 6) * 1.45, f.Game.enemyMaxHealth[0], "Hard scales enemy health by 1.45");
+        Check.Near((52 + 6) * f.Combat.speciesLife[f.Combat.SpeciesOf(0)] * 1.45, f.Game.enemyMaxHealth[0], "Hard scales enemy health by 1.45, the species' own life with it");
         f.Step(3.5);
+        f.Game.invulnerableUntil[0] = 0; float beforeHard = f.Game.health[0];
         f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
-        Check.Near(120 - 26, f.Game.health[0], "Hard scales damage taken by 1.3");
+        Check.Near(beforeHard - 26, f.Game.health[0], "Hard scales damage taken by 1.3");
         f.FightUntilStage(4);
         Check.Equal(5 + 16, f.Game.materials[0], "Replay route drops 2 per already-credited enemy on hard");
         Check.Equal(3, f.Game.essence[0], "Replay elite drops 2 essence on hard");
@@ -2482,10 +2484,12 @@ internal static class ScenarioSuite
         f.Action(f.Owner, 2, 2);
         Check.Equal(2, f.Game.chapter, "Chapter 2 starts on easy");
         f.Action(f.Owner, 3);
-        Check.Near((52 + 12) * 0.8, f.Game.enemyMaxHealth[0], "Easy scales enemy health by 0.8");
+        Check.Near((52 + 12) * f.Combat.speciesLife[f.Combat.SpeciesOf(0)] * 0.8, f.Game.enemyMaxHealth[0], "Easy scales enemy health by 0.8, the species' own life with it");
         f.Step(3.5);
+        // The chapter's creatures may have reached the traveller where they stand; what is measured is the one blow below.
+        f.Game.invulnerableUntil[0] = 0; float beforeEasy = f.Game.health[0];
         f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
-        Check.Near(120 - 13, f.Game.health[0], "Easy scales damage taken by 0.65");
+        Check.Near(beforeEasy - 13, f.Game.health[0], "Easy scales damage taken by 0.65");
         int before = f.Game.materials[1];
         f.FightUntilStage(4);
         Check.Equal(before + 8, f.Game.materials[1], "Replay route drops 1 per enemy on easy");
@@ -2665,7 +2669,7 @@ internal static class ScenarioSuite
         Vector3 centre = f.Game.EncounterPosition();
         f.Owner.Position = centre + new Vector3(0, 0, -3); f.Owner.Rotation = Quaternion.identity;
         f.Game.enemyActive[1] = true; f.Game.enemyActive[2] = true; f.Game.enemyActive[3] = true;
-        for (int e = 0; e < 4; e++) { f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000; f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; }
+        for (int e = 0; e < 4; e++) { f.Game.enemyKinds[e] = 0; f.Game.enemySpecies[e] = 4; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000; f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; }
         // Held where they are laid, so that only the skill moves them; the vines below are the one test of walking.
         for (int e = 0; e < 4; e++) f.Game.enemyRootUntil[e] = f.Game.Now() + 100;
         // The traveller's sword: the wave passes through the enemy it struck and the two nearest behind it.
@@ -2761,7 +2765,7 @@ internal static class ScenarioSuite
         int e = 0;
         // One melee guard in the middle of its ground, the owner straight in front of it, far enough to be charged.
         for (int other = 1; other < 7; other++) f.Game.enemyActive[other] = false;
-        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 500;
+        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemySpecies[e] = 6; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 500;
         f.Game.enemyNextAttacks[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Game.enemyLungeUntil[e] = 0;
         f.Owner.Position = centre + new Vector3(0, 0, 4);
         // The charge is told as long as the rush will be: past where its target stands, and no further than seven metres.
@@ -2797,7 +2801,7 @@ internal static class ScenarioSuite
 
         // A guard charging outwards stops at the edge of the ground it keeps to.
         f.Step(1);
-        f.Game.enemyActive[1] = true; f.Game.enemyKinds[1] = 0; f.Game.enemyPositions[1] = centre + new Vector3(-10f, 0, 0);
+        f.Game.enemyActive[1] = true; f.Game.enemyKinds[1] = 0; f.Game.enemySpecies[1] = 6; f.Game.enemyPositions[1] = centre + new Vector3(-10f, 0, 0);
         f.Game.enemyNextAttacks[1] = 0; f.Game.enemyCastEnds[1] = 0;
         inLine.Position = centre + new Vector3(-14f, 0, 0);
         waited = 0;
@@ -2837,20 +2841,20 @@ internal static class ScenarioSuite
         f.Step(2.5);
 
         // A sweep steps in a short way, and a shot from a distance carries nobody.
-        f.Game.enemyKinds[e] = 1; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
+        f.Game.enemyKinds[e] = 1; f.Game.enemySpecies[e] = 8; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
         f.Game.enemyNextAttacks[e] = 0; f.Game.enemyBreakUntil[e] = 0;
         inLine.Position = f.Game.enemyPositions[e] + new Vector3(2f, 0, 0);
         waited = 0;
         while (f.Game.enemyShapes[e] != 2 && waited++ < 60) f.Step(0.05);
-        Check.Equal(2, f.Game.enemyShapes[e], "The heavy guard sweeps");
+        Check.Equal(2, f.Game.enemyShapes[e], "The shield-bearer sweeps");
         Check.Near(SLHCombat.StepReach, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]), "Its rush is a short step", .01f);
         Check.True(SLHCombat.StepReach <= 1.2f, "A step, and not a charge");
         f.Step(2.5);
-        f.Game.enemyKinds[e] = 2; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
+        f.Game.enemyKinds[e] = 2; f.Game.enemySpecies[e] = 5; f.Game.enemyPositions[e] = centre + new Vector3(8f, 0, 0);
         f.Game.enemyNextAttacks[e] = 0; f.Game.enemyBreakUntil[e] = 0;
         waited = 0;
         while (f.Game.enemyShapes[e] != 3 && waited++ < 60) f.Step(0.05);
-        Check.Equal(3, f.Game.enemyShapes[e], "The ranged guard shoots");
+        Check.Equal(3, f.Game.enemyShapes[e], "The spore sac shoots");
         Check.Near(0, Vector3.Distance(f.Game.enemyLungeTo[e], f.Game.enemyOrigins[e]), "And is carried nowhere", .01f);
     }
 
@@ -2864,7 +2868,7 @@ internal static class ScenarioSuite
         Vector3 centre = f.Game.EncounterPosition();
         int e = 0;
         for (int other = 1; other < 7; other++) f.Game.enemyActive[other] = false;
-        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000;
+        f.Game.enemyPositions[e] = centre; f.Game.enemyKinds[e] = 0; f.Game.enemySpecies[e] = 6; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e] = 1000;
         f.Game.enemyPosture[e] = 0; f.Game.enemyBreakUntil[e] = 0; f.Game.enemyCastEnds[e] = 0; f.Game.enemyLungeUntil[e] = 0;
         f.Game.enemyNextAttacks[e] = 0;
         // The owner, with the bud sword, stands three metres in front of the guard: near enough to reach it, far enough
@@ -2920,6 +2924,321 @@ internal static class ScenarioSuite
         Check.Equal(cancels, f.Game.enemyCancels[6], "And nothing of it is called off");
         Check.True(f.Game.enemySlowUntil[6] > f.Game.Now(), "It is only slowed");
         f.Game.enemyActive[6] = false;
+    }
+
+    // A guardian awake in its arena in the chapter given, as the seventh stage has it.
+    private static void Guardian(RuntimeFixture f, int chapter)
+    {
+        // Every lamp lit for everyone in the party: a later chapter is entered only as far as the least of them has come.
+        for (int s = 0; s < 4; s++) { f.Game.clearMasks[s] = 127; f.Game.unlockMasks[s] = 127; }
+        f.Action(f.Owner, 2, chapter); f.Action(f.Owner, 3); f.Step(0.05);
+        Check.Equal(chapter, f.Game.chapter, "The guardian's chapter is entered: " + chapter);
+        // The seventh stage, with its guardian begun as the authority begins it.
+        f.Game.stage = 7;
+        f.Combat.BeginBoss();
+        f.Game.enemyNextAttacks[6] = 0;
+        f.Owner.Position = f.Game.ArenaPosition() + new Vector3(0, 0, 8);
+    }
+
+    [Scenario("Creatures of the first two chapters: each species its own blows, its pace and its one rule, from the puppet's slow sweep to the captain's open back")]
+    private static void CreaturesOneAndTwo()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.05);
+        f.Summon(f.Owner, 0);
+        Vector3 centre = f.Game.EncounterPosition();
+        float told = f.Game.TelegraphScale();
+        int e = 0;
+
+        // 枝偶, the puppet: its arm goes up for nine tenths of a second before the sweep, and then it rests.
+        f.Creature(e, 4, centre); f.Owner.Position = centre + new Vector3(0, 0, 4);
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0), "The puppet begins a blow");
+        Check.Equal(2, f.Game.enemyShapes[e], "The puppet sweeps");
+        Check.Near(.9f * told, f.Game.enemyCastEnds[e] - f.Game.Now(), "Its arm is up for nine tenths of a second", .07f);
+
+        // 孢囊, the spore sac: three shots in a row, a second in the telling of each and half a second between, from
+        // its own place, and then two and a half seconds of rest.
+        f.Creature(e, 5, centre); f.Owner.Position = centre + new Vector3(0, 0, 6);
+        Vector3 place = f.Game.enemyPositions[e];
+        int serial = f.Game.enemyCastSerials[e];
+        double[] begun = new double[4]; int wrong = 0, waited = 0;
+        while (f.Game.enemyCastSerials[e] - serial < 3 && waited++ < 200)
+        {
+            f.Step(0.05);
+            int count = f.Game.enemyCastSerials[e] - serial;
+            if (count >= 1 && count <= 3 && begun[count] == 0) begun[count] = f.Game.Now();
+            if (f.Game.enemyShapes[e] != 0 && f.Game.enemyShapes[e] != 3) wrong++;
+        }
+        Check.Equal(serial + 3, f.Game.enemyCastSerials[e], "The sac throws three shots in a row");
+        Check.Equal(0, wrong, "And each is a shot");
+        Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "And it never leaves its place", .01f);
+        Check.Near(1.5f * told, begun[2] - begun[1], "The second comes a second and a half after the first", .25f);
+        Check.Near(1.5f * told, begun[3] - begun[2], "And the third as much again", .25f);
+        f.Step((1f + 2.2f) * told);
+        Check.Equal(serial + 3, f.Game.enemyCastSerials[e], "After the third it rests");
+        f.Step(.8f);
+        Check.Equal(serial + 4, f.Game.enemyCastSerials[e], "And only then throws again");
+
+        // 苔甲兽, the beast in a shell: its front turns a blow to a third, its back takes it whole, and it comes round
+        // slowly to whoever has crossed behind it.
+        f.Creature(e, 6, centre); f.Game.enemyNextAttacks[e] = 1e9;
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f * .3f, 500f - f.Game.enemyHealth[e], "A blow from before it is turned to a third", .01f);
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Near(14f * 1.3f, 500f - f.Game.enemyHealth[e], "A blow from behind it is taken whole", .01f);
+        f.Game.enemyForwards[e] = Vector3.forward; f.Game.enemyHealth[e] = 500f;
+        f.Owner.Position = f.Game.enemyPositions[e] - Vector3.forward * 10f;
+        f.Step(0.5);
+        float turned = Vector3.Angle(Vector3.forward, f.Game.enemyForwards[e]);
+        Check.True(turned > 55f && turned < 85f, "In half a second it has come round by about seventy degrees, no faster: " + turned.ToString("0"));
+        f.Step(1.2);
+        Check.True(Vector3.Angle(f.Game.enemyForwards[e], f.Owner.Position - f.Game.enemyPositions[e]) < 5f, "And in another second it faces whoever stands behind it");
+        // Crossed behind twice in three seconds, it whips its tail over the ground behind it, and nowhere else.
+        f.Creature(e, 6, centre); f.Game.enemyNextAttacks[e] = f.Game.Now() - 1;
+        f.Strike(f.Owner, e, true);
+        Check.Equal(0, f.Game.enemyShapes[e], "Crossed behind once, it does not whip yet");
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Equal(SLHCombat.Tail, f.Game.enemyShapes[e], "Crossed behind twice, it whips its tail");
+        // The ground it tells is the ground behind it, two metres back and no further than four, and none before it.
+        Vector3 back = f.Game.enemyOrigins[e], facing = f.Game.enemyForwards[e]; Vector3 aim = f.Game.enemyAims[e];
+        float reach = f.Game.enemyMeasure[e];
+        Check.True(f.Combat.InHazard(back - facing * 2f, SLHCombat.Tail, back, aim, facing, 0f, -1, reach), "Two metres behind it is struck");
+        Check.True(!f.Combat.InHazard(back - facing * (reach + 1f), SLHCombat.Tail, back, aim, facing, 0f, -1, reach), "Beyond its reach is not");
+        Check.True(!f.Combat.InHazard(back + facing * 3f, SLHCombat.Tail, back, aim, facing, 0f, -1, reach), "Nor three metres before it");
+        f.Game.invulnerableUntil[0] = 0;
+        float own = f.Game.health[0];
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 2), "The whip lands");
+        Check.True(own - f.Game.health[0] > 5f, "Whoever crossed behind it, and stands there, is struck: " + (own - f.Game.health[0]).ToString("0.0"));
+
+        // 树壳守卫, the tree-shell guard: a bash with its shield, then a sweep of its arm; and a blow stood with a
+        // guard up opens its belly to whoever stood it, for four seconds.
+        f.Creature(e, 7, centre); f.Owner.Position = centre + new Vector3(0, 0, 5);
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "The tree-shell guard begins a blow");
+        Check.Equal(1, f.Game.enemyShapes[e], "It bashes with its shield first");
+        f.Owner.Position = f.Game.enemyOrigins[e] + new Vector3(6f, 0, 6f);
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The bash lands");
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "It begins its second blow");
+        Check.Equal(2, f.Game.enemyShapes[e], "And then sweeps with its arm");
+        f.Game.enemyCastEnds[e] = 0; f.Game.enemyShapes[e] = 0; f.Game.enemyNextAttacks[e] = 1e9;
+        f.Strike(f.Owner, e, false);
+        float life = f.Game.enemyHealth[e];
+        f.Game.blockUntil[0] = f.Game.Now() + 2;
+        f.Game.Hurt(0, 20f, f.Game.enemyPositions[e], e);
+        Check.Equal(5, f.Game.enemyStance[e], "A blow of it stood with a guard up opens its belly");
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f * 2f, life - f.Game.enemyHealth[e], "And while its belly is open it takes double", .01f);
+        f.Step(4.2);
+        Check.Equal(0, f.Game.enemyStance[e], "Four seconds, and its belly is closed again");
+        life = f.Game.enemyHealth[e];
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f, life - f.Game.enemyHealth[e], "And it takes a blow as any other does", .01f);
+
+        // 碎石矿偶, the shield-bearer: its shield is up as it walks, down while it blows and in the moment after.
+        f.Creature(e, 8, centre); f.Game.enemyNextAttacks[e] = 1e9; f.Game.lastAttack[0] = -1e9;
+        f.Step(0.2);
+        Check.Equal(2, f.Game.enemyStance[e], "The shield-bearer walks with its shield up");
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f * .15f, 500f - f.Game.enemyHealth[e], "A blow from before its shield gets through a seventh", .01f);
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Near(14f * 1.15f, 500f - f.Game.enemyHealth[e], "A blow from behind it is taken whole", .01f);
+        float before = f.Game.enemyHealth[e];
+        f.Game.enemyNextAttacks[e] = 0;
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "It begins to sweep");
+        Check.Equal(2, f.Game.enemyShapes[e], "With a sweep");
+        Check.Equal(0, f.Game.enemyStance[e], "And its shield down for it");
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f, before - f.Game.enemyHealth[e], "Mid-blow, a blow from before it lands whole", .01f);
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The sweep lands");
+        Check.Equal(0, f.Game.enemyStance[e], "Its shield stays down a moment after the blow");
+        before = f.Game.enemyHealth[e];
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f, before - f.Game.enemyHealth[e], "And in that moment a blow lands whole", .01f);
+        f.Step(0.8);
+        Check.Equal(2, f.Game.enemyStance[e], "Then the shield is up again");
+
+        // 风翼哨鸟, the sentinel bird: it keeps its perch, and struck takes another; three thrusts, then a dive; after
+        // the dive it is on the ground for two and a half seconds.
+        f.Creature(e, 9, centre + new Vector3(3f, 0, 0)); f.Game.enemyNextAttacks[e] = 1e9;
+        f.Owner.Position = centre + new Vector3(0, 0, 6);
+        place = f.Game.enemyPositions[e];
+        f.Step(1.5);
+        Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "The sentinel bird keeps its perch", .01f);
+        f.Strike(f.Owner, e, false);
+        Check.True(Vector3.Distance(place, f.Game.enemyPositions[e]) > 1f, "Struck, it takes another perch");
+        f.Game.enemyHealth[e] = 500f; f.Game.health[0] = f.Game.MaxHealth(0);
+        f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 6);
+        f.Game.enemyNextAttacks[e] = 0;
+        serial = f.Game.enemyCastSerials[e];
+        int[] thrown = new int[5]; int blows = 0;
+        waited = 0;
+        while (blows < 4 && waited++ < 240)
+        {
+            f.Step(0.05);
+            if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) thrown[blows++] = f.Game.enemyShapes[e];
+        }
+        Check.Equal(4, blows, "The bird throws four blows in a row: " + string.Join(",", thrown));
+        Check.Equal(8, thrown[0], "A thrust");
+        Check.Equal(8, thrown[1], "A thrust");
+        Check.Equal(8, thrown[2], "A thrust");
+        Check.Equal(1, thrown[3], "And a dive");
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The dive lands");
+        Check.Equal(6, f.Game.enemyStance[e], "And the bird is on the ground");
+        place = f.Game.enemyPositions[e];
+        f.Strike(f.Owner, e, false);
+        Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "Struck on the ground, it stays on the ground", .01f);
+        Check.True(f.Wait(() => f.Game.enemyStance[e] == 0, 4), "Two and a half seconds, and it is off the ground again");
+
+        // 采石偶, the thrower: it backs off from whoever comes within seven metres, closes on whoever stands beyond
+        // twelve, and holds its range between; after its throw it stands spent for two seconds, its back open.
+        f.Creature(e, 10, centre); f.Game.enemyNextAttacks[e] = 1e9;
+        f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 4);
+        f.Step(1);
+        Check.True(Vector3.Distance(f.Owner.Position, f.Game.enemyPositions[e]) > 5f, "Too close, it backs away");
+        f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 15);
+        f.Step(1);
+        Check.True(Vector3.Distance(f.Owner.Position, f.Game.enemyPositions[e]) < 14f, "Too far, it closes");
+        f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 9);
+        place = f.Game.enemyPositions[e];
+        f.Step(1);
+        Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "At nine metres it holds its ground", .01f);
+        f.Game.enemyNextAttacks[e] = 0;
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "It begins a throw");
+        Check.Equal(3, f.Game.enemyShapes[e], "A throw");
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The throw lands");
+        Check.Equal(4, f.Game.enemyStance[e], "And it stands spent");
+        before = f.Game.enemyHealth[e];
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Near(14f * 1.5f, before - f.Game.enemyHealth[e], "Spent, its back takes half as much again", .01f);
+        f.Step(2.2);
+        Check.Equal(0, f.Game.enemyStance[e], "Two seconds, and it is itself again");
+
+        // 巡矿卫长, the captain of the quarry: its front turns a blow to a third; after its sweep its back is open
+        // for two and a half seconds.
+        f.Creature(e, 11, centre); f.Game.enemyNextAttacks[e] = 1e9;
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f * .3f, 500f - f.Game.enemyHealth[e], "A blow from before the captain is turned to a third", .01f);
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Near(14f * 1.3f, 500f - f.Game.enemyHealth[e], "A blow from behind it is taken whole", .01f);
+        f.Game.enemyNextAttacks[e] = 0;
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 3), "It begins a sweep");
+        Check.Equal(2, f.Game.enemyShapes[e], "A sweep");
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 3), "The sweep lands");
+        Check.Equal(4, f.Game.enemyStance[e], "And its back is open");
+        before = f.Game.enemyHealth[e];
+        f.Game.lastAttack[0] = -1e9;
+        f.Strike(f.Owner, e, true);
+        Check.Near(14f * 2.5f, before - f.Game.enemyHealth[e], "While it is, a blow from behind takes two and a half times", .01f);
+    }
+
+    [Scenario("The stag and the griffin: their own blows in turn — the charge, the sweep of horns and the stamp that shakes the ground about the stag, and the charge twice over below half its life; the griffin's dives and its blades of wind in three lanes with a gap to stand in, and its false dive")]
+    private static void StagAndGriffin()
+    {
+        // 鹿王, the stag.
+        var f = new RuntimeFixture(); f.StartSolo();
+        Guardian(f, 1);
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] != 0, 4), "The stag begins a blow");
+        Check.Equal(1, f.Game.enemyShapes[6], "It charges first");
+        Vector3 origin = f.Game.enemyOrigins[6], line = f.Game.enemyForwards[6];
+        f.Owner.Position = origin + new Vector3(line.z, 0, -line.x) * 6;
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] == 0, 3), "The charge lands");
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] != 0, 4), "It begins its second blow");
+        Check.Equal(2, f.Game.enemyShapes[6], "Then sweeps with its horns");
+        f.Owner.Position = f.Game.enemyOrigins[6] - f.Game.enemyForwards[6] * 6;
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] == 0, 3), "The sweep lands");
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] != 0, 4), "It begins its third blow");
+        Check.Equal(SLHCombat.Burst, f.Game.enemyShapes[6], "And then stamps");
+        Check.Near(4.5f, f.Game.enemyMeasure[6], "The stamp shakes the ground four and a half metres about it", .01f);
+        origin = f.Game.enemyOrigins[6];
+        Vector3 horns = f.Game.enemyForwards[6];
+        Check.True(!f.Combat.InHazard(origin + new Vector3(0, 0, 6.5f), SLHCombat.Burst, origin, f.Game.enemyAims[6], horns, 0f, -1, f.Game.enemyMeasure[6]), "Six and a half metres off, the ground is still");
+        f.Owner.Position = origin + new Vector3(3f, 0, 0); f.Game.invulnerableUntil[0] = 0;
+        float own = f.Game.health[0];
+        Check.True(f.Wait(() => f.Game.enemyShapes[6] == 0, 3), "The stamp lands");
+        Check.True(own - f.Game.health[0] > 10f, "Someone three metres off is shaken: " + (own - f.Game.health[0]).ToString("0.0"));
+        // Below half its life it charges twice one after the other.
+        f.Game.bossPhase = 2; f.Game.enemyNextAttacks[6] = 0;
+        int waited = 0; double first = 0; bool doubled = false;
+        while (!doubled && waited++ < 8)
+        {
+            if (!f.Wait(() => f.Game.enemyShapes[6] != 0, 6)) break;
+            first = f.Game.Now();
+            bool firstOfTwo = f.Game.enemyShapes[6] == 1 && f.Game.bossCycle % 4 == 1;
+            f.Owner.Position = f.Game.enemyOrigins[6] + new Vector3(f.Game.enemyForwards[6].z, 0, -f.Game.enemyForwards[6].x) * 6;
+            Check.True(f.Wait(() => f.Game.enemyShapes[6] == 0, 3), "The blow lands");
+            if (!firstOfTwo) continue;
+            Check.True(f.Game.enemyNextAttacks[6] - f.Game.Now() <= .5, "The first of two charges is followed at once by the second: " + (f.Game.enemyNextAttacks[6] - f.Game.Now()).ToString("0.00") + " s");
+            Check.True(f.Wait(() => f.Game.enemyShapes[6] != 0, 2), "The second charge comes");
+            Check.Equal(1, f.Game.enemyShapes[6], "And is a charge");
+            Check.True(f.Game.Now() - first < 3f, "Soon after the first");
+            doubled = true;
+        }
+        Check.True(doubled, "Below half its life, the stag charges twice in a row");
+
+        // 石鹫, the griffin.
+        var g = new RuntimeFixture(); g.StartSolo();
+        Guardian(g, 2);
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] != 0, 4), "The griffin begins a blow");
+        Check.Equal(1, g.Game.enemyShapes[6], "It dives first");
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] == 0, 3), "The dive lands");
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] != 0, 4), "It begins its second blow");
+        Check.Equal(1, g.Game.enemyShapes[6], "And dives again");
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] == 0, 3), "The dive lands");
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] != 0, 4), "It begins its third blow");
+        Check.Equal(SLHCombat.Lanes, g.Game.enemyShapes[6], "And then sends blades of wind down three lanes");
+        Check.Near(16f, g.Game.enemyMeasure[6], "Sixteen metres long", .01f);
+        int gap = g.Game.enemyLane[6];
+        Check.True(gap >= 0 && gap <= 2, "With a gap in one of the three lanes: " + gap);
+        // The gap is the ground to stand on; the lanes beside it are struck.
+        for (int lane = -1; lane <= 1; lane++)
+        {
+            bool struck = g.Combat.InHazard(g.Game.enemyOrigins[6] + LaneSide(g, lane), SLHCombat.Lanes, g.Game.enemyOrigins[6], g.Game.enemyAims[6], g.Game.enemyForwards[6], 0f, gap, g.Game.enemyMeasure[6]);
+            Check.Equal(lane + 1 != gap, struck, "The lane " + (lane + 1) + " is " + (lane + 1 == gap ? "the gap, and struck by nothing" : "struck"));
+        }
+        g.Game.health[0] = g.Game.MaxHealth(0); g.Game.invulnerableUntil[0] = 0;
+        g.Owner.Position = g.Game.enemyOrigins[6] + LaneSide(g, gap - 1);
+        float safe = g.Game.health[0];
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] == 0, 4), "The blades pass");
+        Check.Near(safe, g.Game.health[0], "Whoever stands in the gap is not struck: " + (safe - g.Game.health[0]).ToString("0.0"));
+        // The next volley, with the traveller standing in a lane this time.
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] == SLHCombat.Lanes, 20), "It sends its blades again");
+        g.Game.health[0] = g.Game.MaxHealth(0); g.Game.invulnerableUntil[0] = 0;
+        // A lane beside the gap of this volley: the gap's own number counts the lanes from the striker's left.
+        g.Owner.Position = g.Game.enemyOrigins[6] + LaneSide(g, g.Game.enemyLane[6] == 2 ? 0 : g.Game.enemyLane[6] + 1);
+        float struckAt = g.Game.health[0];
+        Check.True(g.Wait(() => g.Game.enemyShapes[6] == 0, 4), "The blades pass");
+        Check.True(struckAt - g.Game.health[0] > 10f, "Whoever stands in a lane is: " + (struckAt - g.Game.health[0]).ToString("0.0"));
+        // Below half its life, every other blow of two is a false dive: told, and striking nobody.
+        g.Game.bossPhase = 2; g.Game.enemyNextAttacks[6] = 0;
+        waited = 0; bool feinted = false;
+        while (!feinted && waited++ < 8)
+        {
+            if (!g.Wait(() => g.Game.enemyShapes[6] != 0, 6)) break;
+            int shape = g.Game.enemyShapes[6];
+            g.Game.health[0] = g.Game.MaxHealth(0); g.Game.downUntil[0] = 0;
+            g.Owner.Position = g.Game.enemyOrigins[6] + g.Game.enemyForwards[6] * 3;
+            g.Game.invulnerableUntil[0] = 0;
+            float health = g.Game.health[0];
+            Check.True(g.Wait(() => g.Game.enemyShapes[6] == 0, 4), "The blow lands");
+            if (shape != 7) continue;
+            Check.Near(health, g.Game.health[0], "A false dive strikes whoever stands in its line");
+            feinted = true;
+        }
+        Check.True(feinted, "Below half its life, the griffin tells a dive it does not make");
+    }
+
+    // A point eight metres down the griffin's line, so many lanes over from its middle: the lanes' centres are 3.2 m apart.
+    private static Vector3 LaneSide(RuntimeFixture g, int lanes)
+    {
+        Vector3 forward = g.Game.enemyForwards[6], side = new Vector3(forward.z, 0, -forward.x);
+        return forward * 8 + side * lanes * 3.2f;
     }
 
     // An enemy view with the kit of a strike, out of plain test objects: a flash, dust, fire, a shot, a line, vines and
@@ -3608,15 +3927,18 @@ internal static class ScenarioSuite
         f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
         f.Summon(f.Owner, 0);
         Vector3 centre = f.Game.EncounterPosition();
-        // A heavy guard, facing the traveller two metres away.
+        // The wave's others keep their hands still: what is measured is the traveller's blows on one creature. They stay
+        // on their feet, so that the wave is not thought over when that one falls.
+        for (int other = 1; other < 6; other++) f.Game.enemyNextAttacks[other] = 1e9;
+        // The beast in a shell (it carries the shield), facing the traveller two metres away.
         f.Owner.Position = centre + new Vector3(0, 0, -2); f.Owner.Rotation = Quaternion.identity;
-        f.Game.enemyActive[0] = true; f.Game.enemyKinds[0] = 1; f.Game.enemyHealth[0] = f.Game.enemyMaxHealth[0] = 1000; f.Game.enemyCastEnds[0] = 0; f.Game.enemyNextAttacks[0] = 1e9;
+        f.Game.enemyActive[0] = true; f.Game.enemyKinds[0] = 1; f.Game.enemySpecies[0] = 6; f.Game.enemyHealth[0] = f.Game.enemyMaxHealth[0] = 1000; f.Game.enemyCastEnds[0] = 0; f.Game.enemyNextAttacks[0] = 1e9;
         f.Game.enemyPositions[0] = centre; f.Game.enemyForwards[0] = Vector3.back;
         int serial = f.Game.enemyHitSerial[0];
         f.Rpc(f.Owner, "RequestAttack", 0, false);
         Check.Equal(serial + 1, f.Game.enemyHitSerial[0], "The blow is counted");
-        Check.Near(1000 - 14 * 0.45f, f.Game.enemyHealth[0], "Its shield blunts the front of a heavy guard to less than half");
-        Check.Near(14 * 0.45f, f.Game.enemyHitAmount[0], "And what got through is on record");
+        Check.Near(1000 - 14 * 0.3f, f.Game.enemyHealth[0], "Its shield turns a blow from before it to a third");
+        Check.Near(14 * 0.3f, f.Game.enemyHitAmount[0], "And what got through is on record");
         Check.Equal(0, f.Game.enemyHitKind[0], "A plain blow");
         Check.Equal(0, f.Game.combat.NextPart(0), "Its shield is the part it will lose first");
         // A break knocks the shield off.
@@ -3627,18 +3949,18 @@ internal static class ScenarioSuite
         // With the shield gone its front is like any other's, once the break is over.
         f.Step(5.1);
         f.Rpc(f.Owner, "RequestAttack", 0, false);
-        Check.Near(1000 - 14 * 0.45f - 14, f.Game.enemyHealth[0], "The next blow takes the front in full: the shield that blunted it is gone");
+        Check.Near(1000 - 14 * 0.3f - 14, f.Game.enemyHealth[0], "The next blow takes the front in full: the shield that blunted it is gone");
         Check.Near(14, f.Game.enemyHitAmount[0], "On record at the amount it hurt");
         Check.Equal(0, f.Game.enemyHitKind[0], "A plain blow again");
         // A blow on a broken enemy is struck home harder, and marked so.
         f.Game.combat.BreakEnemy(0, 5f, f.Game.Now());
         f.Step(0.7);
         f.Rpc(f.Owner, "RequestAttack", 0, false);
-        Check.Near(1000 - 14 * 0.45f - 14 - 14 * 1.45f, f.Game.enemyHealth[0], "It takes nearly half again as much");
+        Check.Near(1000 - 14 * 0.3f - 14 - 14 * 1.45f, f.Game.enemyHealth[0], "It takes nearly half again as much");
         Check.Equal(2, f.Game.enemyHitKind[0], "And marked as struck while broken");
         f.Step(5.1);
         // Every kind loses what it carries, in order; a plain guard carries nothing.
-        f.Game.enemyKinds[1] = 2; f.Game.enemyKinds[2] = 3; f.Game.enemyKinds[3] = 0;
+        f.Game.enemySpecies[1] = 5; f.Game.enemySpecies[2] = 7; f.Game.enemySpecies[3] = 4;
         Check.Equal(1, f.Game.combat.NextPart(1), "A caster loses its rod");
         Check.Equal(2, f.Game.combat.NextPart(2), "An elite its crest");
         Check.Equal(-1, f.Game.combat.NextPart(3), "A plain guard has nothing to knock off");
@@ -3704,7 +4026,7 @@ internal static class ScenarioSuite
         GameObject[] spare;
         SLHEnemyView whole = WoundView(f, 3, out spare);
         SLHCombatFX fx = SignatureKit(f); f.Clients[1].combatFX = fx;
-        f.Game.enemyKinds[e] = 1; f.Game.enemyKinds[3] = 0; f.Game.enemyMaxHealth[e] = f.Game.enemyMaxHealth[3] = 1000;
+        f.Game.enemySpecies[e] = 4; f.Game.enemySpecies[3] = 4; f.Game.enemyMaxHealth[e] = f.Game.enemyMaxHealth[3] = 1000;
         f.Game.enemyHealth[e] = f.Game.enemyHealth[3] = 1000;
         f.Game.enemyCastEnds[e] = 0; f.Game.enemyNextAttacks[e] = 1e9; f.Game.enemyRootUntil[e] = f.Game.Now() + 100;
         f.Game.enemyCastEnds[3] = 0; f.Game.enemyNextAttacks[3] = 1e9; f.Game.enemyRootUntil[3] = f.Game.Now() + 100;
@@ -3718,7 +4040,7 @@ internal static class ScenarioSuite
         Check.True(!view.wound.enabled, "A whole enemy shows no cracks");
         Check.Near(1.5f, view.skin.GetFloat("_Emission"), "Its core burns as it always did", .001f);
         Check.Near(0f, view.skin.GetFloat("_Flash"), "And nothing flashes", .001f);
-        Check.True(kits[0].activeSelf, "A heavy guard carries its shield");
+        Check.True(!kits[0].activeSelf && !kits[1].activeSelf && !kits[2].activeSelf, "The puppet carries no part to knock off");
         Check.Near(1f, view.chapterModels[0].transform.localScale.x, "At its own size", .001f);
         float droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
         Check.True(droop < .01f, "Standing as the whole one stands: " + droop.ToString("0.000"));
@@ -3803,10 +4125,17 @@ internal static class ScenarioSuite
         // Spawned again, it is whole: its shield back, its cracks gone, nothing flashing.
         f.Game.enemyActive[e] = true; f.Game.enemyPartLost[e] = 0; f.Game.enemyHealth[e] = f.Game.enemyMaxHealth[e];
         both(4);
-        Check.True(kits[0].activeSelf, "Its shield is back");
         Check.True(!view.wound.enabled, "Its cracks are gone");
         Check.Near(0f, view.skin.GetFloat("_Flash"), "Nothing flashing", .001f);
         Check.Equal(0, view.Stage(e), "Whole");
+        // A beast in a shell does carry a part: its shield hangs from its left arm at its own model's place, shows
+        // while it is whole, and not once it is knocked off.
+        GameObject shield = new GameObject("Kit 6"); shield.SetActive(false); view.kits[6] = shield;
+        f.Game.enemySpecies[e] = 6; HeadlessWorld.Invoke(view, "Update");
+        Check.True(shield.activeSelf, "The beast in a shell carries its shield");
+        f.Game.enemyPartLost[e] = 1; HeadlessWorld.Invoke(view, "Update");
+        Check.True(!shield.activeSelf, "And shows it not once it is knocked off");
+        f.Game.enemySpecies[e] = 4; f.Game.enemyPartLost[e] = 0; HeadlessWorld.Invoke(view, "Update");
     }
 
     private static string Record4(params (int index, int value)[] values)

@@ -218,6 +218,26 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public int bossLights;
     [UdonSynced] public double bossMechanicUntil;
     [UdonSynced] public double bossChargeUntil;
+    // What each enemy is, since every chapter has creatures of its own (2026-12-25): its species, laid out flat as the
+    // chapter's four (three ordinary and the elite) times seven, the last chapter borrowing earlier ones, faded; the
+    // stance it holds (1 swelling to burst, 2 shield up, 3 guard against a counter, 4 spent or stuck with its back
+    // open, 5 belly open, 6 grounded) and until when; which enemy a hollow copy mirrors; the lane a thrust or an
+    // ordered strike is on; and how far a blow reaches, a thrust's length, a burst's radius, a gap's lane.
+    [UdonSynced] public int[] enemySpecies = new int[7];
+    [UdonSynced] public int[] enemyStance = new int[7];
+    [UdonSynced] public double[] enemyStanceUntil = new double[7];
+    [UdonSynced] public int[] enemyGhostOf = new int[7] { -1, -1, -1, -1, -1, -1, -1 };
+    [UdonSynced] public int[] enemyLane = new int[7];
+    [UdonSynced] public float[] enemyMeasure = new float[7];
+    [UdonSynced] public int[] enemyOrder = new int[7];
+    // Dangerous ground: sixteen places at most, each of a kind, a place, a radius, an end and the enemy that laid it.
+    [UdonSynced] public int[] hazardKind = new int[16];
+    [UdonSynced] public Vector3[] hazardPos = new Vector3[16];
+    [UdonSynced] public float[] hazardRadius = new float[16];
+    [UdonSynced] public double[] hazardUntil = new double[16];
+    [UdonSynced] public int[] hazardOwner = new int[16];
+    // Each traveller slowed until when, by a bubble's foam.
+    [UdonSynced] public double[] slowUntil = new double[4];
 
     private bool dirty;
     private float nextSerialize;
@@ -941,10 +961,12 @@ public class SLHGame : UdonSharpBehaviour
                     if (rosterIds[s] >= 0) CreditKill(s, 1 << ordinal);
                 routeKilled++;
             }
+            // Hollow copies are not counted: a wave is over when its last creature is down, and the copies go with it.
             bool any = false;
-            for (int i = 0; i < 6; i++) if (enemyActive[i]) any = true;
+            for (int i = 0; i < 6; i++) if (enemyActive[i] && enemyKinds[i] != 6) any = true;
             if (!any)
             {
+                for (int i = 0; i < 6; i++) if (enemyKinds[i] == 6) enemyActive[i] = false;
                 if (routeKilled < 8) { if (combat != null) combat.SpawnWave(); }
                 else { stage = 3; if (combat != null) combat.SpawnElite(); notice = "击败精英。"; Dirty(); }
             }
@@ -1413,6 +1435,8 @@ public class SLHGame : UdonSharpBehaviour
         bool turned = guard == 17 || toSource.sqrMagnitude < 0.1f || Vector3.Dot(facing, toSource.normalized) > 0.1f;
         if (blockUntil[s] > now && quality > 0 && turned)
         {
+            // The blow was guarded: a creature that shows its belly to whoever stands its blow is told of it.
+            if (combat != null) combat.Blocked(attacker, now);
             bool perfect = now - blockStarted[s] <= 0.3f || counterUntil[s] > now;
             if (perfect)
             {
@@ -1504,8 +1528,14 @@ public class SLHGame : UdonSharpBehaviour
     }
     public void StopEnemies()
     {
-        for (int i = 0; i < 7; i++) { enemyActive[i] = false; enemyShapes[i] = 0; enemyCastEnds[i] = 0; }
-        for (int s = 0; s < 4; s++) ringReturnAt[s] = 0;
+        for (int i = 0; i < 7; i++)
+        {
+            enemyActive[i] = false; enemyShapes[i] = 0; enemyCastEnds[i] = 0;
+            enemyStance[i] = 0; enemyStanceUntil[i] = 0; enemyGhostOf[i] = -1; enemyLane[i] = -1; enemyMeasure[i] = 0f; enemyOrder[i] = 0;
+        }
+        // The ground is cleared with them: a bubble or a flame outlives no encounter.
+        for (int h = 0; h < 16; h++) { hazardKind[h] = 0; hazardUntil[h] = 0; hazardOwner[h] = -1; }
+        for (int s = 0; s < 4; s++) { ringReturnAt[s] = 0; slowUntil[s] = 0; }
     }
 
     public Vector3 EncounterPosition()

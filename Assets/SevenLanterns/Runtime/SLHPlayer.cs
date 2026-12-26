@@ -71,6 +71,7 @@ public class SLHPlayer : UdonSharpBehaviour
     private bool blocking;
     // In VR the guard follows its trigger: held means raised, and it comes back by itself after an attack.
     private bool guardHeld;
+    private bool foamed;
     private float guardResume;
     // The right mouse button on desktop as its two reports see it: the event, and the direct read of the mouse in
     // Update. The button is down while either says so; one report never cancels the other.
@@ -305,7 +306,10 @@ public class SLHPlayer : UdonSharpBehaviour
     private void OnDisable() { FlushSave(); RestorePace(); }
 
     // The party's pace on the local player: their own speeds are kept, and each is raised only where it was lower.
-    private void ApplyPace()
+    private void ApplyPace() { ApplyPace(1f); }
+
+    // The same, at a share of the pace: in a bubble's foam a traveller moves at a little over half speed until it wears off.
+    private void ApplyPace(float share)
     {
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local) || !local.isLocal) return;
@@ -314,9 +318,20 @@ public class SLHPlayer : UdonSharpBehaviour
             walkBefore = local.GetWalkSpeed(); runBefore = local.GetRunSpeed(); strafeBefore = local.GetStrafeSpeed();
             paceSet = true;
         }
-        local.SetWalkSpeed(Mathf.Max(walkBefore, WalkPace));
-        local.SetStrafeSpeed(Mathf.Max(strafeBefore, WalkPace));
-        local.SetRunSpeed(Mathf.Max(runBefore, RunPace));
+        local.SetWalkSpeed(Mathf.Max(walkBefore, WalkPace) * share);
+        local.SetStrafeSpeed(Mathf.Max(strafeBefore, WalkPace) * share);
+        local.SetRunSpeed(Mathf.Max(runBefore, RunPace) * share);
+    }
+
+    // Foam on the feet, as the authority tells of it: slowed while it lasts, and the party's pace again when it is gone.
+    private void SenseSlow()
+    {
+        if (!accepted || localSlot < 0 || game.slowUntil == null) return;
+        bool slowed = game.slowUntil[localSlot] > game.Now();
+        if (slowed == foamed) return;
+        foamed = slowed;
+        RestorePace();
+        ApplyPace(slowed ? .55f : 1f);
     }
 
     private void RestorePace()
@@ -430,6 +445,7 @@ public class SLHPlayer : UdonSharpBehaviour
                 if (Input.GetKeyDown(KeyCode.Space)) Dash();
             }
             else SenseStick();
+            SenseSlow();
             if (game.health[localSlot] <= 0) { blocking = false; reviveTarget = -1; }
             if (guardHeld && !blocking && Time.time >= guardResume) { guardResume = Time.time + 0.5f; HoldBlock(true, false); }
             if (blocking && Time.time >= nextBlock)

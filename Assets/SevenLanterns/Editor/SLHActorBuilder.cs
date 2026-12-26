@@ -514,6 +514,35 @@ public static partial class SevenLanternsWorldBuilder
         AudioSource voice = Group(root, "BurstVoice").gameObject.AddComponent<AudioSource>();
         voice.playOnAwake = false; voice.loop = false; voice.spatialBlend = 1f; voice.volume = 1f; voice.minDistance = 4f; voice.maxDistance = 70f; voice.dopplerLevel = 0f;
         fx.voice = voice; fx.soundBurst = sounds[16]; Required(fx, "voice", voice); Required(fx, "soundBurst", fx.soundBurst);
+        // Dangerous ground, sixteen places: a bubble as a dome of pale light, and a flame standing where a vent fired.
+        Transform[] hazardSkins = new Transform[16]; MeshRenderer[] hazardDomes = new MeshRenderer[16]; ParticleSystem[] hazardFire = new ParticleSystem[16];
+        for (int i = 0; i < 16; i++)
+        {
+            Transform skin = Group(root, "Hazard_" + i);
+            Transform bubble = Group(skin, "Bubble");
+            bubble.gameObject.AddComponent<MeshFilter>().sharedMesh = SLHGeneratedArt.Mesh("Dome");
+            MeshRenderer bubbleSkin = bubble.gameObject.AddComponent<MeshRenderer>();
+            bubbleSkin.sharedMaterial = SLHGeneratedArt.Fx("FxBubble_" + i);
+            bubbleSkin.shadowCastingMode = ShadowCastingMode.Off; bubbleSkin.receiveShadows = false;
+            hazardDomes[i] = bubbleSkin;
+            // Fire rising from the spot, as long as the flame stands.
+            ParticleSystem fire = Group(skin, "Fire").gameObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule fireMain = fire.main; fireMain.playOnAwake = false; fireMain.loop = true; fireMain.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .9f);
+            fireMain.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f); fireMain.startSize = new ParticleSystem.MinMaxCurve(.1f, .32f); fireMain.maxParticles = 200;
+            fireMain.startColor = new Color(1f, .6f, .22f);
+            ParticleSystem.EmissionModule fireEmission = fire.emission; fireEmission.rateOverTime = 90;
+            ParticleSystem.ShapeModule fireShape = fire.shape; fireShape.shapeType = ParticleSystemShapeType.Circle; fireShape.radius = 1.3f;
+            Gradient fireFade = new Gradient();
+            fireFade.SetKeys(new[] { new GradientColorKey(new Color(1f, .9f, .5f), 0f), new GradientColorKey(new Color(1f, .45f, .12f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, .4f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule fireColour = fire.colorOverLifetime; fireColour.enabled = true; fireColour.color = new ParticleSystem.MinMaxGradient(fireFade);
+            ParticleSystemRenderer fireSkin = fire.GetComponent<ParticleSystemRenderer>();
+            fireSkin.sharedMaterial = SLHGeneratedArt.Particles("StrikeFire_Additive", new Color(1f, .62f, .26f), "LightPool");
+            fireSkin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; fireSkin.receiveShadows = false;
+            fire.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            hazardSkins[i] = skin; hazardFire[i] = fire; skin.gameObject.SetActive(false);
+        }
+        Required(fx, "hazardSkins", hazardSkins); Required(fx, "hazardDomes", hazardDomes); Required(fx, "hazardFire", hazardFire);
         player.combatFX = fx;
     }
 
@@ -930,9 +959,12 @@ public static partial class SevenLanternsWorldBuilder
         PostureBack = new Color(.12f, .14f, .17f, .95f), CastBack = new Color(.2f, .12f, .05f, .92f);
 
     // The mark that stands for each attack shape, in the order of the shapes the ground shows.
+    // The mark of a shape on the plate, by its place among the marks: 0 the broken core, 1 to 7 the guardian's
+    // shapes, 8 the last keeper's charge, 9 to 13 the creatures' shapes.
     private static string Mark(int shape)
     {
-        return shape == 1 ? "Line" : shape == 2 ? "Fan" : shape == 3 ? "Target" : shape == 4 ? "Ring" : shape == 5 ? "Cross" : shape == 6 ? "Ground" : "Feint";
+        return shape == 1 ? "Line" : shape == 2 ? "Fan" : shape == 3 ? "Target" : shape == 4 ? "Ring" : shape == 5 ? "Cross" : shape == 6 ? "Ground" : shape == 7 ? "Feint"
+            : shape == 9 ? "Thrust" : shape == 10 ? "Lanes" : shape == 11 ? "Order" : shape == 12 ? "Circle" : shape == 13 ? "Tail" : "Line";
     }
 
     private static void BuildEnemyPlate(SLHEnemyView view, int e)
@@ -1058,11 +1090,24 @@ public static partial class SevenLanternsWorldBuilder
         return mesh;
     }
 
+    // A bone of a species, built once per generation and stored as a shared mesh.
+    private static Mesh StoredSpecies(string name, int species, int bone)
+    {
+        Mesh mesh;
+        if (ActorMeshes.TryGetValue(name, out mesh)) return mesh;
+        SLHGeneratedArt.MeshBuilderClass builder = SLHGeneratedArt.Builder();
+        builder.Actor();
+        SLHActorArt.BuildSpeciesBone(builder, species, bone);
+        mesh = SLHGeneratedArt.StoreMesh(builder, SLHGeneratedArt.ActorFolder, name);
+        ActorMeshes.Add(name, mesh);
+        return mesh;
+    }
+
     private static void BuildEnemyPool()
     {
         SLHEnemyView[] views = new SLHEnemyView[7];
         const int bones = 8;
-        int slots = 14 * bones;
+        int slots = 35 * bones;
         for (int e = 0; e < 7; e++)
         {
             Transform root = Group(persistent.transform, "EnemyView_" + e, e == 6 ? new Vector3(0, -30, 0) : new Vector3(e * 2, -30, 0));
@@ -1071,34 +1116,50 @@ public static partial class SevenLanternsWorldBuilder
             Material skin = SLHGeneratedArt.Actor("EnemySkin_" + e, 1.5f);
             Required(view, "skin", skin);
             Transform visuals = Group(root, "ActorVisuals"); view.model = visuals.gameObject;
-            GameObject[] models = new GameObject[14]; Transform[] limbs = new Transform[slots];
+            GameObject[] models = new GameObject[35]; Transform[] limbs = new Transform[slots];
             Vector3[] rest = new Vector3[slots]; Quaternion[] turn = new Quaternion[slots];
-            int[] gait = new int[14]; GameObject[] kits = new GameObject[21];
-            for (int c = 1; c <= 7; c++)
-                for (int boss = 0; boss <= 1; boss++)
+            int[] gait = new int[35]; GameObject[] kits = new GameObject[84];
+            // Every species of every chapter, four to a chapter: the species' own number less four is its model's place.
+            for (int species = 4; species <= 31; species++)
+            {
+                if (species >= 28 && species <= 30) continue;
+                int index = species - 4, c = species / 4;
+                Transform model = Group(visuals, "Species_C" + c + "_" + (species % 4));
+                models[index] = model.gameObject; gait[index] = SLHActorArt.SpeciesGait(species);
+                for (int bone = 0; bone < bones; bone++)
                 {
-                    bool isBoss = boss == 1;
-                    int index = (c - 1) * 2 + boss;
-                    Transform model = Group(visuals, (isBoss ? "Boss_" : "Regular_") + "C" + c);
-                    models[index] = model.gameObject; gait[index] = SLHActorArt.Gait(c, isBoss);
-                    for (int bone = 0; bone < bones; bone++)
-                    {
-                        if (!SLHActorArt.Used(c, isBoss, bone)) continue;
-                        Transform limb = Group(model, SLHActorArt.BoneNames[bone], SLHActorArt.Pivot(c, isBoss, bone));
-                        Skinned(limb, Stored(SLHActorArt.BoneMesh(c, isBoss, bone), c, isBoss, bone, -1), skin);
-                        int slot = index * bones + bone;
-                        limbs[slot] = limb; rest[slot] = limb.localPosition; turn[slot] = limb.localRotation;
-                        if (isBoss) continue;
-                        // Role kits turn the same regular into a heavy, a ranged or an elite.
-                        int kind = bone == SLHActorArt.ArmL ? SLHActorArt.Shield : bone == SLHActorArt.ArmR ? SLHActorArt.Caster : bone == SLHActorArt.Head ? SLHActorArt.Crest : -1;
-                        if (kind < 0) continue;
-                        Transform kit = Group(limb, "Kit_" + kind, SLHActorArt.KitMount(c, kind));
-                        if (kind == SLHActorArt.Shield) kit.localRotation = Quaternion.Euler(90f, 0, 0);
-                        Skinned(kit, Stored(SLHActorArt.KitMesh(c, kind), c, false, 0, kind), skin);
-                        kits[(c - 1) * 3 + kind] = kit.gameObject;
-                    }
-                    model.gameObject.SetActive(false);
+                    if (!SLHActorArt.SpeciesUsed(species, bone)) continue;
+                    Transform limb = Group(model, SLHActorArt.BoneNames[bone], SLHActorArt.SpeciesPivot(species, bone));
+                    Skinned(limb, StoredSpecies(SLHActorArt.SpeciesBoneMesh(species, bone), species, bone), skin);
+                    int slot = index * bones + bone;
+                    limbs[slot] = limb; rest[slot] = limb.localPosition; turn[slot] = limb.localRotation;
+                    // The part the species carries: a shield on the left arm, a focus on the right, a crest on the head.
+                    int kit = SLHActorArt.SpeciesKit(species);
+                    int kind = bone == SLHActorArt.ArmL ? SLHActorArt.Shield : bone == SLHActorArt.ArmR ? SLHActorArt.Caster : bone == SLHActorArt.Head ? SLHActorArt.Crest : -1;
+                    if (kind < 0 || kit != kind) continue;
+                    Transform part = Group(limb, "Kit_" + kind, SLHActorArt.KitMount(c, kind));
+                    if (kind == SLHActorArt.Shield) part.localRotation = Quaternion.Euler(90f, 0, 0);
+                    Skinned(part, Stored(SLHActorArt.KitMesh(c, kind), c, false, 0, kind), skin);
+                    kits[index * 3 + kind] = part.gameObject;
                 }
+                model.gameObject.SetActive(false);
+            }
+            // The seven guardians after them.
+            for (int c = 1; c <= 7; c++)
+            {
+                int index = 28 + c - 1;
+                Transform model = Group(visuals, "Boss_C" + c);
+                models[index] = model.gameObject; gait[index] = SLHActorArt.Gait(c, true);
+                for (int bone = 0; bone < bones; bone++)
+                {
+                    if (!SLHActorArt.Used(c, true, bone)) continue;
+                    Transform limb = Group(model, SLHActorArt.BoneNames[bone], SLHActorArt.Pivot(c, true, bone));
+                    Skinned(limb, Stored(SLHActorArt.BoneMesh(c, true, bone), c, true, bone, -1), skin);
+                    int slot = index * bones + bone;
+                    limbs[slot] = limb; rest[slot] = limb.localPosition; turn[slot] = limb.localRotation;
+                }
+                model.gameObject.SetActive(false);
+            }
             Required(view, "chapterModels", models); Required(view, "limbs", limbs); Required(view, "limbRest", rest);
             Required(view, "limbTurn", turn); Required(view, "limbGait", gait); Required(view, "kits", kits);
             view.solidMarker = Part(visuals, "TrueSolidFootprint", "Ring", new Vector3(0, .045f, 0), new Vector3(e == 6 ? 2.8f : 1.5f, .2f, e == 6 ? 2.8f : 1.5f), gold);
@@ -1114,6 +1175,15 @@ public static partial class SevenLanternsWorldBuilder
             Transform cross = Group(telegraph, "Cross_Length16_Width2_2");
             Box(cross, "CrossX", Vector3.zero, new Vector3(16, .035f, 2.2f), warning, false);
             Box(cross, "CrossZ", Vector3.zero, new Vector3(2.2f, .035f, 16), warning, false); view.telegraphCross = cross.gameObject;
+            // The creatures' lanes: three strips, each a unit block stretched at run time to the volley's length, with a
+            // material of its own so that one may be lit while the others wait.
+            Transform lanes = Group(telegraph, "Lanes");
+            for (int l = 0; l < 3; l++)
+                Box(lanes, "Lane" + l, new Vector3((l - 1) * 3.2f, 0f, 0f), new Vector3(2.4f, .035f, 1f), SLHGeneratedArt.Material("TelegraphLane" + l, new Color(1f, .34f, .08f), .4f), false);
+            view.telegraphLanes = lanes.gameObject; lanes.gameObject.SetActive(false);
+            // A storm orb's shell: a flat ring as far as its reach, six metres out.
+            view.auraRing = Part(visuals, "AuraRing", "Ring", new Vector3(0, .05f, 0), new Vector3(12, .2f, 12), SLHGeneratedArt.Material("OrbShell", new Color(.6f, .86f, 1f), 1.4f));
+            view.auraRing.SetActive(false);
             view.rangedTrail = MakeTrail(root, "RangedAttackTrail", warning, .06f);
             // The name, the life bar and the posture bar float above the model on a plate that turns to the reader.
             BuildEnemyPlate(view, e);

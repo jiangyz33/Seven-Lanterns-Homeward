@@ -168,6 +168,35 @@ internal sealed class RuntimeFixture
             if (Slot(actor) >= 0) actor.Position = Game.ArenaPosition() + new Vector3(24, 0, 24);
         Step(seconds);
     }
+    // A blow of the traveller's sword struck at an enemy at once, from before it or from behind it by the enemy's own
+    // facing: the striker stands two metres off, turned to it, and asks the authority as a player does.
+    public void Strike(VRCPlayerApi actor, int target, bool behind)
+    {
+        Vector3 facing = Game.enemyForwards[target]; facing.y = 0f;
+        if (facing.sqrMagnitude < .01f) facing = Vector3.forward;
+        actor.Position = Game.enemyPositions[target] + facing * (behind ? -2f : 2f);
+        actor.Rotation = Quaternion.LookRotation(Game.enemyPositions[target] - actor.Position);
+        int slot = Slot(actor);
+        if (slot >= 0 && !Game.weaponOut[slot]) Summon(actor, Game.selectedSlots[slot]);
+        // The weapon's own cooldown is not what these strikes are about: each one lands.
+        if (slot >= 0) Game.lastAttack[slot] = -1e9;
+        Rpc(actor, "RequestAttack", target, false);
+    }
+    // A creature of a species standing where it is put, as the authority spawns it, facing the way of the world, and
+    // nothing else on the ground: its next blow is due at once.
+    public void Creature(int e, int species, Vector3 at, float life = 500f)
+    {
+        for (int other = 0; other < 7; other++) Game.enemyActive[other] = false;
+        Combat.Spawn(e, species % 4, life, -1, species);
+        Game.enemyPositions[e] = at; Game.enemyForwards[e] = Vector3.forward; Game.enemyNextAttacks[e] = 0;
+    }
+    // Time passes until something is so, or a while has gone by: whether it came to be.
+    public bool Wait(Func<bool> until, double seconds = 4)
+    {
+        double limit = HeadlessWorld.Now + seconds;
+        while (!until() && HeadlessWorld.Now < limit) Step(0.05);
+        return until();
+    }
     public void FightUntilStage(int desired)
     {
         int budget = 12000;

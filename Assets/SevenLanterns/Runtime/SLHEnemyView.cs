@@ -28,8 +28,9 @@ public class SLHEnemyView : UdonSharpBehaviour
     public Text healthText;
     public Text postureText;
     public Text tellTime;
-    // 0 is the broken core, 1 to 7 the mark of the attack shape (the same shapes the ground shows), 8 the last keeper's charge.
-    public GameObject[] castIcons = new GameObject[9];
+    // 0 is the broken core, 1 to 7 the mark of the guardian's attack shapes (the same shapes the ground shows), 8 the
+    // last keeper's charge, 9 to 13 the creatures' shapes: a thrust, lanes, an order told, a burst, a tail.
+    public GameObject[] castIcons = new GameObject[14];
     // Every drawing of the plate, and the material that ignores depth. Within PlateReach of the reader the whole plate
     // is drawn over trees and walls; beyond it, tested against the world as it was built.
     public Graphic[] plateGraphics;
@@ -50,15 +51,28 @@ public class SLHEnemyView : UdonSharpBehaviour
     private int shownPosture = -1;
     public GameObject solidMarker;
     public GameObject brokenMarker;
-    // Seven chapters, each with a regular and a boss model. Every model owns up to eight joints, laid out flat:
-    // Body, Head, ArmL, ArmR, LegL, LegR, ExtraA, ExtraB.
-    public GameObject[] chapterModels = new GameObject[14];
-    public Transform[] limbs = new Transform[112];
-    public Vector3[] limbRest = new Vector3[112];
-    public Quaternion[] limbTurn = new Quaternion[112];
-    // 0 biped, 1 quadruped, 2 floater, 3 scuttle.
-    public int[] limbGait = new int[14];
-    public GameObject[] kits = new GameObject[21];
+    // Every species of every chapter, four to a chapter (0 to 27, as the species' own number less four), and the seven
+    // guardians after them (28 to 34). Every model owns up to eight joints, laid out flat: Body, Head, ArmL, ArmR,
+    // LegL, LegR, ExtraA, ExtraB.
+    public GameObject[] chapterModels = new GameObject[35];
+    public Transform[] limbs = new Transform[280];
+    public Vector3[] limbRest = new Vector3[280];
+    public Quaternion[] limbTurn = new Quaternion[280];
+    // 0 biped, 1 quadruped, 2 floater, 3 scuttle, 4 a bird.
+    public int[] limbGait = new int[35];
+    // Each species' three parts, a shield, a focus and a crest: most species carry one or none of them.
+    public GameObject[] kits = new GameObject[84];
+    // The creatures' own shapes on the ground: three lanes (each a strip of the lane object), and a storm orb's shell.
+    public GameObject telegraphLanes;
+    public GameObject auraRing;
+    // What each species is called, and how it is answered, in plain words.
+    public string[] SpeciesNames = { "", "", "", "", "枝偶", "孢囊", "苔甲兽", "树壳守卫", "碎石矿偶", "风翼哨鸟", "采石偶", "巡矿卫长", "潮壳蟹", "雾泡灵", "淹卫", "潮闸守卫",
+        "炉渣团", "铆甲兵", "炉口机关", "熔铠监工", "面具剑客", "影犬", "烛灵", "镜中剑客", "带电守卫", "风暴鸟", "导电珠", "追雷骑士", "", "", "", "守灯残像" };
+    public string[] SpeciesAnswers = { "", "", "", "", "抬手才劈：格挡或侧移", "孢子球落在脚下：走开", "正面是壳：绕到侧面，背后当心尾击", "格挡它的挥臂：腹部会敞开 4 秒",
+        "举盾推进：出招的一瞬打它，或让回程穿过", "栖在高处：俯冲落地时近战", "掷石后停顿：趁机贴近", "横扫后露背：绕到背后", "横着绕你：潮汐杖减速它",
+        "脚下留毒泡：优先处理", "两连突刺：侧移或格挡", "按顺序轰三条水道：看顺序移动", "膨胀后自爆：膨胀时打死或后退", "正面厚甲：绕背或重击破甲",
+        "按节奏喷火：看间隔通过", "第二锤卡地：打它背后", "别连打：架势中打它会挨反击", "绕着跑再扑：侧移", "造假身：认火苗，先打断",
+        "两个分身：看脚下环印", "两连快突刺：侧移或格挡", "栖在高处放电：优先远程", "给队友护盾：先打它", "三连突刺：躲第三次", "", "", "", "突刺、横扫、光弹：正面硬" };
     public Material skin;
     public GameObject telegraphLine;
     public GameObject telegraphFan;
@@ -149,6 +163,8 @@ public class SLHEnemyView : UdonSharpBehaviour
         shownHealth = -1; shownPosture = -1;
         if (solidMarker != null) solidMarker.SetActive(false);
         if (brokenMarker != null) brokenMarker.SetActive(false);
+        if (telegraphLanes != null) telegraphLanes.SetActive(false);
+        if (auraRing != null) auraRing.SetActive(false);
         if (rangedTrail != null) rangedTrail.enabled = false;
         if (strikeFlash != null) strikeFlash.gameObject.SetActive(false);
         if (strikeShot != null) strikeShot.gameObject.SetActive(false);
@@ -184,8 +200,8 @@ public class SLHEnemyView : UdonSharpBehaviour
         if (bit == 1 || bit == 2 || bit == 4)
         {
             int k = bit == 1 ? 0 : bit == 2 ? 1 : 2;
-            int at = (chapter - 1) * 3 + k;
-            return at < kits.Length ? kits[at] : null;
+            int at = (game.enemySpecies[index] - 4) * 3 + k;
+            return at >= 0 && at < kits.Length ? kits[at] : null;
         }
         int slot = index * 8 + (bit == 8 ? 7 : 6);
         return slot < limbs.Length && limbs[slot] != null ? limbs[slot].gameObject : null;
@@ -465,8 +481,14 @@ public class SLHEnemyView : UdonSharpBehaviour
         float t = Time.time, dt = Time.deltaTime;
         int chapter = game.chapter;
         if (chapter < 1 || chapter > 7) return;
-        int index = (chapter - 1) * 2 + (e == 6 ? 1 : 0);
-        if (index >= chapterModels.Length || chapterModels[index] == null) return;
+        // Which model: a guardian by its chapter, any other by its species; where a species has no model of its own,
+        // the chapter's first creature stands in.
+        SLHCombat combat = game.combat;
+        int species = game.enemySpecies[e];
+        int index = e == 6 ? 28 + (chapter - 1) : species - 4;
+        if (index < 0 || index >= chapterModels.Length || chapterModels[index] == null) index = e == 6 ? 28 + (chapter - 1) : (chapter - 1) * 4;
+        if (index < 0 || index >= chapterModels.Length || chapterModels[index] == null) return;
+        int trait = e == 6 || combat == null ? 0 : combat.SpeciesTrait(e);
         GameObject current = chapterModels[index];
         if (active && !wasActive)
         {
@@ -517,6 +539,10 @@ public class SLHEnemyView : UdonSharpBehaviour
         }
         Vector3 forward = game.enemyForwards[e]; forward.y = 0f;
         if (forward.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(forward);
+        // A perched bird stands above the ground its place is named by, until its dive brings it down; its plate goes with it.
+        float perch = (trait == SLHCombat.TraitPerched || trait == SLHCombat.TraitStormBird) && game.enemyStance[e] != 6 ? 2.6f : 0f;
+        if (model != null) model.transform.localPosition = Vector3.up * perch;
+        if (plate != null) plate.localPosition = new Vector3(0f, (e == 6 ? 4.6f : 2.6f) + perch, 0f);
         wasActive = true;
         double now = game.Now();
         bool broken = game.enemyBreakUntil[e] > now;
@@ -568,8 +594,19 @@ public class SLHEnemyView : UdonSharpBehaviour
         mix += ((moving ? 1f : 0f) - mix) * Mathf.Clamp01(dt * 8f);
         float gait = Mathf.Sin(walk);
         int b = index * 8;
+        int stance = game.enemyStance[e];
         switch (limbGait[index])
         {
+            case 4:
+                // A bird: the body bobs and the head pecks; the wings fold, and spread for a dive or to rise from the ground.
+                Lift(b, Mathf.Sin(t * 2.2f) * 0.03f - 0.1f * brokenMix, 0f);
+                Turn(b + 1, Mathf.Sin(t * 3.1f) * 8f - 30f * through + 20f * brokenMix + 12f * hurtStage, Mathf.Sin(t * 1.1f) * 12f, 0f);
+                float flap = shape == 1 ? swing * 80f : Mathf.Sin(t * 5f) * (stance == 6 ? 30f : 6f);
+                Turn(b + 2, 0f, 0f, 16f - flap); Turn(b + 3, 0f, 0f, -16f + flap);
+                Turn(b + 4, -gait * 10f * mix, 0f, 0f); Turn(b + 5, gait * 10f * mix, 0f, 0f);
+                Turn(b + 6, 0f, 0f, Mathf.Sin(t * 1.4f) * 10f - 20f * swing);
+                Turn(b, -8f * swing + 10f * through, 0f, Mathf.Sin(t * 1.9f) * 5f);
+                break;
             case 1:
                 // Quadruped: diagonal pairs. The head rears in the wind-up and drives low on the strike. A worn one
                 // carries its head low and its back sags.
@@ -581,9 +618,9 @@ public class SLHEnemyView : UdonSharpBehaviour
                 if (chapter == 2)
                 {
                     // Both wings rise for a true dive (shape 1); a feint (shape 7) lifts only the left wing.
-                    float flap = Mathf.Sin(t * (casting ? 9f : 3f)) * (casting ? 26f : 16f);
+                    float wing = Mathf.Sin(t * (casting ? 9f : 3f)) * (casting ? 26f : 16f);
                     float left = shape == 1 || shape == 7 ? swing : 0f, right = shape == 1 ? swing : 0f;
-                    Turn(b + 6, 0f, -18f * left, 14f + flap - 85f * left); Turn(b + 7, 0f, 18f * right, -14f - flap + 85f * right);
+                    Turn(b + 6, 0f, -18f * left, 14f + wing - 85f * left); Turn(b + 7, 0f, 18f * right, -14f - wing + 85f * right);
                 }
                 else
                 {
@@ -628,30 +665,50 @@ public class SLHEnemyView : UdonSharpBehaviour
                 }
                 break;
         }
-        // Glow carries the state: a broken core flares white-hot, a marked enemy brightens, an illusion turns violet.
+        // What a stance shows: a shield-bearer's shield forward, a fencer's guard up, a creature spent or stuck bowed
+        // with its arms hanging, a belly thrown open to the reader. A bomber's swelling is in its size, below.
+        float swell = stance == 1 ? Mathf.Clamp01(1f - (float)(game.enemyCastEnds[e] - now) / Mathf.Max(.1f, castTotal)) : 0f;
+        if (stance == 2) Turn(b + 2, -72f, 0f, 18f);
+        else if (stance == 3) { Turn(b + 2, -84f, 0f, 34f); Turn(b + 3, -84f, 0f, -34f); }
+        else if (stance == 4) { Turn(b, 26f, 0f, 0f); Turn(b + 1, 18f, 0f, 0f); Turn(b + 2, 40f, 0f, 8f); Turn(b + 3, 40f, 0f, -8f); }
+        else if (stance == 5) { Turn(b, -14f, 0f, 0f); Turn(b + 2, 30f, 0f, 26f); Turn(b + 3, 30f, 0f, -26f); }
+        // Glow carries the state: a broken core flares white-hot, a marked enemy brightens, an illusion turns violet,
+        // a creature under a storm orb's shell takes a blue sheen, a belly thrown open and a bomber swelling burn bright.
         // The tint never recolours the creature itself, which would mix the state colour into its own palette. Wear
         // is another matter: a wounded enemy is singed, a battered one charred, and its core burns the hotter for it;
         // and a blow lights the whole body white for a moment.
-        Color tint = marked ? new Color(1.5f, 1.45f, 1.7f) : illusion ? new Color(0.75f, 0.5f, 1.1f) : Color.white;
+        bool shielded = e != 6 && combat != null && combat.ShieldedBy(e, now);
+        Color tint = marked ? new Color(1.5f, 1.45f, 1.7f) : illusion ? new Color(0.75f, 0.5f, 1.1f) : shielded ? new Color(.8f, 1.25f, 1.35f) : Color.white;
+        // The last chapter's road is the earlier chapters' creatures, faded.
+        if (chapter == 7 && species >= 4 && species / 4 != 7) tint = new Color(tint.r * .72f, tint.g * .7f, tint.b * .68f, 1f);
         Color singe = new Color(1f - .18f * hurtStage, 1f - .26f * hurtStage, 1f - .26f * hurtStage, 1f);
         float flash = t < hitFlashUntil ? (hitFlashUntil - t) / 0.09f : 0f;
         if (skin != null)
         {
             skin.color = new Color(tint.r * singe.r, tint.g * singe.g, tint.b * singe.b, 1f);
-            skin.SetFloat("_Emission", (broken ? 4.2f : marked ? 2.4f : 1.5f) + 1.1f * hurtStage);
+            skin.SetFloat("_Emission", (broken ? 4.2f : stance == 1 || stance == 5 ? 3.2f : marked ? 2.4f : 1.5f) + 1.1f * hurtStage + 1.5f * swell);
             skin.SetFloat("_Flash", flash);
         }
         float grow = Mathf.Clamp01((t - spawnAt) / 0.35f);
-        // A blow puffs the body up for the length of its flash.
-        current.transform.localScale = Vector3.one * (0.3f + 0.7f * grow) * (kind == 3 ? 1.25f : 1f) * (1f + 0.05f * flash);
+        // A blow puffs the body up for the length of its flash; a bomber swells to half again its size as it winds up to burst.
+        current.transform.localScale = Vector3.one * (0.3f + 0.7f * grow) * (kind == 3 ? 1.25f : 1f) * (1f + 0.05f * flash) * (1f + .5f * swell);
         // What it still carries: a kit knocked off stays off until the enemy is next spawned, and a part in flight is
         // left to its own fall.
         int lost = game.enemyPartLost[e];
         for (int k = 0; k < 3; k++)
         {
-            GameObject kit = kits[(chapter - 1) * 3 + k];
+            // A species carries the part its own: a shield, a focus or a crest.
+            int at = e == 6 ? -1 : (species - 4) * 3 + k;
+            GameObject kit = at >= 0 && at < kits.Length ? kits[at] : null;
             if (kit == null || kit == fallingKit) continue;
-            kit.SetActive(index % 2 == 0 && kind == k + 1 && (lost & (1 << k)) == 0);
+            kit.SetActive(!illusion && (lost & (1 << k)) == 0 && combat != null && species >= 0 && species < SLHCombat.SpeciesCount && combat.speciesKit[species] == k);
+        }
+        // A storm orb's shell stands about it as far as it reaches.
+        if (auraRing != null)
+        {
+            bool shell = trait == SLHCombat.TraitOrb && !illusion;
+            if (auraRing.activeSelf != shell) auraRing.SetActive(shell);
+            if (shell) auraRing.transform.localScale = new Vector3(1f + .04f * Mathf.Sin(t * 3f), 1f, 1f + .04f * Mathf.Sin(t * 3f));
         }
         if (e == 6)
         {
@@ -697,25 +754,98 @@ public class SLHEnemyView : UdonSharpBehaviour
                 telegraph.rotation = Quaternion.LookRotation(forward.sqrMagnitude > 0.01f ? forward : Vector3.forward);
             }
         }
-        if (telegraphLine != null && casting && (shape == 1 || shape == 7))
+        // The measure of the blow, and its lane: a thrust's length, a burst's radius, the gap in a volley, or the lane
+        // struck in an order.
+        float measure = game.enemyMeasure[e]; int lane = game.enemyLane[e];
+        bool line = casting && (shape == 1 || shape == 7 || shape == SLHCombat.Thrust);
+        if (telegraphLine != null && line)
         {
-            // The line told is the line crossed: as long as the rush will be, and no longer. A feint warns the whole way,
-            // since there is no rush behind it to measure it by.
-            float length = (shape == 7 ? 14f : Vector3.Distance(game.enemyLungeTo[e], game.enemyOrigins[e])) + 1f;
-            // The line is a unit block stretched to 2.7 by 14.5 m from half a metre behind the enemy: stretched again here.
-            telegraphLine.transform.localScale = new Vector3(2.7f, .035f, length + .5f);
-            telegraphLine.transform.localPosition = new Vector3(0f, 0f, length * .5f - .25f);
+            if (shape == SLHCombat.Thrust)
+            {
+                // A thrust: a line as long as it reaches, a lane over where a lane is named.
+                float length = Mathf.Max(1f, measure);
+                telegraphLine.transform.localScale = new Vector3(2.4f, .035f, length);
+                telegraphLine.transform.localPosition = new Vector3((lane - 1) * 3.2f, 0f, length * .5f);
+            }
+            else
+            {
+                // The line told is the line crossed: as long as the rush will be, and no longer. A feint warns the whole way,
+                // since there is no rush behind it to measure it by.
+                float length = (shape == 7 ? 14f : Vector3.Distance(game.enemyLungeTo[e], game.enemyOrigins[e])) + 1f;
+                // The line is a unit block stretched to 2.7 by 14.5 m from half a metre behind the enemy: stretched again here.
+                telegraphLine.transform.localScale = new Vector3(2.7f, .035f, length + .5f);
+                telegraphLine.transform.localPosition = new Vector3(0f, 0f, length * .5f - .25f);
+            }
         }
-        if (telegraphLine != null) telegraphLine.SetActive(casting && (shape == 1 || shape == 7));
-        if (telegraphFan != null) telegraphFan.SetActive(casting && shape == 2);
+        if (telegraphLine != null) telegraphLine.SetActive(line);
+        if (telegraphFan != null)
+        {
+            // A sweep before it, or a tail's flick behind it, as far as the tail reaches.
+            bool fan = casting && (shape == 2 || shape == SLHCombat.Tail);
+            telegraphFan.SetActive(fan);
+            if (fan)
+            {
+                bool tail = shape == SLHCombat.Tail;
+                telegraphFan.transform.localPosition = Vector3.zero;
+                telegraphFan.transform.localRotation = tail ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+                telegraphFan.transform.localScale = tail ? new Vector3(measure, .035f, measure) : new Vector3(7f, .035f, 7f);
+            }
+        }
         if (telegraphCircle != null)
         {
-            telegraphCircle.SetActive(casting && (shape == 3 || shape == 6));
-            if (casting && (shape == 3 || shape == 6))
+            bool disc = casting && (shape == 3 || shape == 6 || shape == SLHCombat.Burst);
+            telegraphCircle.SetActive(disc);
+            if (disc)
             {
-                telegraphCircle.transform.position = game.enemyAims[e] + Vector3.up * 0.045f;
-                float diameter = shape == 6 ? 6.4f : 5f;
+                float diameter;
+                if (shape == SLHCombat.Burst)
+                {
+                    // A burst grows about the creature as it swells to it.
+                    float left = (float)(game.enemyCastEnds[e] - now);
+                    diameter = measure * 2f * (.35f + .65f * Mathf.Clamp01(1f - left / Mathf.Max(.1f, castTotal)));
+                    telegraphCircle.transform.position = game.enemyOrigins[e] + Vector3.up * 0.045f;
+                }
+                else
+                {
+                    diameter = shape == 6 ? 6.4f : measure > 0f ? measure * 2f : 5f;
+                    telegraphCircle.transform.position = game.enemyAims[e] + Vector3.up * 0.045f;
+                }
                 telegraphCircle.transform.localScale = new Vector3(diameter, 0.045f, diameter);
+            }
+        }
+        if (telegraphLanes != null)
+        {
+            bool lanes = casting && (shape == SLHCombat.Lanes || shape == SLHCombat.Order);
+            telegraphLanes.SetActive(lanes);
+            if (lanes)
+            {
+                float length = Mathf.Max(1f, measure);
+                float run = (float)(game.enemyCastEnds[e] - now), total = Mathf.Max(.1f, castTotal);
+                int order = game.enemyOrder[e];
+                for (int l = 0; l < 3; l++)
+                {
+                    Transform strip = telegraphLanes.transform.Find("Lane" + l);
+                    if (strip == null) continue;
+                    // The gap in a volley is not told: it is the ground to stand on.
+                    bool gap = shape == SLHCombat.Lanes && l == lane;
+                    strip.gameObject.SetActive(!gap);
+                    strip.localPosition = new Vector3((l - 1) * 3.2f, 0f, length * .5f);
+                    strip.localScale = new Vector3(2.4f, .035f, length);
+                    // An order told lights each lane in turn, in the order it will be struck, round twice.
+                    Renderer skin = strip.GetComponent<Renderer>();
+                    if (skin != null)
+                    {
+                        Color told = new Color(1f, .34f, .08f, .45f);
+                        if (shape == SLHCombat.Order)
+                        {
+                            float clock = (total - run) % 1.2f;
+                            for (int place = 0; place < 3; place++)
+                                if ((order / (place == 0 ? 1 : place == 1 ? 3 : 9)) % 3 == l && clock >= place * .4f && clock < place * .4f + .3f) told = new Color(1f, .62f, .12f, 1f);
+                        }
+                        else told = new Color(1f, .34f, .08f, .9f);
+                        skin.sharedMaterial.color = told;
+                    }
+                }
             }
         }
         if (telegraphRing != null) telegraphRing.SetActive(casting && shape == 4);
@@ -780,13 +910,13 @@ public class SLHEnemyView : UdonSharpBehaviour
             bool coming = broken || casting || charging;
             if (statusRow != null) statusRow.SetActive(coming);
             if (postureText != null && postureText.gameObject.activeSelf == coming) postureText.gameObject.SetActive(!coming);
-            string line = name;
+            string word = name;
             if (coming)
             {
                 float left = (float)((charging ? game.bossChargeUntil : broken ? game.enemyBreakUntil[e] : game.enemyCastEnds[e]) - now);
                 float total = charging ? 8f : broken ? breakTotal : castTotal;
-                int mark = charging ? 8 : broken ? 0 : shape;
-                if (mark < 0 || mark > 8) mark = 0;
+                int mark = charging ? 8 : broken ? 0 : Mark(shape);
+                if (mark < 0 || mark >= castIcons.Length) mark = 0;
                 if (castFill != null)
                 {
                     castFill.fillAmount = total > 0f ? Mathf.Clamp01(left / total) : 0f;
@@ -796,10 +926,10 @@ public class SLHEnemyView : UdonSharpBehaviour
                     if (castIcons[i] != null) castIcons[i].SetActive(i == mark);
                 // A cast in ember, a break in gold, the keeper's charge in red.
                 string tell = charging ? (plain ? "熄灯冲击" : "灯灭") : broken ? (plain ? "灯核暴露" : "灯核") : Tell(plain, shape);
-                line = "<color=#" + (broken ? "F5C95C" : charging ? "FF7366" : "FF9E52") + ">" + tell + "</color>";
+                word = "<color=#" + (broken ? "F5C95C" : charging ? "FF7366" : "FF9E52") + ">" + tell + "</color>";
                 if (tellTime != null) tellTime.text = Mathf.CeilToInt(left) + (broken || charging ? "秒" : "");
             }
-            if (label != null && label.text != line) label.text = line;
+            if (label != null && label.text != word) label.text = word;
             if (Utilities.IsValid(local))
             {
                 Vector3 head = local.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
@@ -829,9 +959,26 @@ public class SLHEnemyView : UdonSharpBehaviour
         if (c == 6) return new Color(0.8f, 0.75f, 0.2f);
         return new Color(0.85f, 0.8f, 0.65f);
     }
+    // The mark a shape is shown by on the plate: the guardian's seven as they are, the last keeper's charge at 8,
+    // and the creatures' shapes after it.
+    public static int Mark(int shape)
+    {
+        if (shape < SLHCombat.Thrust) return shape;
+        if (shape > SLHCombat.Tail) return 0;
+        return shape - SLHCombat.Thrust + 9;
+    }
+
     // One word for what the attack is, paired with the mark the ground shows while it charges.
     public string Tell(bool plain, int shape)
     {
+        if (shape >= SLHCombat.Thrust && shape <= SLHCombat.Tail)
+        {
+            if (shape == SLHCombat.Thrust) return plain ? "突刺 ━ · 侧移" : "突刺 ━";
+            if (shape == SLHCombat.Lanes) return plain ? "风刃 ≡ · 站到缝里" : "风刃 ≡";
+            if (shape == SLHCombat.Order) return plain ? "水道 · 看亮的顺序" : "水道 ⇅";
+            if (shape == SLHCombat.Burst) return plain ? "圆心 ◎ · 快离开它周围" : "圆心 ◎";
+            return plain ? "甩尾 ◢ · 离开背后" : "甩尾 ◢";
+        }
         if (plain)
             return shape == 1 ? "直线 · 往旁躲" : shape == 2 ? "横扫 · 后退或绕侧" : shape == 3 ? "落点 · 快离开" : shape == 4 ? "环波 · 贴内圈或缺口" : shape == 5 ? "十字 · 走向四角" : shape == 6 ? "灼地 · 换一条路" : "假动作 · 虚线安全";
         return shape == 1 ? "长驱 ――" : shape == 2 ? "横扫 ◥" : shape == 3 ? "落点 ●" : shape == 4 ? "波纹 ◎" : shape == 5 ? "十字 ╋" : shape == 6 ? "灼地 ▣" : "虚招 〰";
@@ -847,11 +994,15 @@ public class SLHEnemyView : UdonSharpBehaviour
         return "最后的守灯人 · 第" + (phase <= 1 ? "一" : phase == 2 ? "二" : phase == 3 ? "三" : phase.ToString()) + "相";
     }
 
-    // Riddle wording names a guard by its look; plain wording says what it does and how to answer it.
+    // Riddle wording names a creature by its look; plain wording says what it does and how it is answered. A species
+    // the scene has no name for, as before there were any, is named as the old guards were.
     public string EnemyName(bool plain)
     {
         if (enemyIndex == 6) return GuardianName(game.chapter, plain);
         int kind = game.enemyKinds[enemyIndex];
+        int species = game.enemySpecies[enemyIndex];
+        if (species >= 4 && species < SpeciesNames.Length && SpeciesNames[species].Length > 0)
+            return plain ? SpeciesNames[species] + " · " + SpeciesAnswers[species] : SpeciesNames[species];
         if (kind == 3) return plain ? "精英守卫 · " + game.ChapterName(game.chapter) : "灯芯守卫";
         if (kind == 2) return plain ? "远程守卫 · 离开落点" : "衔光守卫";
         if (kind == 1) return plain ? "重甲守卫 · 绕到侧后" : "披铁守卫";

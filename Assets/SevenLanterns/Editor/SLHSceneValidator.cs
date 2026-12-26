@@ -49,6 +49,7 @@ public static class SLHSceneValidator
         Require(game.combat != null, errors, "SLHGame.combat is not wired.");
         Require(game.localPlayer != null, errors, "SLHGame.localPlayer is not wired.");
         if (game.combat != null) Require(game.combat.game == game, errors, "SLHCombat.game does not reference the authority.");
+        ValidateSpecies(game.combat, game.enemyViews, errors);
         if (game.localPlayer != null) Require(game.localPlayer.game == game, errors, "SLHPlayer.game does not reference the authority.");
 
         RequireArray(game.regionRoots, 8, "regionRoots", errors);
@@ -139,14 +140,19 @@ public static class SLHSceneValidator
                 if (view == null) continue;
                 Require(view.game == game, errors, "Enemy view " + i + " does not reference the authority.");
                 Require(view.enemyIndex == i, errors, "Enemy view " + i + " has the wrong pool index.");
-                // Seven chapters, each with a regular and a boss model, and up to eight joints per model.
-                bool models = view.model != null && view.chapterModels != null && view.chapterModels.Length == 14;
+                // Every species' model (at its number less four; the three places of the last chapter's ordinary
+                // creatures are empty, its road being earlier chapters' creatures) and the seven guardians after them,
+                // with up to eight joints per model.
+                bool models = view.model != null && view.chapterModels != null && view.chapterModels.Length == 35;
                 if (models)
                     for (int m = 0; m < view.chapterModels.Length; m++)
+                    {
+                        if (m >= 24 && m <= 26) { if (view.chapterModels[m] != null) models = false; continue; }
                         if (view.chapterModels[m] == null || !view.chapterModels[m].transform.parent.Equals(view.model.transform)) models = false;
-                Require(models, errors, "Enemy view " + i + " has incomplete chapter models.");
-                Require(view.skin != null && view.limbs != null && view.limbs.Length == 112 && view.limbRest != null && view.limbRest.Length == 112
-                    && view.limbTurn != null && view.limbTurn.Length == 112 && view.limbGait != null && view.limbGait.Length == 14,
+                    }
+                Require(models, errors, "Enemy view " + i + " has incomplete models: every species at its number less four, the seven guardians at 28 to 34, and nothing at 24 to 26.");
+                Require(view.skin != null && view.limbs != null && view.limbs.Length == 280 && view.limbRest != null && view.limbRest.Length == 280
+                    && view.limbTurn != null && view.limbTurn.Length == 280 && view.limbGait != null && view.limbGait.Length == 35 && view.kits != null && view.kits.Length == 84,
                     errors, "Enemy view " + i + " has an incomplete joint rig.");
                 Require(view.strikeFlash != null && view.strikeFlashShape != null && view.strikeDust != null && view.strikeFire != null && view.strikeShot != null
                     && view.strikeLine != null && view.vines != null && view.voice != null && view.voice.spatialBlend == 1f && !view.voice.playOnAwake
@@ -158,10 +164,20 @@ public static class SLHSceneValidator
                 if (view.strikeFlash != null && view.strikeShot != null) Require(!view.strikeFlash.gameObject.activeSelf && !view.strikeShot.gameObject.activeSelf,
                     errors, "Enemy view " + i + " must not show a flash or a shot before anything has struck.");
                 Require(view.telegraph != null && view.telegraphLine != null && view.telegraphFan != null
-                    && view.telegraphCircle != null && view.telegraphRing != null && view.telegraphCross != null,
-                    errors, "Enemy view " + i + " has an incomplete attack telegraph set.");
+                    && view.telegraphCircle != null && view.telegraphRing != null && view.telegraphCross != null
+                    && view.telegraphLanes != null && !view.telegraphLanes.activeSelf && view.telegraphLanes.transform.Find("Lane0") != null
+                    && view.telegraphLanes.transform.Find("Lane1") != null && view.telegraphLanes.transform.Find("Lane2") != null
+                    && view.auraRing != null && !view.auraRing.activeSelf,
+                    errors, "Enemy view " + i + " has an incomplete attack telegraph set: the line, the fan, the circle, the ring, the cross, the three lanes (hidden to begin with) and a storm orb's shell (hidden too).");
+                // The three lanes each carry a material of their own: one is lit while the others wait.
+                if (view.telegraphLanes != null && view.telegraphLanes.transform.Find("Lane0") != null && view.telegraphLanes.transform.Find("Lane1") != null && view.telegraphLanes.transform.Find("Lane2") != null)
+                {
+                    Renderer[] lanes = { view.telegraphLanes.transform.Find("Lane0").GetComponent<Renderer>(), view.telegraphLanes.transform.Find("Lane1").GetComponent<Renderer>(), view.telegraphLanes.transform.Find("Lane2").GetComponent<Renderer>() };
+                    Require(lanes[0] != null && lanes[1] != null && lanes[2] != null && lanes[0].sharedMaterial != null && lanes[0].sharedMaterial != lanes[1].sharedMaterial && lanes[1].sharedMaterial != lanes[2].sharedMaterial,
+                        errors, "Enemy view " + i + "'s three lanes must each have a renderer and a material of their own.");
+                }
                 // The plate over the model: one row with the name, a life bar and a posture bar, and the cast's place
-                // with its ring and nine marks (the broken core, the seven attack shapes and the keeper's charge).
+                // with its ring and fourteen marks (the broken core, the seven guardian shapes, the keeper's charge, and the creatures' five).
                 // Three bars and the ring clip their sprite, the ring runs out radially, the cast's place starts hidden,
                 // and nothing on the plate is built to draw through a wall: the view draws it over the world only near
                 // the reader (SLHEnemyView.PlateReach).
@@ -172,9 +188,9 @@ public static class SLHSceneValidator
                     if (plateBars[b] == null || plateBars[b].type != Image.Type.Filled || plateBars[b].sprite == null)
                         Fail(errors, "Enemy view " + i + " needs three filled bar Images that carry a sprite; bar " + b + " is not.");
                 Require(view.castFill != null && view.castFill.fillMethod == Image.FillMethod.Radial360, errors, "The cast ring of enemy view " + i + " must be filled radially.");
-                RequireArray(view.castIcons, 9, "SLHEnemyView.castIcons of view " + i, errors);
+                RequireArray(view.castIcons, 14, "SLHEnemyView.castIcons of view " + i, errors);
                 if (view.castIcons != null && view.statusRow != null)
-                    for (int m = 0; m < view.castIcons.Length && m < 9; m++)
+                    for (int m = 0; m < view.castIcons.Length && m < 14; m++)
                         Require(view.castIcons[m] != null && view.castIcons[m].transform.IsChildOf(view.statusRow.transform), errors, "Cast mark " + m + " of enemy view " + i + " is not under its cast's place.");
                 if (view.statusRow != null) Require(!view.statusRow.activeSelf, errors, "The cast's place of enemy view " + i + " must start hidden; the view shows it.");
                 Shader depth = Shader.Find(SLHGeneratedArt.InterfaceShaderName);
@@ -722,6 +738,14 @@ public static class SLHSceneValidator
             RequireArray(fx.numbers, 10, "SLHCombatFX.numbers", errors);
             Require(fx.huntMark != null && fx.voice != null && fx.soundBurst != null && fx.voice.spatialBlend == 1f && !fx.voice.playOnAwake,
                 errors, "SLHCombatFX needs the hunter's mark, and a voice heard in the world for the staff's burst.");
+            // The dangerous ground: sixteen places, each with a bubble's dome and a flame's fire, all hidden and cold to begin with.
+            RequireArray(fx.hazardSkins, 16, "SLHCombatFX.hazardSkins", errors);
+            RequireArray(fx.hazardDomes, 16, "SLHCombatFX.hazardDomes", errors);
+            RequireArray(fx.hazardFire, 16, "SLHCombatFX.hazardFire", errors);
+            if (fx.hazardSkins != null && fx.hazardDomes != null && fx.hazardFire != null)
+                for (int h = 0; h < fx.hazardSkins.Length && h < 16 && fx.hazardSkins[h] != null && fx.hazardDomes[h] != null && fx.hazardFire[h] != null; h++)
+                    Require(!fx.hazardSkins[h].gameObject.activeSelf && fx.hazardDomes[h].transform.IsChildOf(fx.hazardSkins[h]) && fx.hazardFire[h].transform.IsChildOf(fx.hazardSkins[h])
+                        && !fx.hazardFire[h].isEmitting, errors, "Dangerous ground " + h + " must start hidden, its dome and its fire under its own skin, its fire not burning.");
             // The burst is heard where it lands: its source is moved to the mark. So the source may not be the object
             // the shapes hang from, or every shape set down in that same frame would be carried off with it. (They
             // were, once: the pillar of the burst stood twice as far out as the burst itself, and nobody saw it.)
@@ -1474,6 +1498,96 @@ public static class SLHSceneValidator
             if (target != null && target.objectReferenceValue == backing && method != null && method.stringValue == "SendCustomEvent" && argument != null && argument.stringValue.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;
+    }
+
+    // The creatures: the authority's tables name thirty-two species, and say of each what it is built on, what it
+    // carries and what it does; every view holds every species' model with the joints the art gives it and the part it
+    // loses; and each has a name and an answer in plain words. The art's table of parts and the authority's must agree.
+    private static void ValidateSpecies(SLHCombat combat, SLHEnemyView[] views, List<string> errors)
+    {
+        int[][] tables = { combat.speciesBeats, combat.speciesReach, combat.speciesTells };
+        float[][] numbers = { combat.speciesGap, combat.speciesRest, combat.speciesRadius, combat.speciesSpeed, combat.speciesLife, combat.speciesFront, combat.speciesBack, combat.speciesTurn, combat.speciesDamage };
+        int[][] ints = { combat.speciesKit, combat.speciesTrait };
+        string[] tableNames = { "speciesBeats", "speciesReach", "speciesTells" };
+        for (int t = 0; t < tables.Length; t++) Require(tables[t] != null && tables[t].Length == SLHCombat.SpeciesCount, errors, "SLHCombat." + tableNames[t] + " must name all " + SLHCombat.SpeciesCount + " species.");
+        string[] numberNames = { "speciesGap", "speciesRest", "speciesRadius", "speciesSpeed", "speciesLife", "speciesFront", "speciesBack", "speciesTurn", "speciesDamage" };
+        for (int t = 0; t < numbers.Length; t++) Require(numbers[t] != null && numbers[t].Length == SLHCombat.SpeciesCount, errors, "SLHCombat." + numberNames[t] + " must name all " + SLHCombat.SpeciesCount + " species.");
+        Require(ints[0] != null && ints[0].Length == SLHCombat.SpeciesCount && ints[1] != null && ints[1].Length == SLHCombat.SpeciesCount, errors, "SLHCombat.speciesKit and speciesTrait must name all " + SLHCombat.SpeciesCount + " species.");
+        if (combat.speciesBeats == null || combat.speciesBeats.Length != SLHCombat.SpeciesCount || combat.speciesKit == null || combat.speciesKit.Length != SLHCombat.SpeciesCount || combat.speciesTells == null || combat.speciesTells.Length != SLHCombat.SpeciesCount
+            || combat.speciesReach == null || combat.speciesReach.Length != SLHCombat.SpeciesCount || combat.speciesDamage == null || combat.speciesDamage.Length != SLHCombat.SpeciesCount || combat.speciesSpeed == null || combat.speciesSpeed.Length != SLHCombat.SpeciesCount) return;
+        for (int k = 0; k < SLHActorArt.SpeciesKits.Length && k < combat.speciesKit.Length; k++)
+            Require(combat.speciesKit[k] == SLHActorArt.SpeciesKits[k], errors, "SLHCombat.speciesKit[" + k + "] is " + combat.speciesKit[k] + ", where the art builds " + SLHActorArt.SpeciesKits[k] + ": the part a creature loses must be the part it carries.");
+        for (int species = 4; species <= 31; species++)
+        {
+            if (species >= 28 && species <= 30) continue;
+            int beats = combat.Beats(species);
+            Require(combat.speciesDamage[species] <= 0f || beats > 0, errors, "Species " + species + " strikes (damage " + combat.speciesDamage[species] + ") but has no blow to strike with.");
+            for (int beat = 0; beat < beats; beat++)
+            {
+                int shape = SLHCombat.Digit(combat.speciesBeats[species], beat, 20);
+                // The guardian's six shapes and the creatures' five: the seventh, a feint, is the guardian's alone.
+                Require((shape >= 1 && shape <= 6) || (shape >= SLHCombat.Thrust && shape <= SLHCombat.Tail && (shape != SLHCombat.Order || combat.speciesTrait[species] == SLHCombat.TraitChannels)), errors, "Species " + species + "'s blow " + beat + " is shape " + shape + ", which no ground tells.");
+                float reach = SLHCombat.Digit(combat.speciesReach[species], beat, 32);
+                Require(shape != SLHCombat.Thrust || reach >= 2f, errors, "Species " + species + "'s thrust " + beat + " reaches " + reach + " m: a thrust is a line, and must have some length.");
+                Require(SLHCombat.Digit(combat.speciesTells[species], beat, 16) >= 5, errors, "Species " + species + "'s blow " + beat + " is told for less than half a second: nothing may be read in that time (the design asks for a second, and the easy and normal difficulties stretch it).");
+            }
+            if (combat.speciesTrait[species] == SLHCombat.TraitChannels)
+            {
+                Require(beats == 4 && SLHCombat.Digit(combat.speciesBeats[species], 0, 20) == SLHCombat.Order, errors, "Species " + species + " tells the order of three lanes and then strikes them: an order and three thrusts, four blows.");
+                for (int beat = 1; beat < beats && beat < 4; beat++) Require(SLHCombat.Digit(combat.speciesBeats[species], beat, 20) == SLHCombat.Thrust, errors, "Species " + species + "'s blow " + beat + " after the order must be a thrust down a lane.");
+            }
+            foreach (SLHEnemyView view in views)
+            {
+                if (view == null || view.SpeciesNames == null || view.SpeciesAnswers == null) continue;
+                Require(species < view.SpeciesNames.Length && !string.IsNullOrEmpty(view.SpeciesNames[species]) && species < view.SpeciesAnswers.Length && !string.IsNullOrEmpty(view.SpeciesAnswers[species]),
+                    errors, "Species " + species + " has no name or no answer in plain words in a view: what it is called, and how it is answered.");
+            }
+        }
+        if (views == null) return;
+        foreach (SLHEnemyView view in views)
+        {
+            if (view == null || view.limbs == null || view.limbs.Length != 280 || view.limbGait == null || view.limbGait.Length != 35 || view.kits == null || view.kits.Length != 84 || view.chapterModels == null) continue;
+            for (int species = 4; species <= 31; species++)
+            {
+                if (species >= 28 && species <= 30) continue;
+                int index = species - 4;
+                Require(view.limbGait[index] == SLHActorArt.SpeciesGait(species), errors, "Species " + species + "'s model is posed as gait " + view.limbGait[index] + "; the art says " + SLHActorArt.SpeciesGait(species) + ".");
+                for (int bone = 0; bone < 8; bone++)
+                {
+                    Transform limb = view.limbs[index * 8 + bone];
+                    if (!SLHActorArt.SpeciesUsed(species, bone))
+                    {
+                        if (limb != null) Fail(errors, "Species " + species + " has no " + SLHActorArt.BoneNames[bone] + ", yet a view wires one.");
+                        continue;
+                    }
+                    if (limb == null || view.chapterModels[index] == null || limb.parent != view.chapterModels[index].transform) Fail(errors, "Species " + species + "'s " + SLHActorArt.BoneNames[bone] + " is not wired under its model.");
+                }
+                int kit = SLHActorArt.SpeciesKit(species);
+                for (int k = 0; k < 3; k++)
+                {
+                    GameObject part = view.kits[index * 3 + k];
+                    if (k != kit)
+                    {
+                        if (part != null) Fail(errors, "Species " + species + " carries no " + (k == 0 ? "shield" : k == 1 ? "focus" : "crest") + ", yet a view builds one on it.");
+                        continue;
+                    }
+                    int bone = k == 0 ? SLHActorArt.ArmL : k == 1 ? SLHActorArt.ArmR : SLHActorArt.Head;
+                    if (part == null || view.limbs[index * 8 + bone] == null || part.transform.parent != view.limbs[index * 8 + bone])
+                        Fail(errors, "Species " + species + "'s " + (k == 0 ? "shield" : k == 1 ? "focus" : "crest") + " does not hang from its " + SLHActorArt.BoneNames[bone] + ".");
+                }
+            }
+            for (int c = 1; c <= 7; c++)
+            {
+                int index = 28 + c - 1;
+                if (view.limbGait[index] != SLHActorArt.Gait(c, true)) Fail(errors, "The guardian of chapter " + c + " is posed as gait " + view.limbGait[index] + "; the art says " + SLHActorArt.Gait(c, true) + ".");
+                for (int bone = 0; bone < 8; bone++)
+                {
+                    if (!SLHActorArt.Used(c, true, bone)) continue;
+                    Transform limb = view.limbs[index * 8 + bone];
+                    if (limb == null || view.chapterModels[index] == null || limb.parent != view.chapterModels[index].transform) Fail(errors, "The guardian of chapter " + c + " has no " + SLHActorArt.BoneNames[bone] + " under its model.");
+                }
+            }
+        }
     }
 
     private static bool ChapterHint(int kind)

@@ -149,6 +149,22 @@ internal static class SLHGeneratedIcons
                 // The long drive again, but broken: it will not land.
                 return (v >= -.13f && v <= .13f && u >= -.9f && u <= .4f && Mathf.Repeat(u + .9f, .3f) < .18f)
                     || (u >= .3f && u <= .95f && Mathf.Abs(v) <= .55f * (.95f - u) / .65f);
+            case "Thrust":
+                // A spear's line straight on, with a crossguard.
+                return (Mathf.Abs(v) <= .09f && u >= -.9f && u <= .6f) || (u >= .6f && u <= .98f && Mathf.Abs(v) <= .3f * (.98f - u) / .38f)
+                    || (u >= .5f && u <= .56f && Mathf.Abs(v) <= .4f);
+            case "Lanes":
+                // Three lanes, the middle one with a gap to stand in.
+                return (Mathf.Abs(Mathf.Abs(u) - .55f) <= .16f && Mathf.Abs(v) <= .82f) || (Mathf.Abs(u) <= .16f && Mathf.Abs(v) >= .28f && Mathf.Abs(v) <= .82f);
+            case "Order":
+                // Three strokes, each shorter than the last, told from the top: the order the lanes are struck in.
+                return (v >= .45f && v <= .65f && u >= -.7f && u <= .7f) || (v >= -.1f && v <= .1f && u >= -.7f && u <= .3f) || (v >= -.65f && v <= -.45f && u >= -.7f && u <= -.1f);
+            case "Circle":
+                // A filled middle in a ring: the ground about the creature.
+                return r <= .25f || (r >= .6f && r <= .9f);
+            case "Tail":
+                // An arc behind: the ground at the creature's back.
+                return r >= .5f && r <= .75f && v < -.1f;
             case "Timer":
                 // A plain ring, filled round by the Image that shows it while a cast runs out.
                 return r >= .74f && r <= 1f;

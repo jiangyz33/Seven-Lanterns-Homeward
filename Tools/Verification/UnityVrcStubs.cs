@@ -51,6 +51,8 @@ namespace UnityEngine
         // A transform that belongs to no object yet stands for a fresh one, as a scene transform would.
         public GameObject gameObject { get { if (attached == null) { attached = new GameObject("Transform"); } return attached; } }
         public void SetPositionAndRotation(Vector3 p, Quaternion q) { position = p; rotation = q; }
+        // The test objects keep no children: nothing is found by name, as the runtime must stand when a part is missing.
+        public Transform Find(string name) { return null; }
     }
     public struct Vector3
     {
@@ -109,6 +111,7 @@ namespace UnityEngine
         public static float Max(float a, float b) { return Math.Max(a, b); }
         public static int Max(int a, int b) { return Math.Max(a, b); }
         public static float Abs(float x) { return Math.Abs(x); }
+        public static int Abs(int x) { return Math.Abs(x); }
         public static float Sin(float x) { return (float)Math.Sin(x); }
         public static float Cos(float x) { return (float)Math.Cos(x); }
         public static float Tan(float x) { return (float)Math.Tan(x); }
@@ -154,6 +157,7 @@ namespace UnityEngine
     public class ParticleSystem : Component
     {
         public bool isPlaying; public int emitted;
+        public bool isEmitting { get { return isPlaying; } }
         public void Play() { isPlaying = true; }
         public void Stop() { isPlaying = false; }
         public void Emit(int count) { emitted += count; }

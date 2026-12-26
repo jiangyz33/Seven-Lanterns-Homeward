@@ -735,6 +735,545 @@ internal static class SLHActorArt
         }
     }
 
+
+    // ---------------------------------------------------------------- species
+    // Every chapter has creatures of its own (2026-12-25). A species is built on one of a few bodies, by the numbers
+    // that tell its own of the rest of its chapter: a chapter's own puppet with something added, a spore sac on a stalk,
+    // a beast in a shell, a bird, a thing that floats, a hound, a lump of slag, a vent built into a wall. The species'
+    // number is chapter × 4 + place, as the authority's tables have it; its model's place is that less four, and the
+    // guardians' models follow the species. A bone's mesh hangs from its pivot as every bone's does, the runtime poses it.
+    private const int FormPuppet = 0, FormSac = 1, FormBeast = 2, FormBird = 3, FormFloater = 4, FormHound = 5, FormBlob = 6, FormVent = 7, FormCrab = 8,
+        FormWarden = 9, FormDrowned = 10;
+    private static int FormOf(int species)
+    {
+        switch (species)
+        {
+            case 5: return FormSac;
+            case 6: return FormBeast;
+            case 7: return FormWarden;
+            case 9: case 25: return FormBird;
+            case 12: case 15: return FormCrab;
+            case 13: case 22: case 26: return FormFloater;
+            case 14: return FormDrowned;
+            case 16: return FormBlob;
+            case 18: return FormVent;
+            case 21: return FormHound;
+            default: return FormPuppet;
+        }
+    }
+    // The part a species loses at a break: -1 none, 0 a shield on its left arm, 1 a focus in its right, 2 a crest on its head.
+    // The authority keeps the same table (SLHCombat.speciesKit); the validator sees that they agree.
+    internal static readonly int[] SpeciesKits = { -1, -1, -1, -1, -1, 1, 0, 2, 0, 1, 1, 2, 0, 1, 1, 2, -1, 0, -1, 2, -1, -1, 1, 2, 1, 1, 1, 2, -1, -1, -1, 0 };
+    internal static int SpeciesKit(int species) { return species >= 0 && species < SpeciesKits.Length ? SpeciesKits[species] : -1; }
+
+    internal static int SpeciesGait(int species)
+    {
+        int form = FormOf(species);
+        if (form == FormBeast || form == FormHound) return 1;
+        if (form == FormFloater) return 2;
+        if (form == FormBird) return 4;
+        if (form == FormCrab) return 3;
+        return 0;
+    }
+
+    // Which joints a species has: a vent has no limbs, a lump no head, a bird no second ornament.
+    internal static bool SpeciesUsed(int species, int bone)
+    {
+        int form = FormOf(species);
+        if (bone < ExtraA) return form != FormVent && !(form == FormBlob && bone == Head);
+        switch (form)
+        {
+            case FormSac: return bone == ExtraA;
+            case FormBeast: case FormFloater: case FormWarden: return true;
+            case FormBird: case FormHound: case FormBlob: case FormVent: return bone == ExtraA;
+            case FormCrab: return bone == ExtraA || (species == 15 && bone == ExtraB);
+            case FormDrowned: return false;
+            default:
+                // A chapter's own puppet, with what this species adds: a thrower's heap of stones, a captain's cape, a
+                // foreman's vents, a mirror behind a fencer's head, a guard's coils, a knight's plume.
+                if (species == 10) return bone == ExtraA;
+                if (species == 11) return bone == ExtraB;
+                if (species == 19 || species == 24) return true;
+                if (species == 23 || species == 27) return bone == ExtraA;
+                return false;
+        }
+    }
+
+    internal static Vector3 SpeciesPivot(int species, int bone)
+    {
+        int chapter = species / 4, form = FormOf(species);
+        if (form == FormSac)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, .5f, 0);
+                case Head: return new Vector3(0, .66f, .02f);
+                case ArmL: return new Vector3(-.26f, .48f, .08f);
+                case ArmR: return new Vector3(.26f, .48f, .08f);
+                case LegL: return new Vector3(-.16f, .14f, .02f);
+                case LegR: return new Vector3(.16f, .14f, .02f);
+                default: return new Vector3(0, .98f, 0);
+            }
+        }
+        if (form == FormBeast)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, .78f, 0);
+                case Head: return new Vector3(0, .82f, .72f);
+                case ArmL: return new Vector3(-.26f, .72f, .48f);
+                case ArmR: return new Vector3(.26f, .72f, .48f);
+                case LegL: return new Vector3(-.28f, .74f, -.5f);
+                case LegR: return new Vector3(.28f, .74f, -.5f);
+                case ExtraA: return new Vector3(0, .98f, .02f);
+                default: return new Vector3(0, .72f, -.68f);
+            }
+        }
+        if (form == FormBird)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, 1f, 0);
+                case Head: return new Vector3(0, .3f, .26f);
+                case ArmL: return new Vector3(-.18f, .14f, .02f);
+                case ArmR: return new Vector3(.18f, .14f, .02f);
+                case LegL: return new Vector3(-.08f, -.22f, 0);
+                case LegR: return new Vector3(.08f, -.22f, 0);
+                default: return new Vector3(0, .12f, -.3f);
+            }
+        }
+        if (form == FormFloater)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, 1.1f, 0);
+                case Head: return new Vector3(0, .34f, 0);
+                case ArmL: return new Vector3(-.2f, .1f, .14f);
+                case ArmR: return new Vector3(.2f, .1f, .14f);
+                case LegL: return new Vector3(-.2f, .1f, -.14f);
+                case LegR: return new Vector3(.2f, .1f, -.14f);
+                case ExtraA: return new Vector3(-.36f, .2f, 0);
+                default: return new Vector3(.36f, .2f, 0);
+            }
+        }
+        if (form == FormHound)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, .62f, 0);
+                case Head: return new Vector3(0, .06f, .5f);
+                case ArmL: return new Vector3(-.14f, .56f, .36f);
+                case ArmR: return new Vector3(.14f, .56f, .36f);
+                case LegL: return new Vector3(-.14f, .58f, -.38f);
+                case LegR: return new Vector3(.14f, .58f, -.38f);
+                default: return new Vector3(0, .1f, -.48f);
+            }
+        }
+        if (form == FormBlob)
+        {
+            switch (bone)
+            {
+                case Body: return new Vector3(0, .5f, 0);
+                case ArmL: return new Vector3(-.42f, .02f, .08f);
+                case ArmR: return new Vector3(.42f, .02f, .08f);
+                case LegL: return new Vector3(-.16f, -.3f, .04f);
+                case LegR: return new Vector3(.16f, -.3f, .04f);
+                default: return new Vector3(0, .4f, 0);
+            }
+        }
+        if (form == FormVent)
+        {
+            if (bone == Head) return new Vector3(0, .12f, .5f);
+            return bone == ExtraA ? new Vector3(0, .36f, -.1f) : new Vector3(0, .6f, 0);
+        }
+        if (form == FormWarden) return Pivot(1, false, bone) * 1.25f + (bone >= ExtraA ? new Vector3(bone == ExtraA ? -.14f : .14f, .25f, -.1f) : Vector3.zero);
+        // A crab keeps its chapter's layout; the drowned guard, a biped in the crabs' chapter, stands as any puppet does.
+        if (form == FormCrab) return bone == ExtraB ? new Vector3(0, 1f, -.3f) : Pivot(chapter, false, bone);
+        return Pivot(form == FormDrowned ? 1 : chapter, false, bone);
+    }
+
+    internal static string SpeciesBoneMesh(int species, int bone) { return "S" + species + "_" + BoneNames[bone]; }
+
+    internal static void BuildSpeciesBone(MeshBuilderClass b, int species, int bone)
+    {
+        int chapter = species / 4;
+        Palette p = Look(chapter);
+        int form = FormOf(species);
+        switch (form)
+        {
+            case FormSac: Sac(b, bone, p); break;
+            case FormBeast: Beast(b, bone, p); break;
+            case FormBird: Bird(b, bone, p, species == 25); break;
+            case FormFloater: Floater(b, bone, p, species); break;
+            case FormHound: Hound(b, bone, p); break;
+            case FormBlob: Blob(b, bone, p); break;
+            case FormVent: Vent(b, bone, p); break;
+            case FormWarden: Warden(b, bone, p); break;
+            case FormDrowned: Drowned(b, bone, p); break;
+            case FormCrab:
+                Tide(b, false, bone, p);
+                if (species == 15 && bone == ExtraB) Wheel(b, p);
+                break;
+            default:
+                // The chapter's own puppet, as its regular was built, and what this species adds.
+                Puppet(b, chapter, bone, p);
+                Added(b, species, bone, p);
+                break;
+        }
+    }
+
+    private static void Puppet(MeshBuilderClass b, int chapter, int bone, Palette p)
+    {
+        switch (chapter)
+        {
+            case 1: Forest(b, false, bone, p); break;
+            case 2: Canyon(b, false, bone, p); break;
+            case 3: Tide(b, false, bone, p); break;
+            case 4: Forge(b, false, bone, p); break;
+            case 5: Manor(b, false, bone, p); break;
+            case 6: Tower(b, false, bone, p); break;
+            default: Sanctum(b, false, bone, p); break;
+        }
+    }
+
+    // What a species adds to its chapter's puppet: the thrower's heap of stones on its back and its great hands, the
+    // captain's cape, the foreman's hammer and the vents on its back, the mirror fencer's two mirrors, the charged guard's
+    // coils, the knight's lance and plume. The fencer, the soldier and the last echo add nothing: their puppets are their own.
+    private static void Added(MeshBuilderClass b, int species, int bone, Palette p)
+    {
+        int side = bone == ArmL ? -1 : bone == ArmR ? 1 : 0;
+        switch (species)
+        {
+            case 10:
+                if (bone == ExtraA)
+                {
+                    Matte(b, p.body); Rock(b, new Vector3(0, .06f, 0), new Vector3(.24f, .16f, .2f), .25f); Rock(b, new Vector3(.1f, .16f, -.04f), new Vector3(.14f, .12f, .14f), .25f);
+                    Rock(b, new Vector3(-.12f, .14f, .02f), new Vector3(.13f, .12f, .13f), .25f);
+                }
+                else if (side != 0) { Matte(b, p.dark); Ball(b, new Vector3(0, -.68f, .07f), new Vector3(.12f, .12f, .12f), 0); }
+                break;
+            case 11:
+                if (bone == ExtraB) { Matte(b, Rgb(.84f, .30f, .14f)); Blade(b, Vector3.zero, new Vector3(0, -.95f, -.12f), .42f, .02f, true); }
+                break;
+            case 19:
+                if (bone == ExtraA || bone == ExtraB)
+                {
+                    Metal(b, p.dark); Rod(b, Vector3.zero, new Vector3(side * .05f, .4f, -.04f), .07f, .06f, 6);
+                    Glow(b, p.glow); Ball(b, new Vector3(side * .05f, .4f, -.04f), new Vector3(.05f, .02f, .05f), 0);
+                }
+                else if (bone == ArmR)
+                {
+                    // The hammer hangs from the right fist, and sticks in the ground after the second blow.
+                    Matte(b, Rgb(.34f, .24f, .14f)); Rod(b, new Vector3(0, -.7f, -.25f), new Vector3(0, -.7f, .5f), .03f, .03f, 6);
+                    Metal(b, p.dark); Slab(b, new Vector3(0, -.7f, .5f), new Vector3(.5f, .3f, .3f), Vector3.zero, .2f, 1);
+                    Glow(b, p.glow); Slab(b, new Vector3(0, -.7f, .5f), new Vector3(.52f, .04f, .04f), Vector3.zero, .4f, 1);
+                }
+                break;
+            case 23:
+                if (bone == ExtraA || bone == ExtraB)
+                {
+                    Gloss(b, Rgb(.9f, .92f, .98f)); Slab(b, new Vector3(side * .1f, -.1f, 0), new Vector3(.22f, .3f, .02f), new Vector3(0, side * 20f, 0), .3f, 1);
+                }
+                break;
+            case 24:
+                if (bone == ExtraA || bone == ExtraB)
+                {
+                    Metal(b, p.trim);
+                    for (int i = 0; i < 3; i++) Hoop(b, new Vector3(0, .06f + i * .12f, 0), .12f, .015f, new Vector3(90f, 0, 0), 12);
+                    Glow(b, p.glow); Ball(b, new Vector3(0, .42f, 0), new Vector3(.05f, .05f, .05f), 0);
+                }
+                break;
+            case 27:
+                if (bone == ArmR)
+                {
+                    Metal(b, p.dark); Rod(b, new Vector3(0, -.62f, -.5f), new Vector3(0, -.62f, 1.5f), .018f, .012f, 6);
+                    Glow(b, p.glow); Gem(b, new Vector3(0, -.62f, 1.62f), new Vector3(.06f, .06f, .22f), new Vector3(90f, 0, 0));
+                }
+                else if (bone == ExtraA) { Matte(b, Rgb(.84f, .30f, .14f)); Blade(b, Vector3.zero, new Vector3(0, .36f, -.18f), .12f, .03f, true); }
+                break;
+        }
+    }
+
+    // A spore sac on a stalk: a bulb that swells with what it spits, fronds for arms and roots for legs, and pods above.
+    private static void Sac(MeshBuilderClass b, int bone, Palette p)
+    {
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.dark); Rod(b, new Vector3(0, -.02f, 0), new Vector3(0, .2f, .02f), .09f, .12f, 6);
+                for (int i = 0; i < 3; i++) { float a = i * 2.09f; Rod(b, new Vector3(0, 0, 0), new Vector3(Mathf.Sin(a) * .2f, -.12f, .1f + Mathf.Cos(a) * .12f), .05f, .02f, 5); }
+                Matte(b, p.trim); Blade(b, new Vector3(0, .05f, 0), new Vector3(.22f, .3f, .1f), .08f, .02f, true); Blade(b, new Vector3(0, .02f, 0), new Vector3(-.2f, .24f, .08f), .07f, .02f, true);
+                break;
+            case Head:
+                Gloss(b, p.light); Ball(b, Vector3.zero, new Vector3(.3f, .32f, .28f), 2, .06f);
+                Glow(b, p.glow); Ball(b, new Vector3(.12f, .1f, .2f), new Vector3(.05f, .05f, .04f), 0); Ball(b, new Vector3(-.1f, .04f, .24f), new Vector3(.04f, .04f, .03f), 0); Ball(b, new Vector3(.02f, -.08f, -.24f), new Vector3(.04f, .04f, .03f), 0);
+                Matte(b, p.dark); Slab(b, new Vector3(0, -.08f, .26f), new Vector3(.16f, .04f, .02f), Vector3.zero, .4f, 1);
+                break;
+            case ArmL: case ArmR:
+                Matte(b, p.trim); Rod(b, Vector3.zero, new Vector3(side * .25f, -.25f, .1f), .035f, .02f, 5);
+                Blade(b, new Vector3(side * .2f, -.18f, .08f), new Vector3(side * .42f, -.1f, .2f), .07f, .02f, true);
+                break;
+            case LegL: case LegR:
+                Matte(b, p.dark); Rod(b, Vector3.zero, new Vector3(side * .1f, -.12f, .06f), .05f, .03f, 5);
+                break;
+            default:
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = i * 2.09f;
+                    Vector3 tip = new Vector3(Mathf.Sin(a) * .14f, .22f, Mathf.Cos(a) * .14f);
+                    Matte(b, p.dark); Rod(b, Vector3.zero, tip, .012f, .008f, 4);
+                    Glow(b, p.glow); Ball(b, tip, new Vector3(.05f, .05f, .05f), 0);
+                }
+                break;
+        }
+    }
+
+    // A beast in a mossy shell, low and broad, with tusks and a tufted tail.
+    private static void Beast(MeshBuilderClass b, int bone, Palette p)
+    {
+        Color leaf = Rgb(.30f, .58f, .26f), leafLight = Rgb(.56f, .80f, .36f);
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.body); Ball(b, Vector3.zero, new Vector3(.42f, .34f, .66f), 2);
+                Matte(b, p.dark); Rod(b, new Vector3(0, .25f, -.5f), new Vector3(0, .3f, .45f), .06f, .05f, 5);
+                Glow(b, p.glow); Ball(b, new Vector3(0, -.12f, .5f), new Vector3(.07f, .07f, .04f), 0);
+                break;
+            case Head:
+                Matte(b, p.body); Rock(b, new Vector3(0, -.02f, .12f), new Vector3(.24f, .2f, .3f), .12f);
+                Matte(b, leaf); Rock(b, new Vector3(0, .14f, .06f), new Vector3(.2f, .1f, .22f), .2f);
+                Glow(b, p.eye); Ball(b, new Vector3(-.11f, .02f, .3f), new Vector3(.03f, .03f, .02f), 0); Ball(b, new Vector3(.11f, .02f, .3f), new Vector3(.03f, .03f, .02f), 0);
+                Matte(b, p.light); Gem(b, new Vector3(-.12f, -.1f, .3f), new Vector3(.03f, .1f, .03f), new Vector3(0, 0, 30f)); Gem(b, new Vector3(.12f, -.1f, .3f), new Vector3(.03f, .1f, .03f), new Vector3(0, 0, -30f));
+                break;
+            case ArmL: case ArmR: case LegL: case LegR:
+                Matte(b, p.body); Limb(b, new Vector3(0, -.3f, .02f), new Vector3(0, -.68f, 0), .1f, .08f, p.body, p.dark);
+                Matte(b, p.dark); Slab(b, new Vector3(0, -.7f, .03f), new Vector3(.16f, .08f, .2f), Vector3.zero, .25f);
+                break;
+            case ExtraA:
+                Matte(b, leaf); Rock(b, new Vector3(0, .12f, 0), new Vector3(.5f, .26f, .58f), .16f);
+                Matte(b, leafLight);
+                for (int i = 0; i < 5; i++) { float a = i * 1.26f; Rock(b, new Vector3(Mathf.Sin(a) * .3f, .28f + (i % 2) * .04f, Mathf.Cos(a) * .34f), new Vector3(.1f, .06f, .1f), .3f); }
+                break;
+            default:
+                Matte(b, p.body); Rod(b, Vector3.zero, new Vector3(0, -.12f, -.45f), .06f, .02f, 5);
+                Matte(b, leaf); Ball(b, new Vector3(0, -.13f, -.5f), new Vector3(.07f, .07f, .1f), 0);
+                break;
+        }
+    }
+
+    // A bird on a perch: a teardrop body, a beak, wings that fold, a fan for a tail. The storm bird's crest is a lightning bolt.
+    private static void Bird(MeshBuilderClass b, int bone, Palette p, bool storm)
+    {
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.body); Ball(b, Vector3.zero, new Vector3(.2f, .26f, .4f), 2);
+                Matte(b, p.light); Ball(b, new Vector3(0, -.04f, .16f), new Vector3(.15f, .18f, .18f), 1);
+                break;
+            case Head:
+                Matte(b, p.light); Ball(b, new Vector3(0, 0, .02f), new Vector3(.12f, .13f, .16f), 1);
+                Metal(b, p.trim); Gem(b, new Vector3(0, -.02f, .2f), new Vector3(.05f, .05f, .16f), new Vector3(90f, 0, 0));
+                Glow(b, p.eye); Ball(b, new Vector3(-.07f, .03f, .1f), new Vector3(.025f, .025f, .015f), 0); Ball(b, new Vector3(.07f, .03f, .1f), new Vector3(.025f, .025f, .015f), 0);
+                Glow(b, p.glow); Gem(b, new Vector3(0, storm ? .18f : .12f, -.02f), new Vector3(.03f, storm ? .16f : .1f, .03f), new Vector3(-20f, 0, 0));
+                break;
+            case ArmL: case ArmR:
+                Matte(b, p.dark);
+                for (int i = 0; i < 3; i++) Blade(b, Vector3.zero, new Vector3(side * (.25f + i * .12f), -.05f - i * .06f, -.1f - i * .12f), .07f, .02f, true);
+                Matte(b, p.light); Blade(b, Vector3.zero, new Vector3(side * .2f, .02f, -.05f), .06f, .02f, true);
+                break;
+            case LegL: case LegR:
+                Metal(b, p.trim); Rod(b, Vector3.zero, new Vector3(0, -.1f, 0), .02f, .015f, 4);
+                Rod(b, new Vector3(0, -.1f, 0), new Vector3(-.05f, -.14f, .08f), .012f, .004f, 4); Rod(b, new Vector3(0, -.1f, 0), new Vector3(.05f, -.14f, .08f), .012f, .004f, 4);
+                break;
+            default:
+                Matte(b, p.dark);
+                for (int i = 0; i < 3; i++) Blade(b, Vector3.zero, new Vector3((i - 1) * .1f, -.05f, -.3f), .06f, .02f, true);
+                break;
+        }
+    }
+
+    // What floats: a bubble of mist with a light inside, a candle whose flame is its face, a storm orb in its rings.
+    private static void Floater(MeshBuilderClass b, int bone, Palette p, int species)
+    {
+        int side = bone == ArmL || bone == LegL || bone == ExtraA ? -1 : 1;
+        bool bubble = species == 13, candle = species == 22;
+        switch (bone)
+        {
+            case Body:
+                if (bubble) { Gloss(b, p.light); Ball(b, Vector3.zero, new Vector3(.3f, .28f, .3f), 2); Glow(b, p.glow); Ball(b, new Vector3(0, -.02f, 0), new Vector3(.14f, .14f, .14f), 1); }
+                else if (candle)
+                {
+                    Matte(b, Rgb(.93f, .9f, .78f)); Vase(b, new[] { new Vector2(.1f, -.2f), new Vector2(.08f, -.16f), new Vector2(.075f, .1f), new Vector2(.06f, .16f), new Vector2(0, .18f) }, 10, Vector3.one);
+                    for (int i = 0; i < 3; i++) Rod(b, new Vector3(Mathf.Sin(i * 2.09f) * .07f, .12f, Mathf.Cos(i * 2.09f) * .07f), new Vector3(Mathf.Sin(i * 2.09f) * .08f, -.04f - i * .03f, Mathf.Cos(i * 2.09f) * .08f), .014f, .014f, 4);
+                    Metal(b, p.trim); Hoop(b, new Vector3(0, -.2f, 0), .1f, .015f, Vector3.zero, 12);
+                }
+                else
+                {
+                    Metal(b, p.body); Ball(b, Vector3.zero, new Vector3(.28f, .28f, .28f), 2); Glow(b, p.glow); Ball(b, Vector3.zero, new Vector3(.16f, .16f, .16f), 1);
+                    Metal(b, p.trim); Hoop(b, Vector3.zero, .34f, .018f, Vector3.zero, 20); Hoop(b, Vector3.zero, .34f, .018f, new Vector3(90f, 0, 0), 20); Hoop(b, Vector3.zero, .34f, .018f, new Vector3(0, 90f, 0), 20);
+                }
+                break;
+            case Head:
+                if (candle) { Glow(b, p.glow); Gem(b, new Vector3(0, .1f, 0), new Vector3(.07f, .2f, .07f), Vector3.zero); Glow(b, p.eye); Ball(b, new Vector3(0, .0f, 0), new Vector3(.05f, .05f, .05f), 0); }
+                else if (bubble) { Glow(b, p.eye); Ball(b, new Vector3(-.1f, 0, .26f), new Vector3(.035f, .035f, .02f), 0); Ball(b, new Vector3(.1f, 0, .26f), new Vector3(.035f, .035f, .02f), 0); }
+                else { Glow(b, p.eye); Ball(b, new Vector3(0, 0, .2f), new Vector3(.06f, .06f, .03f), 0); }
+                break;
+            case ArmL: case ArmR: case LegL: case LegR:
+                if (candle) { Matte(b, p.dark); Rod(b, Vector3.zero, new Vector3(0, -.25f, .02f), .015f, .004f, 4); }
+                else if (bubble) { Gloss(b, p.light); Rod(b, Vector3.zero, new Vector3(0, -.35f, 0), .03f, .008f, 5); }
+                else { Glow(b, p.glow); Rod(b, Vector3.zero, new Vector3(side * .06f, -.3f, 0), .012f, .004f, 4); }
+                break;
+            default:
+                if (candle) { Glow(b, p.glow); Gem(b, Vector3.zero, new Vector3(.03f, .08f, .03f), Vector3.zero); }
+                else if (bubble) { Gloss(b, p.light); Ball(b, Vector3.zero, new Vector3(.07f, .07f, .07f), 0); }
+                else { Glow(b, p.eye); Gem(b, Vector3.zero, new Vector3(.03f, .1f, .03f), new Vector3(0, 0, side * 45f)); }
+                break;
+        }
+    }
+
+    // A hound of shadow: long, low and dark, with ears like blades and eyes alight.
+    private static void Hound(MeshBuilderClass b, int bone, Palette p)
+    {
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.body); Ball(b, Vector3.zero, new Vector3(.19f, .2f, .46f), 2);
+                Matte(b, p.dark); Blade(b, new Vector3(0, .15f, .2f), new Vector3(0, .22f, -.3f), .1f, .03f, true);
+                Glow(b, p.glow); Ball(b, new Vector3(0, .02f, -.4f), new Vector3(.04f, .04f, .03f), 0);
+                break;
+            case Head:
+                Matte(b, p.body); Ball(b, new Vector3(0, .02f, .1f), new Vector3(.13f, .14f, .2f), 1, .05f);
+                Matte(b, p.dark); Ball(b, new Vector3(0, -.03f, .26f), new Vector3(.07f, .06f, .12f), 1);
+                Gem(b, new Vector3(-.08f, .16f, -.04f), new Vector3(.04f, .12f, .03f), new Vector3(0, 0, -20f)); Gem(b, new Vector3(.08f, .16f, -.04f), new Vector3(.04f, .12f, .03f), new Vector3(0, 0, 20f));
+                Glow(b, p.eye); Ball(b, new Vector3(-.06f, .04f, .2f), new Vector3(.025f, .025f, .015f), 0); Ball(b, new Vector3(.06f, .04f, .2f), new Vector3(.025f, .025f, .015f), 0);
+                break;
+            case ArmL: case ArmR: case LegL: case LegR:
+                Matte(b, p.body); Limb(b, new Vector3(0, -.24f, .02f), new Vector3(0, -.54f, 0), .05f, .035f, p.body, p.dark);
+                break;
+            default:
+                Matte(b, p.dark); Rod(b, Vector3.zero, new Vector3(0, .1f, -.35f), .04f, .01f, 5);
+                break;
+        }
+    }
+
+    // A lump of slag that rolls on stubby legs, with fire in its cracks.
+    private static void Blob(MeshBuilderClass b, int bone, Palette p)
+    {
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.body); Rock(b, Vector3.zero, new Vector3(.44f, .4f, .42f), .22f);
+                Glow(b, p.glow);
+                Rod(b, new Vector3(-.3f, .1f, .2f), new Vector3(.2f, .3f, .25f), .015f, .015f, 4); Rod(b, new Vector3(-.1f, -.3f, .25f), new Vector3(.25f, -.05f, .3f), .012f, .012f, 4); Rod(b, new Vector3(.2f, .2f, -.25f), new Vector3(-.2f, .32f, -.15f), .012f, .012f, 4);
+                break;
+            case ArmL: case ArmR:
+                Matte(b, p.dark); Rod(b, Vector3.zero, new Vector3(side * .15f, -.12f, .05f), .07f, .04f, 5);
+                break;
+            case LegL: case LegR:
+                Matte(b, p.dark); Rod(b, Vector3.zero, new Vector3(0, -.1f, .03f), .08f, .05f, 5);
+                break;
+            default:
+                Glow(b, p.glow);
+                for (int i = 0; i < 3; i++) { float a = i * 2.09f; Gem(b, new Vector3(Mathf.Sin(a) * .12f, .02f, Mathf.Cos(a) * .12f), new Vector3(.04f, .1f, .04f), new Vector3(Mathf.Cos(a) * 25f, 0, Mathf.Sin(a) * 25f)); }
+                break;
+        }
+    }
+
+    // A vent built into a stone block: a brass nozzle with a fire in its throat, and a gauge.
+    private static void Vent(MeshBuilderClass b, int bone, Palette p)
+    {
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.dark); Slab(b, new Vector3(0, -.2f, 0), new Vector3(.5f, .4f, .4f), Vector3.zero, .2f);
+                Metal(b, p.body); Rod(b, new Vector3(0, .1f, -.1f), new Vector3(0, .12f, .45f), .14f, .1f, 8);
+                Metal(b, p.trim); Hoop(b, new Vector3(0, .12f, .3f), .13f, .02f, new Vector3(90f, 0, 0), 12);
+                break;
+            case Head:
+                Metal(b, p.dark); Hoop(b, Vector3.zero, .11f, .03f, new Vector3(90f, 0, 0), 12);
+                Glow(b, p.glow); Ball(b, new Vector3(0, 0, -.02f), new Vector3(.08f, .08f, .08f), 0);
+                break;
+            default:
+                Metal(b, p.trim); Hoop(b, Vector3.zero, .09f, .015f, Vector3.zero, 12);
+                Glow(b, p.eye); Ball(b, Vector3.zero, new Vector3(.05f, .05f, .02f), 0);
+                break;
+        }
+    }
+
+    // The warden of the tree shells: a puppet the better part of two metres and a half, in plates of bark, with spikes at its shoulders.
+    private static void Warden(MeshBuilderClass b, int bone, Palette p)
+    {
+        Color leaf = Rgb(.30f, .58f, .26f);
+        int side = bone == ArmL || bone == LegL || bone == ExtraA ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Matte(b, p.body); Rod(b, new Vector3(0, -.08f, 0), new Vector3(0, .5f, 0), .26f, .3f, 7);
+                Matte(b, p.dark); Slab(b, new Vector3(0, .2f, .2f), new Vector3(.4f, .5f, .06f), new Vector3(-8f, 0, 0), .2f); Slab(b, new Vector3(0, .22f, -.2f), new Vector3(.4f, .52f, .06f), new Vector3(8f, 0, 0), .2f);
+                Slab(b, new Vector3(-.36f, .5f, 0), new Vector3(.26f, .1f, .34f), Vector3.zero, .25f); Slab(b, new Vector3(.36f, .5f, 0), new Vector3(.26f, .1f, .34f), Vector3.zero, .25f);
+                Matte(b, leaf); Rock(b, new Vector3(.1f, .44f, .1f), new Vector3(.12f, .06f, .12f), .3f);
+                Glow(b, p.glow); Ball(b, new Vector3(0, .3f, .24f), new Vector3(.09f, .09f, .05f), 1);
+                break;
+            case Head:
+                Matte(b, p.body); Rock(b, new Vector3(0, .17f, 0), new Vector3(.22f, .22f, .22f), .14f);
+                Matte(b, p.trim); Slab(b, new Vector3(0, .16f, .14f), new Vector3(.3f, .26f, .04f), Vector3.zero, .2f);
+                Glow(b, p.eye); Ball(b, new Vector3(-.08f, .2f, .17f), new Vector3(.035f, .035f, .02f), 0); Ball(b, new Vector3(.08f, .2f, .17f), new Vector3(.035f, .035f, .02f), 0);
+                break;
+            case ArmL: case ArmR:
+                Matte(b, p.body); Limb(b, new Vector3(0, -.3f, .02f), new Vector3(0, -.66f, .06f), .11f, .085f, p.body, p.dark);
+                Matte(b, leaf); Ball(b, new Vector3(0, -.3f, .02f), new Vector3(.1f, .06f, .1f), 1);
+                break;
+            case LegL: case LegR:
+                Matte(b, p.body); Limb(b, new Vector3(0, -.46f, .03f), new Vector3(0, -.92f, 0), .13f, .1f, p.body, p.dark);
+                break;
+            default:
+                Matte(b, p.dark);
+                for (int i = 0; i < 2; i++) Gem(b, new Vector3(side * i * .12f, 0, -.04f * i), new Vector3(.06f, .2f, .06f), new Vector3(0, 0, side * (20f + i * 20f)));
+                break;
+        }
+    }
+
+    // A guard drowned under the bell tower: barnacled plates, a helm with a slit, kelp hanging from its arms. Its spear is its focus.
+    private static void Drowned(MeshBuilderClass b, int bone, Palette p)
+    {
+        int side = bone == ArmL || bone == LegL ? -1 : 1;
+        switch (bone)
+        {
+            case Body:
+                Gloss(b, p.body); Vase(b, new[] { new Vector2(.2f, -.1f), new Vector2(.24f, .1f), new Vector2(.26f, .4f), new Vector2(.18f, .54f) }, 10, Vector3.one);
+                Gloss(b, p.light); Slab(b, new Vector3(0, .3f, .2f), new Vector3(.3f, .3f, .04f), Vector3.zero, .25f);
+                Matte(b, p.trim); for (int i = 0; i < 4; i++) Ball(b, new Vector3((i < 2 ? -1 : 1) * .2f, .12f + (i % 2) * .3f, .2f), new Vector3(.03f, .03f, .03f), 0);
+                Glow(b, p.glow); Ball(b, new Vector3(0, .32f, .24f), new Vector3(.06f, .06f, .04f), 1);
+                break;
+            case Head:
+                Metal(b, p.trim); Slab(b, new Vector3(0, .16f, 0), new Vector3(.28f, .28f, .28f), Vector3.zero, .25f);
+                Glow(b, p.eye); Slab(b, new Vector3(0, .17f, .145f), new Vector3(.18f, .03f, .012f), Vector3.zero, .4f, 1);
+                Matte(b, p.trim); Rod(b, new Vector3(0, .3f, 0), new Vector3(0, .46f, 0), .03f, .004f, 5);
+                break;
+            case ArmL: case ArmR:
+                Gloss(b, p.body); Limb(b, new Vector3(0, -.3f, .02f), new Vector3(0, -.62f, .05f), .08f, .065f, p.body, p.light);
+                Matte(b, p.trim); Rod(b, new Vector3(0, -.34f, .04f), new Vector3(side * .03f, -.7f, .08f), .016f, .006f, 4);
+                break;
+            case LegL: case LegR:
+                Gloss(b, p.body); Limb(b, new Vector3(0, -.46f, .03f), new Vector3(0, -.92f, 0), .1f, .08f, p.body, p.light);
+                break;
+        }
+    }
+
+    // The sluice warden's water wheel, on its back.
+    private static void Wheel(MeshBuilderClass b, Palette p)
+    {
+        Metal(b, p.trim); Hoop(b, Vector3.zero, .22f, .02f, new Vector3(90f, 0, 0), 16);
+        for (int i = 0; i < 4; i++) { float a = i * 1.57f; Rod(b, Vector3.zero, new Vector3(Mathf.Sin(a) * .22f, Mathf.Cos(a) * .22f, 0), .014f, .01f, 4); }
+        Glow(b, p.glow); Ball(b, Vector3.zero, new Vector3(.05f, .05f, .05f), 0);
+    }
+
+
     // ---------------------------------------------------------------- weapons (grip at the origin, weapon along +Z)
 
     private static void Grip(MeshBuilderClass b, float from, float to, float radius, Color wrap, Color band)
