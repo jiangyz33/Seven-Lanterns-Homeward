@@ -232,6 +232,13 @@ public class SLHCombat : UdonSharpBehaviour
             int ordinal = game.routeSpawned;
             // The chapter's three creatures in turn; the last chapter's road is the earlier ones', faded, in companies.
             int species = game.chapter == 7 && ordinal >= 0 && ordinal < FadedRoad.Length ? FadedRoad[ordinal] : game.chapter * 4 + ordinal % 3;
+            // At most two storm orbs walk one road: a third's place is taken by a creature of the chapter.
+            if (species >= 4 && species < SpeciesCount && speciesTrait[species] == TraitOrb)
+            {
+                int orbs = 0;
+                for (int o = 0; o < i; o++) if (game.enemyActive[o] && game.enemySpecies[o] >= 4 && game.enemySpecies[o] < SpeciesCount && speciesTrait[game.enemySpecies[o]] == TraitOrb) orbs++;
+                if (orbs >= 2) species = game.chapter == 7 ? FadedRoad[0] : game.chapter * 4;
+            }
             int kind = species % 4;
             Spawn(i, kind, (52f + game.chapter * 6f) * speciesLife[species] * game.DifficultyScale() * game.EnemyHealthScale(), ordinal, species);
             game.routeSpawned++;
@@ -481,13 +488,22 @@ public class SLHCombat : UdonSharpBehaviour
         }
         else if (c == 6)
         {
+            // The thunderer's blows (the design's): a rush with its spear, an arc of lightning from its hand, and a
+            // bolt from the sky, marked for a second and a fifth before it falls.
             shape = cycle % 3 == 2 ? 3 : cycle % 3 == 1 ? 2 : 1;
             if (shape == 3) duration = game.TelegraphScale() * 1.2f;
         }
         else if (c == 7)
         {
+            // The last keeper's blows (the design's): a straight stroke of its sword six metres long, a sweep, and a
+            // rush. Its second and third phases go by its trials and its lamps, as they did.
             if (game.bossPhase == 2) shape = game.bossTrial == 1 ? 6 : game.bossTrial == 2 ? 5 : 2;
-            if (game.bossPhase == 3) shape = cycle % 2 == 0 ? 1 : 3;
+            else if (game.bossPhase == 3) shape = cycle % 2 == 0 ? 1 : 3;
+            else
+            {
+                shape = cycle % 3 == 0 ? Thrust : cycle % 3 == 1 ? 2 : 1;
+                if (shape == Thrust) measure = 6f;
+            }
         }
         BeginCast(6, shape, target, now, duration, measure, lane);
         game.bossCycle++;

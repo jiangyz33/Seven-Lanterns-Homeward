@@ -3592,6 +3592,162 @@ internal static class ScenarioSuite
         Check.Equal(5, dance[2], "Its turning cross");
     }
 
+    [Scenario("Creatures of the sixth and seventh chapters: the charged guard's two quick thrusts, the storm bird's perch and long bolt, the storm orb's shell, the thunder knight's three thrusts, and the last chapter's faded companies with their echo; the thunderer's and the last keeper's blows")]
+    private static void CreaturesSixAndSeven()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Game.clearMasks[0] = 127;
+        f.Action(f.Owner, 2, 6); f.Action(f.Owner, 3); f.Step(0.05);
+        f.Summon(f.Owner, 0);
+        Vector3 centre = f.Game.EncounterPosition();
+        int e = 0, waited = 0, blows = 0, serial = 0;
+        // The wave, as the authority lays it for the sixth chapter: its three creatures in turn, and one orb among four.
+        int[] speciesOf = (int[])f.Game.enemySpecies;
+        Check.Equal(24, speciesOf[0], "The road begins with the chapter's first creature");
+        Check.Equal(25, speciesOf[1], "Then its second");
+        Check.Equal(26, speciesOf[2], "Then the storm orb");
+        Check.Equal(24, speciesOf[3], "And its first again");
+        int orbs = 0; for (int i = 0; i < 6; i++) if (f.Game.enemyActive[i] && speciesOf[i] == 26) orbs++;
+        Check.True(orbs <= 2, "At most two storm orbs walk one road: " + orbs);
+
+        // 带电守卫, the charged guard: two thrusts told for little more than half a second each, one after the other.
+        f.Creature(e, 24, centre); f.Owner.Position = centre + new Vector3(0, 0, 5); f.Game.health[0] = f.Game.MaxHealth(0);
+        serial = f.Game.enemyCastSerials[e]; blows = 0; waited = 0;
+        double[] left = new double[3]; int[] thrown = new int[4]; float[] reach = new float[4];
+        while (blows < 2 && waited++ < 200)
+        {
+            f.Step(0.05);
+            if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) { left[blows] = f.Game.enemyCastEnds[e] - f.Game.Now(); thrown[blows] = f.Game.enemyShapes[e]; reach[blows] = f.Game.enemyMeasure[e]; blows++; }
+        }
+        Check.Equal(2, blows, "The charged guard throws two thrusts in a row: " + string.Join(",", thrown));
+        Check.Equal(SLHCombat.Thrust, thrown[0], "A thrust");
+        Check.Equal(SLHCombat.Thrust, thrown[1], "And another at once");
+        Check.True(left[0] > .45f && left[0] <= .61 && left[1] > .45f && left[1] <= .61, "Each told for six tenths of a second, and no longer: " + left[0].ToString("0.00") + ", " + left[1].ToString("0.00"));
+        Check.Near(5f, reach[0], "Each five metres long", .01f);
+
+        // 风暴鸟, the storm bird: it keeps a perch and is gone to another when struck; its bolt is long.
+        f.Creature(e, 25, centre + new Vector3(2f, 0, 0)); f.Game.enemyNextAttacks[e] = 1e9;
+        f.Owner.Position = f.Game.enemyPositions[e] + new Vector3(0, 0, 9);
+        Vector3 place = f.Game.enemyPositions[e];
+        f.Step(1);
+        Check.Near(0, Vector3.Distance(place, f.Game.enemyPositions[e]), "The storm bird keeps its perch", .01f);
+        f.Strike(f.Owner, e, false);
+        Check.True(Vector3.Distance(place, f.Game.enemyPositions[e]) > 1f, "Struck, it takes another perch");
+        f.Game.enemyHealth[e] = 500f;
+        f.Game.enemyNextAttacks[e] = 0;
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] != 0, 4), "It looses its bolt");
+        Check.Equal(SLHCombat.Thrust, f.Game.enemyShapes[e], "A bolt is a thrust of lightning");
+        Check.Near(18f, f.Game.enemyMeasure[e], "Eighteen metres long", .01f);
+
+        // 导电珠, the storm orb: it strikes nothing, and halves what its neighbours within six metres take.
+        f.Creature(e, 26, centre); f.Creature(1, 24, centre + new Vector3(3f, 0, 0), 500f, false);
+        f.Game.enemyNextAttacks[e] = 1e9; f.Game.enemyNextAttacks[1] = 1e9;
+        f.Owner.Position = centre + new Vector3(0, 0, 9);
+        int orbSerial = f.Game.enemyCastSerials[e];
+        f.Step(2);
+        Check.Equal(orbSerial, f.Game.enemyCastSerials[e], "The orb strikes nothing");
+        Check.True(f.Combat.ShieldedBy(1, f.Game.Now()), "A creature within six metres of an orb is under its shell");
+        float neighbour = f.Game.enemyHealth[1];
+        f.Strike(f.Owner, 1, false);
+        Check.Near(14f * .5f, neighbour - f.Game.enemyHealth[1], "And takes half", .01f);
+        f.Strike(f.Owner, e, false);
+        Check.Near(14f, 500f - f.Game.enemyHealth[e], "The orb itself takes its blows whole", .01f);
+        f.Game.enemyPositions[1] = centre + new Vector3(8f, 0, 0);
+        Check.True(!f.Combat.ShieldedBy(1, f.Game.Now()), "Beyond six metres the shell does not reach");
+        neighbour = f.Game.enemyHealth[1];
+        f.Strike(f.Owner, 1, false);
+        Check.Near(14f, neighbour - f.Game.enemyHealth[1], "And the blow lands whole", .01f);
+
+        // 追雷骑士, the thunder knight: three thrusts in a row, the third nine metres long; then it rests.
+        f.Creature(e, 27, centre); f.Owner.Position = centre + new Vector3(0, 0, 8); f.Game.health[0] = f.Game.MaxHealth(0);
+        serial = f.Game.enemyCastSerials[e]; blows = 0; waited = 0;
+        while (blows < 3 && waited++ < 400)
+        {
+            f.Step(0.05);
+            if (f.Game.enemyCastSerials[e] - serial > blows && f.Game.enemyShapes[e] != 0) { thrown[blows] = f.Game.enemyShapes[e]; reach[blows] = f.Game.enemyMeasure[e]; blows++; }
+        }
+        Check.Equal(3, blows, "The thunder knight throws three thrusts in a row: " + string.Join(",", thrown));
+        Check.Equal(SLHCombat.Thrust, thrown[2], "The third a thrust");
+        Check.Near(4f, reach[0], "The first reaches four metres", .01f);
+        Check.Near(4f, reach[1], "The second four", .01f);
+        Check.Near(9f, reach[2], "And the third nine", .01f);
+        Check.True(f.Wait(() => f.Game.enemyShapes[e] == 0, 4), "The third lands");
+        Check.Near(f.Game.Now() + 2.5, f.Game.enemyNextAttacks[e], "And then it rests two and a half seconds", .2);
+
+        // 第七章, the last chapter: the faded road, the earlier chapters' creatures in fixed companies, with the echo.
+        var g = new RuntimeFixture(); g.StartSolo();
+        g.Game.clearMasks[0] = 127;
+        g.Action(g.Owner, 2, 7); g.Action(g.Owner, 3); g.Step(0.05);
+        g.Summon(g.Owner, 0);
+        centre = g.Game.EncounterPosition();
+        speciesOf = (int[])g.Game.enemySpecies;
+        Check.Equal(8, speciesOf[0], "The last chapter's road begins with the shield-bearer");
+        Check.Equal(9, speciesOf[1], "Then the sentinel bird");
+        Check.Equal(26, speciesOf[2], "Then a storm orb over the rest");
+        Check.Equal(17, speciesOf[3], "Then the rivet man");
+        for (int i = 0; i < 4; i++) Check.Equal(speciesOf[i] % 4, g.Game.enemyKinds[i], "And each keeps its kind: place " + i);
+        // 守灯残像, the echo of the lamp-keeper: thrust, sweep, and one bolt; its front is armoured.
+        g.Creature(e, 31, centre); g.Game.enemyNextAttacks[e] = 1e9;
+        g.Strike(g.Owner, e, false);
+        Check.Near(14f * .3f, 500f - g.Game.enemyHealth[e], "A blow from before the echo is turned to a third", .01f);
+        g.Game.enemyHealth[e] = 500f; g.Game.enemyNextAttacks[e] = 0; g.Owner.Position = centre + new Vector3(0, 0, 7);
+        serial = g.Game.enemyCastSerials[e]; blows = 0; waited = 0;
+        while (blows < 3 && waited++ < 400)
+        {
+            g.Step(0.05);
+            if (g.Game.enemyCastSerials[e] - serial > blows && g.Game.enemyShapes[e] != 0) thrown[blows++] = g.Game.enemyShapes[e];
+        }
+        Check.Equal(3, blows, "The echo throws three blows in a row: " + string.Join(",", thrown));
+        Check.Equal(SLHCombat.Thrust, thrown[0], "A thrust");
+        Check.Equal(2, thrown[1], "A sweep");
+        Check.Equal(3, thrown[2], "And one bolt");
+
+        // 雷使, the thunderer: a rush with its spear, an arc of lightning, and a bolt marked for a second and a fifth.
+        var t = new RuntimeFixture(); t.StartSolo();
+        Guardian(t, 6);
+        t.Game.health[0] = t.Game.MaxHealth(0);
+        serial = t.Game.enemyCastSerials[6]; blows = 0; waited = 0;
+        double toldFor = 0;
+        while (blows < 3 && waited++ < 300)
+        {
+            t.Step(0.05);
+            t.Game.invulnerableUntil[0] = t.Game.Now() + 1;
+            if (t.Game.enemyCastSerials[6] - serial > blows && t.Game.enemyShapes[6] != 0)
+            {
+                thrown[blows] = t.Game.enemyShapes[6];
+                if (blows == 2) toldFor = t.Game.enemyCastEnds[6] - t.Game.Now();
+                blows++;
+            }
+        }
+        Check.Equal(3, blows, "The thunderer throws three blows in turn: " + string.Join(",", thrown));
+        Check.Equal(1, thrown[0], "A rush with its spear");
+        Check.Equal(2, thrown[1], "An arc of lightning");
+        Check.Equal(3, thrown[2], "And a bolt from the sky");
+        Check.True(toldFor > 1f, "The bolt is marked for a second and a fifth before it falls: " + toldFor.ToString("0.00"));
+
+        // 守灯人, the last keeper: in its first phase a stroke of its sword six metres long, a sweep, and a rush.
+        var k = new RuntimeFixture(); k.StartSolo();
+        Guardian(k, 7);
+        k.Game.health[0] = k.Game.MaxHealth(0);
+        serial = k.Game.enemyCastSerials[6]; blows = 0; waited = 0; toldFor = 0;
+        while (blows < 3 && waited++ < 300)
+        {
+            k.Step(0.05);
+            k.Game.invulnerableUntil[0] = k.Game.Now() + 1;
+            if (k.Game.enemyCastSerials[6] - serial > blows && k.Game.enemyShapes[6] != 0)
+            {
+                thrown[blows] = k.Game.enemyShapes[6];
+                if (blows == 0) toldFor = k.Game.enemyMeasure[6];
+                blows++;
+            }
+        }
+        Check.Equal(3, blows, "The last keeper throws three blows in turn: " + string.Join(",", thrown));
+        Check.Equal(SLHCombat.Thrust, thrown[0], "A stroke of its sword");
+        Check.Near(6f, toldFor, "Six metres long", .01f);
+        Check.Equal(2, thrown[1], "A sweep");
+        Check.Equal(1, thrown[2], "And a rush");
+    }
+
     // An enemy view with the kit of a strike, out of plain test objects: a flash, dust, fire, a shot, a line, vines and
     // a voice with its five sounds.
     private static SLHEnemyView StrikeView(RuntimeFixture f, int e)
