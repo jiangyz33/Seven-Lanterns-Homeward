@@ -836,6 +836,7 @@ public static class SLHSceneValidator
         foreach (Image bar in bars) allOnTop &= bar != null && bar.material != null && bar.material.shader == onTop;
         foreach (Text line in hudLines) allOnTop &= line != null && line.material != null && line.material.shader == onTop;
         Require(allOnTop, errors, "Every HUD bar and line must use the material of shader " + SLHGeneratedArt.InterfaceShaderName + ", which draws over the weapon in hand.");
+        ValidatePartyPlates(game, player, onTop, errors);
         SLHWeapon weapon = player.weapon;
         Require(weapon != null, errors, "SLHPlayer.weapon is not wired.");
         if (weapon != null && weapon.weaponModels != null)
@@ -863,8 +864,18 @@ public static class SLHSceneValidator
         Require(shieldGrip != null && Vector3.Distance(shieldGrip.size, new Vector3(.46f, .56f, .1f)) < .001f,
             errors, "The shield's grip collider must be the 0.46 × 0.56 × 0.10 m box a controller reaches for.");
         Require(shield != null && !shield.gameObject.activeSelf, errors, "The shield must be out of the world until one is equipped: the runtime brings it in (SLHShield.Wear).");
-        Require(shield != null && shield.returnAfter > 0f && shield.returnAfter <= 3f && Mathf.Abs(shield.waitOffset.y - 1f) < .001f && shield.waitOffset.x < 0f,
-            errors, "The shield must wait by the left hip, and come back to it within a few seconds of being let go.");
+        Require(shield != null && shield.returnAfter > 0f && shield.returnAfter <= 3f && shield.waitOffset.x < -.15f && shield.waitOffset.x > -.4f
+            && shield.waitOffset.y < -.05f && shield.waitOffset.y > -.35f && shield.waitOffset.z < -.12f && shield.waitOffset.z > -.4f,
+            errors, "The shield must wait on the back, behind the left shoulder: to the left of the eyes, a little below them and well behind them, and come back there within a few seconds of being let go.");
+        // Its face turned out from the back, and only a little tilted.
+        Require(shield != null && Mathf.Abs(Mathf.Abs(shield.waitTurn.y) - 180f) < 1f && Mathf.Abs(shield.waitTurn.x) <= 20f && Mathf.Abs(shield.waitTurn.z) <= 20f,
+            errors, "The waiting shield's face must be turned out from the back (a half turn about its upright), tilted no more than 20 degrees.");
+        // Taken only by a hand that has reached back for it. The shield's box stands 0.22 m behind the eyes: a hand
+        // held before the chest, 0.2 m before the body, is 0.37 m from it, and a hand at the rescue buckle on the left
+        // hip 0.36 m. A proximity past those took the shield with the grip that was meant for a buckle or for nothing
+        // at all (it was 1.2 m, beside the left hip); a hand reached back over the shoulder is within 0.1 m of the box.
+        Require(shieldPickup != null && shieldPickup.proximity > 0f && shieldPickup.proximity <= .3f,
+            errors, "The shield must be taken only by a hand reached back for it: its proximity must be at most 0.3 m; it is " + (shieldPickup != null ? shieldPickup.proximity.ToString("0.00") : "none") + ".");
         RequireArray(shield != null ? shield.models : null, 7, "SLHShield.models", errors);
         Require(shield != null && shield.items != null && shield.items.Length == 7 && shield.items[0] == SLHGame.RoundShield, errors, "SLHShield.items must name the seven shields a left hand can carry, the round shield first.");
         RequireArray(player.remoteOffHandRoots, 4, "SLHPlayer.remoteOffHandRoots", errors);
@@ -918,6 +929,12 @@ public static class SLHSceneValidator
             Require(item.GetComponent<Collider>() != null && item.GetComponent<Rigidbody>() != null && item.gameObject.layer == 13,
                 errors, "Belt item " + item.name + " needs a collider and a rigid body on the VRChat Pickup layer.");
             Require(Mathf.Abs(item.hangOffset.y - .8f) < .001f, errors, "Belt item " + item.name + " must hang at the lowered 0.8 m hip height.");
+            // The potion bottle hangs on the right hip and the three buckles on the left: at the front of the left hip
+            // the bottle was within the reach of the grip that was meant for the backpack's buckle (2026-12-26).
+            if (item.kind == 0)
+                Require(item.hangOffset.x >= .2f && item.hangOffset.x <= .4f && item.hangOffset.z > .1f, errors, "The potion bottle hangs on the right hip, a little before it: its hangOffset is " + item.hangOffset + ".");
+            else if (item.kind > 0)
+                Require(item.hangOffset.x <= -.25f && item.hangOffset.z > -.3f && item.hangOffset.z < .1f, errors, "Belt item " + item.name + " is a buckle and hangs on the left hip: its hangOffset is " + item.hangOffset + ".");
         }
         for (int k = 0; k < 4; k++)
             Require(beltKinds[k], errors, "The belt is missing its " + (k == 0 ? "potion bottle" : k == 1 ? "quick-slot buckle" : k == 2 ? "rescue buckle" : "backpack buckle") + ".");
@@ -981,6 +998,70 @@ public static class SLHSceneValidator
         Require(colours.Count >= 6, errors, "Interface text uses only " + colours.Count + " colours; at least six are expected.");
         // Only the camp has pressed slabs with a face of their own; the seven gates differ by the chapter they open.
         Require(faces.Count >= 7, errors, "The camp's buttons use only " + faces.Count + " face materials; at least seven are expected, one to a chapter's gate.");
+    }
+
+    // Teammates' plates: four, one a party slot, built under the persistent root and outside every chapter, out of the
+    // world as they are built (the runtime stands one over the head of the player in its slot), on Ignore Raycast and
+    // drawn whole over the world. Each is wired to its name, its state, its life bar and the bar's numbers, and its
+    // boxes are wide enough for the longest of each, as the runtime writes them.
+    private static void ValidatePartyPlates(SLHGame game, SLHPlayer player, Shader onTop, List<string> errors)
+    {
+        RequireArray(player.partyPlates, 4, "SLHPlayer.partyPlates", errors);
+        RequireArray(player.partyNames, 4, "SLHPlayer.partyNames", errors);
+        RequireArray(player.partyStates, 4, "SLHPlayer.partyStates", errors);
+        RequireArray(player.partyHealthFills, 4, "SLHPlayer.partyHealthFills", errors);
+        RequireArray(player.partyHealthTexts, 4, "SLHPlayer.partyHealthTexts", errors);
+        if (player.partyPlates == null || player.partyPlates.Length != 4 || player.partyNames == null || player.partyStates == null
+            || player.partyHealthFills == null || player.partyHealthTexts == null) return;
+        for (int slot = 0; slot < 4; slot++)
+        {
+            Transform plate = player.partyPlates[slot];
+            if (plate == null) continue;
+            Require(!plate.gameObject.activeSelf, errors, "Teammate plate " + slot + " must be out of the world as it is built: the runtime shows it over the head of the player in its slot.");
+            Require(ChapterOf(game, plate) == -1, errors, "Teammate plate " + slot + " must stand outside every chapter, under the persistent root.");
+            Require(Mathf.Abs(plate.localScale.x - SLHPlayer.PartyPlateUnit) < .000001f && Mathf.Abs(plate.localScale.y - SLHPlayer.PartyPlateUnit) < .000001f
+                && Mathf.Abs(plate.localScale.z - SLHPlayer.PartyPlateUnit) < .000001f,
+                errors, "Teammate plate " + slot + " is built in millimetres, at SLHPlayer.PartyPlateUnit; its scale is " + plate.localScale + ".");
+            Canvas skin = plate.GetComponent<Canvas>();
+            Require(skin != null && skin.renderMode == RenderMode.WorldSpace, errors, "Teammate plate " + slot + " must be a world-space canvas.");
+            Require(plate.GetComponentsInChildren<Collider>(true).Length == 0 && plate.GetComponentsInChildren<Button>(true).Length == 0
+                && plate.GetComponentsInChildren<GraphicRaycaster>(true).Length == 0 && plate.GetComponent<VRCUiShape>() == null,
+                errors, "Nothing on teammate plate " + slot + " is pressed: it must carry no collider, no button, no raycaster and no UI shape.");
+            bool aside = true, over = onTop != null;
+            foreach (Transform part in plate.GetComponentsInChildren<Transform>(true)) aside &= part.gameObject.layer == 2;
+            Require(aside, errors, "Every part of teammate plate " + slot + " must be on Ignore Raycast, so that no pointer rests on it.");
+            foreach (Image drawn in plate.GetComponentsInChildren<Image>(true)) over &= drawn.material != null && drawn.material.shader == onTop && !drawn.raycastTarget;
+            foreach (Text line in plate.GetComponentsInChildren<Text>(true)) over &= line.material != null && line.material.shader == onTop && !line.raycastTarget;
+            Require(over, errors, "Every image and line of teammate plate " + slot + " must use the material that draws over the world: a teammate is to be found behind a trunk as well as before one.");
+            Image fill = slot < player.partyHealthFills.Length ? player.partyHealthFills[slot] : null;
+            Require(fill != null && fill.type == Image.Type.Filled && fill.fillMethod == Image.FillMethod.Horizontal && fill.sprite != null && fill.transform.IsChildOf(plate),
+                errors, "Teammate plate " + slot + " needs a filled life bar that carries a sprite and lies under the plate.");
+            Text name = slot < player.partyNames.Length ? player.partyNames[slot] : null;
+            Text state = slot < player.partyStates.Length ? player.partyStates[slot] : null;
+            Text value = slot < player.partyHealthTexts.Length ? player.partyHealthTexts[slot] : null;
+            Require(name != null && name.transform.IsChildOf(plate) && state != null && state.transform.IsChildOf(plate) && value != null && value.transform.IsChildOf(plate),
+                errors, "Teammate plate " + slot + " must be wired to its name, its state and its life's numbers, each lying under the plate.");
+            if (name == null || state == null || value == null || !name.transform.IsChildOf(plate)) continue;
+            // The name runs from the left of its line and the other two end at the right of theirs.
+            Require(name.alignment == TextAnchor.MiddleLeft && state.alignment == TextAnchor.MiddleRight && value.alignment == TextAnchor.MiddleRight,
+                errors, "On teammate plate " + slot + " the name must stand at the left of its line, and the state and the numbers at the right of theirs.");
+            // As the runtime writes them: a name cut to PartyPlateName characters of 44 mm, a state of five ("倒地 20 秒"),
+            // and seven numbers ("110/110") of 38.
+            Require(PartyPlateBox(name) >= SLHPlayer.PartyPlateName * 44f, errors, "The name's box on teammate plate " + slot + " must hold " + SLHPlayer.PartyPlateName + " characters of 44 mm; it is " + PartyPlateBox(name).ToString("0") + " mm.");
+            Require(PartyPlateBox(state) >= 220f, errors, "The state's box on teammate plate " + slot + " must hold five characters of 44 mm, 「倒地 20 秒」; it is " + PartyPlateBox(state).ToString("0") + " mm.");
+            Require(PartyPlateBox(value) >= 160f, errors, "The numbers' box on teammate plate " + slot + " must hold 「110/110」 at 38 mm; it is " + PartyPlateBox(value).ToString("0") + " mm.");
+        }
+        Require(player.partyPlateUp >= .2f && player.partyPlateUp <= .5f, errors, "A teammate's plate stands over their head, clear of it and still near: partyPlateUp is " + player.partyPlateUp + ".");
+        Require(player.partyPlateRange >= 20f && player.partyPlateRange <= 60f, errors, "Teammates' plates are shown across a chapter's arena and no further: partyPlateRange is " + player.partyPlateRange + ".");
+        Require(player.partyPlateNear >= 2f && player.partyPlateNear <= 6f && player.partyPlateMax >= 1.5f && player.partyPlateMax <= 4f,
+            errors, "Teammates' plates keep their size near the reader and grow with the distance after that, to a bound: partyPlateNear is " + player.partyPlateNear + ", partyPlateMax " + player.partyPlateMax + ".");
+    }
+
+    // A line's box in millimetres: the canvas it was built in, at that canvas's own scale.
+    private static float PartyPlateBox(Text line)
+    {
+        RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
+        return box != null ? box.rect.width * box.localScale.x : 0f;
     }
 
     // The ground as it is drawn. A floor's surface lies on the top of its slab, in metres, the size of the slab: it

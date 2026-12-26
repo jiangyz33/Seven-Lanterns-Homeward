@@ -61,6 +61,10 @@ public class SLHBackpack : UdonSharpBehaviour
     // size. Public, so that they can be tuned in a headset.
     public float readoutNear = .18f, readoutFar = .55f, readoutDropNear = .06f, readoutDropFar = .45f, readoutTurn = 55f;
     public float readoutShowAfter = .15f, readoutHideAfter = .4f, readoutUp = .10f, readoutScale = 1f;
+    // While the left hand holds the shield, the readout stands this much higher still: above the shield's rim, whose
+    // top is 0.28 m over the hand when it is held upright, so that the bars can be read with the shield up as well as
+    // with the hand empty (2026-12-26: with the shield in that hand the slate stood behind the shield's face).
+    public float readoutShieldUp = .24f;
     // Where the opened board stands, in metres from the eye along the way the body faces: its centre this far ahead
     // (a little further on desktop, whose view is narrower) and this far below the level of the eye, its top leaned
     // away from the body this many degrees, as a lectern does, so that the eye reads it from a little above. It
@@ -276,8 +280,8 @@ public class SLHBackpack : UdonSharpBehaviour
     }
 
     // The readout comes when the left hand is raised before the chest and goes when it leaves, and stands over the
-    // hand with its face to the eye. It keeps out of the way while the guard is up, the shield being in that hand,
-    // and while the board is open before the body.
+    // hand with its face to the eye. It keeps out of the way while the guard is up, the shield being in that hand, and
+    // while the board is open before the body. With the shield merely in the hand it stands above the shield's rim.
     private void PlaceReadout(VRCPlayerApi local, VRCPlayerApi.TrackingData head)
     {
         if (readout == null) return;
@@ -309,7 +313,8 @@ public class SLHBackpack : UdonSharpBehaviour
         }
         if (readout.activeSelf != show) readout.SetActive(show);
         if (!show) return;
-        Vector3 at = hand.position + Vector3.up * readoutUp;
+        // With the shield in that hand the slate is lifted clear of its rim, and keeps its face to the eye.
+        Vector3 at = hand.position + Vector3.up * (readoutUp + (player != null && player.ShieldInHand() ? readoutShieldUp : 0f));
         Vector3 away = at - head.position; away.y = 0f;
         // Its face to the eye, turned about the upright only: a slate that nodded with every move of the hand would
         // swim before the eye.

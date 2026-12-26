@@ -145,15 +145,20 @@ public static partial class SevenLanternsWorldBuilder
         }
         player.remoteWeaponRoots = remoteRoots; player.remoteWeaponModels = remoteModels;
         // The left hand: the traveller's round shield and the six crafted shields, on a pickup of their own as the
-        // weapon is: taken up freely with the grip and held as the player likes, waiting by the hip while it is not
-        // (SLHShield). It is not in the world until a shield is equipped. Every shield's face is turned to the root's
-        // +Z, which looks the way the player faces while the shield waits.
+        // weapon is: taken up freely with the grip and held as the player likes, waiting on the back, behind the left
+        // shoulder, while it is not (SLHShield). It is not in the world until a shield is equipped. Every shield's face
+        // is turned to the root's +Z: turned out from the back while the shield waits.
         Transform shieldRoot = Group(persistent.transform, "LocalPhysicalShield", home + Vector3.up);
         SetLayer(shieldRoot, 13); // VRChat Pickup layer; combat line tests only include Default.
         Rigidbody shieldBody = shieldRoot.gameObject.AddComponent<Rigidbody>(); shieldBody.isKinematic = true; shieldBody.useGravity = false;
         BoxCollider shieldGrip = shieldRoot.gameObject.AddComponent<BoxCollider>(); shieldGrip.size = new Vector3(.46f, .56f, .1f); shieldGrip.isTrigger = false;
         VRCPickup shieldPickup = shieldRoot.gameObject.AddComponent<VRCPickup>();
-        shieldPickup.pickupable = true; shieldPickup.proximity = 1.2f;
+        // Taken only by a hand that has reached back for it. Within 1.2 m, as it was beside the left hip, a grip
+        // before the chest or at the belt's buckles took the shield as readily as the buckle it was meant for
+        // (2026-12-26, in a headset). The shield now stands 0.22 m behind the eyes, and a hand held before the chest,
+        // 0.2 m before the body, is 0.37 m off its box, as a hand at the rescue buckle on the left hip is 0.36 m off
+        // it: past the reach of this, while a hand reached back over the shoulder is within 0.1 m of it.
+        shieldPickup.pickupable = true; shieldPickup.proximity = .3f;
         // Grab once and it stays in the hand; grip again to put it down. Taken freely, as the weapon is.
         shieldPickup.AutoHold = VRCPickup.AutoHoldMode.Yes;
         shieldPickup.orientation = VRCPickup.PickupOrientation.Any;
@@ -174,6 +179,7 @@ public static partial class SevenLanternsWorldBuilder
         player.remoteOffHandRoots = remoteOffHands; player.remoteOffHandModels = remoteShields;
         Required(player, "offHandItems", OffHandOrder);
         BuildHud();
+        BuildPartyPlates();
         BuildFeedbackAudio();
         BuildBelt();
         BuildCombatFX();
@@ -228,13 +234,16 @@ public static partial class SevenLanternsWorldBuilder
         return sounds;
     }
 
-    // Four one-shot items hang on the left hip, where a hand finds them without looking: grip one to use it. Each is
-    // a plain VRChat pickup without auto hold, so it acts at once and lets go of the hand again. The fourth opens the
-    // backpack: in VR nothing else stands before the traveller to say where it is.
+    // Four one-shot items hang on the belt, where a hand finds them without looking: grip one to use it. The quick-slot
+    // buckle, the rescue buckle and the backpack's buckle hang on the left hip; the potion bottle on the right (it hung
+    // at the front of the left hip, within the reach of the same grip that was meant for the backpack's buckle, in a
+    // headset, 2026-12-26), so that a left hand at the left hip has only the three buckles to choose from. The fourth
+    // opens the backpack: in VR nothing else stands before the traveller to say where it is. Each is a plain VRChat
+    // pickup without auto hold, so it acts at once and lets go of the hand again.
     private static void BuildBelt()
     {
         string[] names = { "PotionBottle", "SlotBuckle", "RescueBuckle", "BagBuckle" };
-        Vector3[] offsets = { new Vector3(-.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f), new Vector3(-.58f, .8f, 0f) };
+        Vector3[] offsets = { new Vector3(.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f), new Vector3(-.58f, .8f, 0f) };
         string[] texts = { "药瓶：抓一下喝一瓶", "换位扣：抓一下召唤下一个快捷位的武器", "扶起扣：抓一下扶起身边的队友", "行囊扣：抓一下打开或收起行囊" };
         Vector3 start = game.campSpawn != null ? game.campSpawn.position : Vector3.zero;
         for (int kind = 0; kind < 4; kind++)
@@ -902,6 +911,54 @@ public static partial class SevenLanternsWorldBuilder
         bag.toastText = PanelText(toast, "Line", -ToastWidth * .5f + 5f, ToastHeight * .5f - 4f, ToastWidth - 10f, 21f, 13, IvoryText, "·", 1);
     }
 
+    // ---------------------------------------------------------------- Teammates' plates
+
+    // One plate for each party slot, in millimetres: 760 wide and 136 tall, a gold frame round an ink field with a jade
+    // spine, out of the world as it is built. The runtime stands it over the head of the player who sits in that slot
+    // (SLHPlayer.UpdatePartyPlates), which alone shows and hides it. The name is at the left of the upper row and one
+    // word of state ends at its right; a life bar with its numbers lies under them. The name and the state are 44 em
+    // and the numbers 38: within the three metres to which the plate keeps its built size that is more than eight
+    // tenths of a degree before the eye, and it grows with the distance after that, so that it stays so. (At 36 em
+    // and three metres a name was 0.65 degrees, some ten pixels in a headset: legible in a photograph and small
+    // before the eye, 2026-12-26.) Drawn over the world, as the enemy plates are near the reader: a teammate is to be
+    // found behind a trunk as well as before one. Nothing on it is pressed, and no pointer rests on it.
+    private const float MateWidth = 760f, MateHeight = 136f;
+    private static void BuildPartyPlates()
+    {
+        Transform[] plates = new Transform[4];
+        Text[] names = new Text[4], states = new Text[4], values = new Text[4];
+        Image[] fills = new Image[4];
+        Sprite panel = SLHGeneratedIcons.Icon("Panel"), bar = SLHGeneratedIcons.Icon("Bar");
+        for (int slot = 0; slot < 4; slot++)
+        {
+            GameObject plateObject = new GameObject("PartyPlate_" + slot, typeof(RectTransform));
+            plateObject.transform.SetParent(persistent.transform, false);
+            Transform plate = plateObject.transform;
+            plate.localScale = Vector3.one * SLHPlayer.PartyPlateUnit;
+            plate.localPosition = new Vector3(0f, -30f, 0f);
+            Canvas skin = plateObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace;
+            plateObject.GetComponent<RectTransform>().sizeDelta = new Vector2(MateWidth, MateHeight);
+            PanelImage(plate, "Frame", 0f, 0f, MateWidth, MateHeight, GoldText, panel);
+            PanelImage(plate, "Ink", 0f, 0f, MateWidth - 4f, MateHeight - 4f, InkBack, panel);
+            PanelImage(plate, "Spine", -MateWidth * .5f + 9f, 0f, 4f, MateHeight - 16f, Jade, bar);
+            // The name's box takes eleven characters of its size and the name is cut to them by the runtime
+            // (SLHPlayer.PartyPlateName), so that it never runs under the state; the state's box holds five
+            // (「倒地 20 秒」) and the numbers' seven (「110/110」), and both end at the right edge.
+            float top = MateHeight * .5f - 5f, edge = MateWidth * .5f - 18f;
+            names[slot] = PanelText(plate, "Name", -MateWidth * .5f + 18f, top, 496f, 70f, 44, IvoryText, "", 1);
+            states[slot] = PanelText(plate, "State", edge - 236f, top, 236f, 70f, 44, Slate, "", 1, TextAnchor.MiddleRight);
+            PanelImage(plate, "Back", -99f, -34f, 526f, 34f, new Color(.24f, .07f, .07f, .95f), bar);
+            fills[slot] = PanelImage(plate, "Fill", -99f, -34f, 526f, 34f, new Color(.86f, .27f, .3f), bar, true);
+            values[slot] = PanelText(plate, "Value", edge - 170f, -3f, 170f, 62f, 38, IvoryText, "", 1, TextAnchor.MiddleRight);
+            foreach (Transform part in plate.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 2;
+            plateObject.SetActive(false);
+            plates[slot] = plate;
+        }
+        Required(player, "partyPlates", plates);
+        Required(player, "partyNames", names); Required(player, "partyStates", states);
+        Required(player, "partyHealthFills", fills); Required(player, "partyHealthTexts", values);
+    }
+
     // An image of the backpack panel, centred at (x, y) of its parent in millimetres, drawn over everything.
     private static Image PanelImage(Transform parent, string name, float x, float y, float width, float height, Color colour, Sprite sprite, bool filled = false)
     {
@@ -926,7 +983,8 @@ public static partial class SevenLanternsWorldBuilder
     // HUD's are. As on the HUD, a box of one line is set in the middle of its height and a box of two from its top: a
     // box of exactly two lines set in the middle drew its second line below the panel. No outline, since it sits on
     // ink already. `lines` says how many lines the box is for; the box must be that many lines and a little more.
-    private static Text PanelText(Transform parent, string name, float left, float top, float width, float height, int em, Color colour, string text, int lines)
+    // `anchor` sets a line of its own, as a number that is to end at the right edge of its box.
+    private static Text PanelText(Transform parent, string name, float left, float top, float width, float height, int em, Color colour, string text, int lines, TextAnchor? anchor = null)
     {
         GameObject canvasObject = new GameObject(name, typeof(RectTransform), typeof(Canvas));
         canvasObject.transform.SetParent(parent, false);
@@ -939,7 +997,7 @@ public static partial class SevenLanternsWorldBuilder
         textObject.transform.SetParent(canvasObject.transform, false);
         Text label = textObject.GetComponent<Text>(); label.font = font; label.fontSize = 32;
         label.material = hudMaterial; label.supportRichText = true; label.text = text; label.color = colour;
-        label.alignment = lines > 1 ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
+        label.alignment = anchor != null ? anchor.Value : lines > 1 ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
         label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Truncate; label.raycastTarget = false;
         RectTransform tr = label.rectTransform; tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one;
         tr.offsetMin = new Vector2(.5f * stretch, 1f * stretch); tr.offsetMax = new Vector3(-.5f * stretch, -1f * stretch);

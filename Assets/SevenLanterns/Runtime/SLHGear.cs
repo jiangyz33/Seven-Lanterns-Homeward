@@ -13,8 +13,10 @@ public class SLHGear : UdonSharpBehaviour
     public VRC_Pickup pickup;
     // 0 potion bottle, 1 quick-slot buckle, 2 rescue buckle, 3 the backpack's buckle.
     public int kind;
-    // Where the item hangs, measured from the player's feet along the way they face.
-    public Vector3 hangOffset = new Vector3(-.3f, .8f, .2f);
+    // Where the item hangs, measured from the player's feet along the way they face. The bottle's is on the right hip,
+    // apart from the buckles on the left (2026-12-26: at the front of the left hip it was taken by the grip that was
+    // meant for the buckle that opens the backpack).
+    public Vector3 hangOffset = new Vector3(.3f, .8f, .22f);
     public Vector3 hangTurn = Vector3.zero;
 
     private void Update()

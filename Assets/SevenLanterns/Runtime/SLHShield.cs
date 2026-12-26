@@ -2,9 +2,10 @@ using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
 
-// The traveller's shield for the left hand, a pickup as the weapons are. In VR it waits beside the left hip while it
-// is equipped, is taken up with the grip and held however the player likes, and comes back to the hip by itself a
-// moment after it is let go. Its trigger, held, is the guard, unless the hand points at one of the world's buttons.
+// The traveller's shield for the left hand, a pickup as the weapons are. In VR it waits on the back, behind the left
+// shoulder, while it is equipped, is taken up with the grip by a hand reached back over the shoulder, and comes back
+// there by itself a moment after it is let go. Its trigger, held, is the guard, unless the hand points at one of the
+// world's buttons.
 // On desktop it is the first-person model at the lower left of the view, raised across it by the guard, as it always
 // was. Nothing here touches the fight: the authority is told only whether the shield is in hand and where it waits,
 // so that the others see it.
@@ -17,18 +18,22 @@ public class SLHShield : UdonSharpBehaviour
     // One model for each shield that can go in the left hand, in the order of SLHPlayer.offHandItems; the one worn shows.
     public GameObject[] models = new GameObject[7];
     public int[] items = new int[7] { 20, 10, 11, 12, 17, 18, 19 };
-    // Where it waits in VR while it is equipped and not in hand: from the feet along the way the player faces. Its
-    // face looks the way the player faces, tipped back a little, as a shield set against the hip would stand. Public,
-    // to be tuned where no test can see it.
-    public Vector3 waitOffset = new Vector3(-.36f, 1f, .3f);
-    public Vector3 waitTurn = new Vector3(-12f, 0f, 0f);
+    // Where it waits in VR while it is equipped and not in hand: on the back, behind the left shoulder, measured from
+    // the eyes along the way the player faces (to the left, down and behind), so that it sits between the shoulders
+    // of whatever avatar is worn. Its face is turned out, as a shield slung on the back is worn, its top leaning a
+    // little away from the body, and its grip, on the inside, is what a hand reached back over the shoulder finds.
+    // It used to wait beside the left hip, under the belt's buckles, and within reach of the same grip that was meant
+    // for the potion or for the buckle that opens the backpack (2026-12-26, in a headset). Public, to be tuned where
+    // no test can see it.
+    public Vector3 waitOffset = new Vector3(-.24f, -.16f, -.22f);
+    public Vector3 waitTurn = new Vector3(-10f, 180f, 0f);
     // Let go, it stays where the hand left it for this long, then comes back to its place.
     public float returnAfter = 1.5f;
 
     private bool held;
     // Whether a shield is worn at all: while none is, the whole object is out of the world.
     private bool worn;
-    // Its way back to the hip: from where it was left, over a little more than half a second.
+    // Its way back to its place: from where it was left, over a little more than half a second.
     private bool gliding;
     private Vector3 glideFrom;
     private Quaternion glideTurn;
@@ -70,11 +75,11 @@ public class SLHShield : UdonSharpBehaviour
         if (gripCollider == null) gripCollider = GetComponent<Collider>();
         if (gripCollider != null && gripCollider.enabled != inVr) gripCollider.enabled = inVr;
         if (!inVr) { wasDesktop = true; FollowHead(local); return; }
-        // Out of the view model and into the world: it is put at once to its place by the hip.
+        // Out of the view model and into the world: it is put at once to its place on the back.
         if (wasDesktop) { wasDesktop = false; if (!held) Return(); }
         bool inHand = Utilities.IsValid(pickup) && pickup.IsHeld;
-        // In hand, VRChat moves it. Let go, it stays where the hand left it for a moment and then comes back to the hip,
-        // following its owner once it is there.
+        // In hand, VRChat moves it. Let go, it stays where the hand left it for a moment and then comes back to the
+        // back, following its owner once it is there.
         if (!inHand && Time.time >= returnAt)
         {
             if (!gliding) { gliding = true; glideSince = Time.time; glideFrom = transform.position; glideTurn = transform.rotation; }
@@ -96,9 +101,11 @@ public class SLHShield : UdonSharpBehaviour
         transform.rotation = head.rotation * turn;
     }
 
+    // Behind the left shoulder of the player as they stand, at the height of their own eyes and not of an average
+    // one: a short avatar and a tall one carry it between the shoulders alike.
     private Vector3 WaitSpot(VRCPlayerApi local)
     {
-        return local.GetPosition() + Facing(local) * waitOffset;
+        return local.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position + Facing(local) * waitOffset;
     }
     private Quaternion WaitTurn(VRCPlayerApi local) { return Facing(local) * Quaternion.Euler(waitTurn.x, waitTurn.y, waitTurn.z); }
     // The way the player's body faces, level: the head may turn where it likes.
@@ -111,7 +118,7 @@ public class SLHShield : UdonSharpBehaviour
     }
 
     // The shield its owner wears, or another in its place: the model is swapped under the same pickup, so one held
-    // stays in the hand. One newly worn comes at once to its place by the hip, and the authority hears where.
+    // stays in the hand. One newly worn comes at once to its place on the back, and the authority hears where.
     private void Wear(int s)
     {
         worn = true;
@@ -137,7 +144,7 @@ public class SLHShield : UdonSharpBehaviour
         if (gameObject.activeSelf) gameObject.SetActive(false);
     }
 
-    // Called for: back to its place by the hip, wherever it was left.
+    // Called for: back to its place on the back, wherever it was left.
     public void Return()
     {
         VRCPlayerApi local = Networking.LocalPlayer;
@@ -155,8 +162,8 @@ public class SLHShield : UdonSharpBehaviour
         if (player != null) { player.ReportOffHandRest(true, Vector3.zero); player.PlayPickup(Utilities.IsValid(pickup) && pickup.currentHand == VRC_Pickup.PickupHand.Left); }
     }
 
-    // Let go: it stays where the hand left it for a moment, then comes back to the hip by itself. A shield on the floor
-    // is awkward to pick up, and is never what its owner meant.
+    // Let go: it stays where the hand left it for a moment, then comes back to the back by itself. A shield on the
+    // floor is awkward to pick up, and is never what its owner meant.
     public override void OnDrop()
     {
         held = false;

@@ -1134,6 +1134,22 @@ internal static class ScenarioSuite
         Check.True(!bag.readout.activeSelf, "The guard down, it waits its moment again");
         HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
         Check.True(bag.readout.activeSelf, "Then it comes back");
+        // The shield is in that hand, the guard down: the readout still comes, and stands above the shield's rim. With
+        // the shield in that hand it stood behind the shield's face, and whoever held the shield saw nothing
+        // (2026-12-26, in a headset).
+        var shieldObject = new GameObject("Shield"); SLHShield shield = shieldObject.AddComponent<SLHShield>();
+        shield.game = f.Game; shield.player = me; me.shield = shield;
+        shield.OnPickup();
+        Check.True(me.ShieldInHand(), "The shield is in the hand, as the player's own pickup says");
+        Check.True(!me.GuardUp(), "And the guard is down");
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.readout.activeSelf, "With the shield in that hand and the guard down, the readout comes");
+        Check.Position(raised + Vector3.up * (bag.readoutUp + bag.readoutShieldUp), bag.readout.transform.position, "And stands higher: above the shield's rim, whose top is 0.28 m over the hand");
+        Check.True(bag.readout.transform.position.y - raised.y - SLHBackpack.Unit * 33f > .28f, "Its lower edge is clear of a shield held upright");
+        shield.OnDrop();
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(over, bag.readout.transform.position, "The shield out of the hand, it stands over the hand again");
+        me.shield = null;
         // The board opens before the body, and the readout goes: the board is what the raised hand would be under.
         bag.Open(true); HeadlessWorld.Invoke(bag, "PostLateUpdate");
         Check.True(bag.IsOpen() && bag.panel.activeSelf && !bag.readout.activeSelf, "The board opens, and the readout goes");
@@ -1983,22 +1999,30 @@ internal static class ScenarioSuite
         HeadlessWorld.Invoke(weapon, "Start");
         me.partyText = new GameObject("HUD party line").AddComponent<UnityEngine.UI.Text>();
 
-        // Belt items are ordinary one-shot pickups: each one is a VRC_Pickup next to an SLHGear.
+        // Belt items are ordinary one-shot pickups: each one is a VRC_Pickup next to an SLHGear, hung where the
+        // generator hangs them: the bottle on the right hip, the buckles on the left.
         SLHGear[] belt = new SLHGear[3];
+        Vector3[] hangs = { new Vector3(.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f) };
         for (int kind = 0; kind < 3; kind++)
         {
             var itemObject = new GameObject("Belt item " + kind);
             VRC.SDK3.Components.VRCPickup itemPickup = itemObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
             SLHGear item = itemObject.AddComponent<SLHGear>();
-            item.game = f.Game; item.player = me; item.pickup = itemPickup; item.kind = kind;
+            item.game = f.Game; item.player = me; item.pickup = itemPickup; item.kind = kind; item.hangOffset = hangs[kind];
             belt[kind] = item;
         }
 
-        // The bottle hangs at hip height on the body's yaw. Turning only the head does not pull it up or around.
+        // The bottle hangs at hip height on the right, on the body's yaw. Turning only the head does not pull it up or
+        // around. It hung at the front of the left hip, within the reach of the grip that was meant for the buckle that
+        // opens the backpack (2026-12-26, in a headset).
         f.Owner.Position = new Vector3(2f, 0f, 3f); f.Owner.Rotation = Quaternion.identity;
         f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, f.Owner.Position + Vector3.up * 1.6f, Quaternion.Euler(0f, 90f, 0f));
         HeadlessWorld.Invoke(belt[0], "Update");
-        Check.Position(f.Owner.Position + new Vector3(-.3f, .8f, .2f), belt[0].transform.position, "The potion hangs lower at the body's left hip");
+        Check.Position(f.Owner.Position + new Vector3(.3f, .8f, .22f), belt[0].transform.position, "The potion hangs at the body's right hip");
+        Check.True(belt[0].transform.position.x > f.Owner.Position.x, "On the right, where a left hand at the left hip cannot take it by mistake");
+        HeadlessWorld.Invoke(belt[2], "Update"); HeadlessWorld.Invoke(belt[1], "Update");
+        Check.True(belt[2].transform.position.x < f.Owner.Position.x && belt[1].transform.position.x < f.Owner.Position.x, "The buckles stay on the left hip");
+        Check.True(Vector3.Distance(belt[0].transform.position, belt[1].transform.position) > .7f, "The bottle is a hip's width and more from the buckles");
         f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
 
         // Camp: a full health bar means the bottle stays corked.
@@ -2122,7 +2146,7 @@ internal static class ScenarioSuite
             mate.GetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand).rotation * Vector3.up), "A remote shield held in the hand follows the left hand's pointing axis");
         mate.ClearTrackingData(VRCPlayerApi.TrackingDataType.RightHand); mate.ClearTrackingData(VRCPlayerApi.TrackingDataType.LeftHand);
 
-        // The guard follows the free hand's trigger in VR: with the shield waiting by the hip and not in that hand,
+        // The guard follows the free hand's trigger in VR: with the shield waiting on the back and not in that hand,
         // it is the sword's own guard that comes up.
         me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
         Check.True(f.Game.blockUntil[0] > f.Game.Now(), "The free hand's trigger raises the guard");
@@ -2249,7 +2273,7 @@ internal static class ScenarioSuite
         f.Owner.inVR = false;
     }
 
-    [Scenario("Shield as a pickup: in VR it waits by the left hip, guards only while held, comes back when let go, and is shown to others")]
+    [Scenario("Shield as a pickup: in VR it waits on the back behind the left shoulder, guards only while held, comes back when let go, and is shown to others")]
     private static void ShieldPickup()
     {
         var f = new RuntimeFixture(); f.StartSolo();
@@ -2281,21 +2305,34 @@ internal static class ScenarioSuite
         Check.True(!pickup.pickupable && !grip.enabled, "On desktop it is a view model, not offered for grabbing");
         Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(0), "And stops blows, as it always did on desktop");
 
-        // In VR it is a pickup: waiting by the left hip, face to the way the body faces.
+        // In VR it is a pickup: waiting on the back, behind the left shoulder, at the height of the player's own eyes,
+        // its face turned out from the back. It waited beside the left hip, over the belt's buckles, and a grip meant
+        // for the backpack's buckle took the shield (2026-12-26, in a headset).
         f.Owner.inVR = true;
         f.Owner.Position = new Vector3(3f, 0f, -2f); f.Owner.Rotation = Quaternion.Euler(0f, 90f, 0f);
         f.Step(0.3); HeadlessWorld.Invoke(shield, "Tick"); f.Step(0.3);
         Check.True(pickup.pickupable && grip.enabled, "In VR it is offered for grabbing");
-        Vector3 hip = f.Owner.Position + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset;
-        Check.Position(hip, shieldObject.transform.position, "It waits by the left hip, on the way the body faces");
-        Check.Near(1, Vector3.Dot(shieldObject.transform.forward, Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(shield.waitTurn.x, shield.waitTurn.y, shield.waitTurn.z) * Vector3.forward),
-            "With its face to the way the player faces, tipped back", .01f);
-        Check.True(!f.Game.offHandHeld[0] && Vector3.Distance(f.Game.offHandRest[0], hip) < .01f, "The others are told where it waits");
-        Check.Equal(-1, f.Game.GuardItem(0), "Waiting by the hip, it stops nothing");
+        Quaternion facing = Quaternion.Euler(0f, 90f, 0f);
+        Vector3 back = f.Owner.Position + Vector3.up * 1.6f + facing * shield.waitOffset;
+        Check.Position(back, shieldObject.transform.position, "It waits behind the left shoulder, at the height of the eyes, on the way the body faces");
+        // Measured from the player's own eyes along the way they face: to their left, a little down, and behind.
+        Check.True(shield.waitOffset.x < -.15f && shield.waitOffset.x > -.35f, "To the left of the head, about a shoulder's width: a hand reached over the left shoulder finds it");
+        Check.True(shield.waitOffset.z < -.15f, "Behind the body, past the back: nothing before the chest is within reach of it");
+        Check.True(shield.waitOffset.y < -.08f && shield.waitOffset.y > -.25f, "A little under the level of the eyes: between the shoulders");
+        Vector3 fromEyes = shieldObject.transform.position - (f.Owner.Position + Vector3.up * 1.6f);
+        Check.True(Vector3.Dot(fromEyes, facing * Vector3.forward) < -.15f, "Which is behind the body, the way it faces");
+        Check.True(Vector3.Dot(fromEyes, facing * Vector3.right) < -.15f, "And on its left, where the left shoulder is");
+        Check.Near(1, Vector3.Dot(shieldObject.transform.forward, facing * Quaternion.Euler(shield.waitTurn.x, shield.waitTurn.y, shield.waitTurn.z) * Vector3.forward),
+            "Turned as it is built to stand", .01f);
+        Check.Near(-1, Vector3.Dot(shieldObject.transform.forward, facing * Vector3.forward), "With its face turned out from the back, as a shield slung there is worn", .05f);
+        Check.Near(1, Vector3.Dot(shieldObject.transform.up, Vector3.up), "Upright, only leaning a little", .05f);
+        Check.True(!f.Game.offHandHeld[0] && Vector3.Distance(f.Game.offHandRest[0], back) < .01f, "The others are told where it waits");
+        Check.Equal(-1, f.Game.GuardItem(0), "Waiting on the back, it stops nothing");
         // The empty left hand's trigger raises nothing, and says where the shield is.
         me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
         Check.Near(0, f.Game.blockUntil[0], "An empty left hand cannot raise the shield's guard");
         Check.True(((string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me)).Contains("拿起盾"), "And is told to take it up");
+        Check.True(((string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me)).Contains("左肩后面"), "Behind the left shoulder, where it is: " + ((string)typeof(SLHPlayer).GetField("localMessage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(me)));
         me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
         // Taken up with the grip: the authority hears it, and the guard is that hand's trigger.
         f.Step(0.3);
@@ -2316,8 +2353,8 @@ internal static class ScenarioSuite
         UnityEngine.Physics.RaycastResult = null;
         Check.Equal(2, f.Game.selectedSlots[0], "The trigger presses the button the hand points at");
         Check.Near(0, f.Game.blockUntil[0], "And raises no guard while it does");
-        // Let go: the others see where it was left, it stays there for a moment, then comes back to the hip by itself.
-        Vector3 leftAt = hip + new Vector3(0f, 0f, .6f);
+        // Let go: the others see where it was left, it stays there for a moment, then comes back to the back by itself.
+        Vector3 leftAt = back + new Vector3(0f, 0f, .6f);
         f.Step(0.3);
         shieldObject.transform.position = leftAt; pickup.IsHeld = false; shield.OnDrop();
         Check.True(!f.Game.offHandHeld[0] && Vector3.Distance(f.Game.offHandRest[0], leftAt) < .01f, "The others are shown where it was left");
@@ -2325,11 +2362,16 @@ internal static class ScenarioSuite
         Check.Position(leftAt, shieldObject.transform.position, "It stays where it was left for a moment");
         f.Step(0.6);
         for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(shield, "Tick"); }
-        Check.Position(hip, shieldObject.transform.position, "Then it comes back to the hip by itself");
-        // From there it follows its owner.
+        Check.Position(back, shieldObject.transform.position, "Then it comes back to the back by itself");
+        // From there it follows its owner, and at the height of their own eyes: a short traveller carries it between
+        // the shoulders as a tall one does.
         f.Owner.Position += new Vector3(0f, 0f, 2f);
         for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(shield, "Tick"); }
-        Check.Position(f.Owner.Position + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset, shieldObject.transform.position, "And follows its owner from there");
+        Check.Position(f.Owner.Position + Vector3.up * 1.6f + facing * shield.waitOffset, shieldObject.transform.position, "And follows its owner from there");
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, f.Owner.Position + Vector3.up * 1.25f, Quaternion.identity);
+        for (int i = 0; i < 8; i++) { f.Step(0.1); HeadlessWorld.Invoke(shield, "Tick"); }
+        Check.Position(f.Owner.Position + Vector3.up * 1.25f + facing * shield.waitOffset, shieldObject.transform.position, "At the height of the eyes of whoever wears it, not of an average one");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
         // Where it waits is kept near its owner, as the weapon's place is.
         f.Step(0.3);
         me.ReportOffHandRest(false, f.Owner.GetPosition() + new Vector3(20f, 0f, 0f));
@@ -2343,12 +2385,13 @@ internal static class ScenarioSuite
         Check.True(!shieldObject.activeSelf && !pickup.IsHeld, "A bow takes the left hand: the shield is put away, out of the hand too");
         f.Game.weaponSlots[0] = 0;
         HeadlessWorld.Invoke(shield, "Tick");
-        Check.True(shieldObject.activeSelf && Vector3.Distance(shieldObject.transform.position, f.Owner.GetPosition() + Quaternion.Euler(0f, 90f, 0f) * shield.waitOffset) < .01f, "Back to the sword, it comes again to the hip");
+        Check.True(shieldObject.activeSelf && Vector3.Distance(shieldObject.transform.position, f.Owner.Position + Vector3.up * 1.6f + facing * shield.waitOffset) < .01f, "Back to the sword, it comes again to the back");
         Check.True(f.Game.offHandHeld[0], "Taken up and put away within a moment, the authority has not yet heard the last of it");
         f.Step(0.3);
         Check.True(!f.Game.offHandHeld[0], "And soon does: the report held back goes when it may");
 
-        // Another player's shield: by their hip while they do not hold it, in their left hand while they do.
+        // Another player's shield: on their back behind the left shoulder while they do not hold it, in their left hand
+        // while they do.
         me.remoteWeaponRoots[mateSlot] = new GameObject("Remote weapon root").transform;
         me.remoteOffHandRoots[mateSlot] = new GameObject("Remote shield root").transform;
         me.remoteOffHandRoots[mateSlot].gameObject.SetActive(false);
@@ -2359,7 +2402,8 @@ internal static class ScenarioSuite
         f.Use(f.Owner);
         HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
         Check.True(me.remoteOffHandRoots[mateSlot].gameObject.activeSelf, "Another's shield is shown");
-        Check.True(Vector3.Distance(mate.Position + shield.waitOffset, me.remoteOffHandRoots[mateSlot].position) < .03f, "By their hip, the way they face");
+        Check.True(Vector3.Distance(mate.Position + Vector3.up * 1.6f + shield.waitOffset, me.remoteOffHandRoots[mateSlot].position) < .03f, "On their back, behind the left shoulder, the way they face");
+        Check.Near(-1, Vector3.Dot(me.remoteOffHandRoots[mateSlot].forward, Vector3.forward), "Its face turned out from their back", .05f);
         f.Game.offHandHeld[mateSlot] = true;
         mate.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, mate.Position + Vector3.up, Quaternion.Euler(90f, 0f, 0f));
         f.Use(f.Owner);
@@ -2368,6 +2412,138 @@ internal static class ScenarioSuite
         // A desktop player's shield never leaves their hand, whatever was last said of it.
         f.Game.offHandHeld[mateSlot] = false; mate.inVR = false;
         Check.Equal(SLHGame.RoundShield, f.Game.GuardItem(mateSlot), "A desktop player's shield guards without being picked up");
+    }
+
+    [Scenario("Teammates' plates: over each teammate's head stand their name, their life bar and one word of how they are, turned to the reader and grown with the distance; never over the reader's own head, an empty slot, or someone out of range")]
+    private static void PartyPlates()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        // Four plates as the generator builds them: a root in millimetres, its name, its state and its numbers under it,
+        // and its life bar. In VR nothing else tells the reader how the party is: the HUD's own line is desktop's.
+        Func<Transform, string, UnityEngine.UI.Text> line = (parent, name) => { var go = new GameObject(name); go.transform.parent = parent; return go.AddComponent<UnityEngine.UI.Text>(); };
+        Transform[] plates = new Transform[4];
+        UnityEngine.UI.Text[] names = new UnityEngine.UI.Text[4], states = new UnityEngine.UI.Text[4], values = new UnityEngine.UI.Text[4];
+        UnityEngine.UI.Image[] fills = new UnityEngine.UI.Image[4];
+        for (int s = 0; s < 4; s++)
+        {
+            var plateObject = new GameObject("PartyPlate_" + s);
+            plates[s] = plateObject.transform; plates[s].localScale = Vector3.one * SLHPlayer.PartyPlateUnit;
+            names[s] = line(plates[s], "Name"); states[s] = line(plates[s], "State"); values[s] = line(plates[s], "Value");
+            fills[s] = line(plates[s], "Fill").gameObject.AddComponent<UnityEngine.UI.Image>();
+            plateObject.SetActive(false);
+        }
+        me.partyPlates = plates; me.partyNames = names; me.partyStates = states; me.partyHealthFills = fills; me.partyHealthTexts = values;
+        f.Owner.Position = new Vector3(2f, 0f, 3f); f.Owner.Rotation = Quaternion.identity;
+        Vector3 eyes = f.Owner.Position + Vector3.up * 1.6f;
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, eyes, Quaternion.identity);
+        // Alone, nothing stands over anyone's head.
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.True(!plates[0].gameObject.activeSelf && !plates[1].gameObject.activeSelf && !plates[2].gameObject.activeSelf && !plates[3].gameObject.activeSelf, "Alone, no plate is in the world");
+        // A teammate two and a half metres to the reader's right, a shorter one whose eyes are lower; and one at the edge
+        // of the range; and an empty slot.
+        VRCPlayerApi mate = f.AddActor(2); int mateSlot = f.Slot(mate);
+        VRCPlayerApi far = f.AddActor(3); int farSlot = f.Slot(far);
+        Check.Equal(1, mateSlot, "The second player takes roster slot one"); Check.Equal(2, farSlot, "The third, slot two");
+        mate.Position = new Vector3(4.5f, 0f, 3f); mate.Rotation = Quaternion.identity;
+        Vector3 mateEyes = mate.Position + Vector3.up * 1.5f;
+        mate.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, mateEyes, Quaternion.identity);
+        far.Position = new Vector3(2f, 0f, 3f + me.partyPlateRange - .1f); far.Rotation = Quaternion.identity;
+        Vector3 farEyes = far.Position + Vector3.up * 1.7f;
+        far.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, farEyes, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "LateUpdate");
+        Check.True(!plates[0].gameObject.activeSelf, "The reader's own head carries no plate: their bars are on the readout or the HUD");
+        Check.True(!plates[3].gameObject.activeSelf, "Nor does an empty slot");
+        Check.True(plates[1].gameObject.activeSelf && plates[2].gameObject.activeSelf, "A plate stands over each teammate's head");
+        Check.Position(mateEyes + Vector3.up * me.partyPlateUp, plates[1].position, "Over the teammate's own eyes, a head's width above them");
+        Check.Position(farEyes + Vector3.up * me.partyPlateUp, plates[2].position, "Over the far one's, at its own height");
+        // Turned about the upright to the reader: its face to the eye, never tipping.
+        Vector3 across = plates[1].position - eyes; across.y = 0f;
+        Check.Near(1, Vector3.Dot(plates[1].rotation * Vector3.back, -across.normalized), "Its face is turned to the reader", .001f);
+        Check.Position(Vector3.up, plates[1].rotation * Vector3.up, "Turned about the upright only: one that tipped with the eye read aslant");
+        // Near, its built size of millimetres; at the edge of the range, as large as it grows.
+        Check.Near(SLHPlayer.PartyPlateUnit, plates[1].localScale.x, "Within three metres it keeps its built size: 76 by 14 cm", .0000001);
+        Check.Near(SLHPlayer.PartyPlateUnit * me.partyPlateMax, plates[2].localScale.x, "At forty metres it has grown to three times", .0000001);
+        Check.True(plates[2].localScale.x > plates[1].localScale.x * 2f, "So that its numbers take up much the same of the view far off as near");
+        // Six metres off, twice its size, and at nine metres three times: a name takes up as much of the view at one
+        // as at the other.
+        far.Position = new Vector3(2f, 0f, 9f); farEyes = far.Position + Vector3.up * 1.7f;
+        far.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, farEyes, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Near(SLHPlayer.PartyPlateUnit * 2f, plates[2].localScale.x, "At six metres it has grown to twice its size", .000002);
+        float atSix = (44f * plates[2].localScale.x) / Vector3.Distance(eyes, plates[2].position);
+        far.Position = new Vector3(2f, 0f, 12f); farEyes = far.Position + Vector3.up * 1.7f;
+        far.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, farEyes, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Near(SLHPlayer.PartyPlateUnit * 3f, plates[2].localScale.x, "At nine metres it has grown to three times", .000003);
+        // (measured to the plate itself, which stands a little above the level of the eye: so not exactly equal)
+        Check.Near(atSix, (44f * plates[2].localScale.x) / Vector3.Distance(eyes, plates[2].position), "So a name takes up as much of the view at nine metres as at six, to within a seventh of a percent", .0001f);
+        // A step past the range, it goes; at ten metres it has grown its most.
+        far.Position = new Vector3(2f, 0f, 3f + me.partyPlateRange + .2f); farEyes = far.Position + Vector3.up * 1.7f;
+        far.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, farEyes, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.True(!plates[2].gameObject.activeSelf, "Out of range, the plate goes");
+        far.Position = new Vector3(2f, 0f, 13f); farEyes = far.Position + Vector3.up * 1.7f;
+        far.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, farEyes, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.True(plates[2].gameObject.activeSelf && Mathf.Abs(plates[2].localScale.x - SLHPlayer.PartyPlateUnit * 3f) < .0000001f, "At ten metres it has grown to three times, and no further");
+        // What the mate's plate says: the name (the host's with its star, as the HUD gives it), the life and its
+        // numbers, and, while nothing ails them, the weapon in their hand or nothing.
+        float most = f.Game.MaxHealth(mateSlot);
+        Check.Equal("<color=#F5C95C></color>" + mate.displayName, names[1].text, "The teammate's name, with no star: they are not the host");
+        Check.Equal(Mathf.CeilToInt(f.Game.health[mateSlot]) + "/" + (int)most, values[1].text, "Their life, out of its most");
+        Check.Near(1, fills[1].fillAmount, "The bar is whole at full life");
+        Check.True(SameColour(new UnityEngine.Color(.86f, .27f, .3f), fills[1].color), "In red");
+        Check.Equal("", states[1].text, "With nothing ailing them and no weapon out, no word");
+        f.Game.hostId = mate.playerId;
+        f.Game.weaponOut[mateSlot] = true; f.Game.weaponSlots[mateSlot * 3] = 6;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#F5C95C>★ </color>" + mate.displayName, names[1].text, "The host's name carries its star");
+        Check.Equal("<color=#9AA39A>" + f.Game.WeaponName(6) + "</color>", states[1].text, "The weapon in their hand is named");
+        double now = f.Game.Now();
+        f.Game.blockUntil[mateSlot] = now + 2;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#74D6EA>格挡</color>", states[1].text, "Their guard up is named before their weapon");
+        f.Game.blockUntil[mateSlot] = 0;
+        f.Game.health[mateSlot] = most * .25f;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Near(.25, fills[1].fillAmount, "The bar follows the authority's life");
+        Check.True(SameColour(new UnityEngine.Color(1f, .45f, .4f), fills[1].color), "And is the brighter under a third");
+        Check.Equal("25/100", values[1].text, "The numbers with it");
+        // Down: the seconds they have left, in red; being raised: that instead.
+        f.Game.health[mateSlot] = 0f; f.Game.downUntil[mateSlot] = now + 20;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#FF7366>倒地 20 秒</color>", states[1].text, "A teammate down is named, with the seconds left to raise them");
+        Check.Near(0, fills[1].fillAmount, "And their bar is empty");
+        f.Game.reviveBy[mateSlot] = 1;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#F5C95C>扶起中</color>", states[1].text, "Being raised is named before the seconds");
+        f.Game.reviveBy[mateSlot] = 0; f.Game.downUntil[mateSlot] = now - 1;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#FF7366>倒地 0 秒</color>", states[1].text, "No negative seconds once the time is past");
+        f.Game.health[mateSlot] = most; f.Game.downUntil[mateSlot] = 0;
+        // A name that would make rich text of the plate loses its marks, and one too long for its line is cut to
+        // eleven characters of the plate's size, a narrow one counting for half.
+        mate.displayName = "<b>Verifer</b> 2";
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.Equal("<color=#F5C95C>★ </color>bVerifer/b 2", names[1].text, "The marks that make rich text are left out");
+        mate.displayName = "ABCDEFGHIJKLMNOPQRSTUV";
+        Check.Equal("ABCDEFGHIJKLMNOPQRSTUV", me.PlateName(mate), "Twenty-two narrow ones are eleven characters, and fit whole");
+        mate.displayName = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        Check.Equal("ABCDEFGHIJKLMNOPQRSTUV…", me.PlateName(mate), "The twenty-third narrow one is cut");
+        mate.displayName = "一二三四五六七八九十甲乙丙丁";
+        Check.Equal("一二三四五六七八九十甲…", me.PlateName(mate), "Eleven wide ones, and the twelfth is cut");
+        mate.displayName = "短名字";
+        Check.Equal("短名字", me.PlateName(mate), "A short name is whole");
+        Check.Equal("", me.PlateName(null), "A player who is gone has no name");
+        // The reader on desktop sees the plates too: the HUD's line is only a list of names.
+        f.Owner.inVR = false;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.True(plates[1].gameObject.activeSelf && names[1].text == "<color=#F5C95C>★ </color>短名字", "On desktop the plates stand as in VR");
+        // One who has left takes their plate with them.
+        mate.valid = false;
+        HeadlessWorld.Invoke(me, "UpdatePartyPlates");
+        Check.True(!plates[1].gameObject.activeSelf, "A player who has gone has no plate");
     }
 
     [Scenario("Font: every character the world writes is in the font file's own character map")]

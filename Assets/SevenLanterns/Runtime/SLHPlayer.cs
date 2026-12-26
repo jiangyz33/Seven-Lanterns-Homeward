@@ -55,6 +55,23 @@ public class SLHPlayer : UdonSharpBehaviour
     public int localSlot = -1;
     public string saveKey = "slh.v1.record";
     public bool followHead = true;
+    // Teammates' plates: one for each party slot, over the head of the player who sits in it, for this player's eye
+    // alone (SLHPlayer.UpdatePartyPlates). Name, a life bar with its numbers, and one word for what ails them or for
+    // what they hold. On desktop the HUD's own line names the party too; in VR these plates are the only word of them.
+    public Transform[] partyPlates = new Transform[4];
+    public Text[] partyNames = new Text[4];
+    public Text[] partyStates = new Text[4];
+    public Image[] partyHealthFills = new Image[4];
+    public Text[] partyHealthTexts = new Text[4];
+    // The plates were built in millimetres, at this scale; they keep that size up to partyPlateNear from the reader and
+    // grow with the distance after that, to partyPlateMax times, so that their numbers take up much the same of the
+    // view at nine metres as at three. A plate stands this far above a teammate's eyes, and is shown no further than
+    // partyPlateRange. Public, to be tuned where no test can see them.
+    public const float PartyPlateUnit = .001f;
+    // A name is cut to this many characters of the plate's own size, which is the width of its line (eleven), so that
+    // it never runs under the word of state at the line's end.
+    public const float PartyPlateName = 11f;
+    public float partyPlateUp = .36f, partyPlateRange = 40f, partyPlateNear = 3f, partyPlateMax = 3f;
 
     private string record;
     private string lastSaved;
@@ -106,6 +123,8 @@ public class SLHPlayer : UdonSharpBehaviour
     private int seenGuardStops;
     private int seenDodges;
     private float seenHealth = -1f;
+    // The life bar of a teammate's plate, full and, the brighter, under a third.
+    private Color partyLifeFull = new Color(.86f, .27f, .3f), partyLifeLow = new Color(1f, .45f, .4f);
     private int seenLoot = -1;
     private bool seenLamp;
     // A world button reports its use here, so that the same click is not also read as a swing on desktop.
@@ -479,7 +498,7 @@ public class SLHPlayer : UdonSharpBehaviour
         else if (game.campSpawn != null && local.GetPosition().y < game.campSpawn.position.y - 5)
             local.TeleportTo(game.campSpawn.position, local.GetRotation());
         UpdateRemoteWeapons();
-        // The shield is worn or put away, waits by the hip or comes back to it, from here: its own object may be out of
+        // The shield is worn or put away, waits on the back or comes back to it, from here: its own object may be out of
         // the world, and what is out of the world does not update itself.
         if (shield != null) shield.Tick();
         if (Time.time >= nextHud) { nextHud = Time.time + 0.2f; RefreshHud(); }
@@ -585,12 +604,14 @@ public class SLHPlayer : UdonSharpBehaviour
 
     private void LateUpdate()
     {
+        // After every mover has moved, so that each plate stands over the head as it is this frame.
+        UpdatePartyPlates();
         if (!followHead || hudRoot == null) return;
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local)) return;
         // The HUD is the desktop player's. In VR nothing follows the head: the bars and the objective are on the
-        // readout over the raised left hand, each notice stands before the body for a moment (SLHBackpack), and the
-        // board opens before the player when asked.
+        // readout over the raised left hand, each notice stands before the body for a moment (SLHBackpack), the board
+        // opens before the player when asked, and teammates say how they are over their own heads.
         bool vr = local.IsUserInVR();
         if (hudRoot.gameObject.activeSelf == vr) hudRoot.gameObject.SetActive(!vr);
         if (vr) return;
@@ -642,7 +663,8 @@ public class SLHPlayer : UdonSharpBehaviour
     }
 
     // Another player's shield: in their left hand while they hold it; otherwise where they have said it waits, turned
-    // as a waiting shield is turned to the way they face. Until they have said, it is taken to be by their hip.
+    // as a waiting shield is turned to the way they face. Until they have said, it is taken to be on their back, behind
+    // the left shoulder, where their own puts it.
     private void PlaceRemoteShield(int s, VRCPlayerApi remote)
     {
         if (s >= remoteOffHandRoots.Length || remoteOffHandRoots[s] == null) return;
@@ -659,7 +681,8 @@ public class SLHPlayer : UdonSharpBehaviour
             if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
             Quaternion facing = Quaternion.LookRotation(look.normalized);
             Vector3 rest = game.offHandRest[s];
-            if (rest.sqrMagnitude < 0.01f) rest = remote.GetPosition() + facing * (shield != null ? shield.waitOffset : new Vector3(-.36f, 1f, .3f));
+            if (rest.sqrMagnitude < 0.01f) rest = remote.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position
+                + facing * (shield != null ? shield.waitOffset : new Vector3(-.24f, -.16f, -.22f));
             root.position = rest + Vector3.up * (Mathf.Sin(Time.time * 1.6f) * 0.02f);
             root.rotation = facing * Quaternion.Euler(shield != null ? shield.waitTurn.x : -12f, shield != null ? shield.waitTurn.y : 0f, shield != null ? shield.waitTurn.z : 0f);
         }
@@ -683,6 +706,94 @@ public class SLHPlayer : UdonSharpBehaviour
         if (Time.time >= remoteSwingUntil[s]) return 0f;
         float k = 1f - (remoteSwingUntil[s] - Time.time) / .32f;
         return Mathf.Sin(k * Mathf.PI);
+    }
+
+    // Teammates' plates: each stands over the head of the player in its slot, turned about its upright to face the
+    // reader, and is shown only within range. What they say is what the authority holds for each: the life, and
+    // whether one is down, being raised, or has their guard up (PartyState). The reader's own slot has no plate, nor
+    // has a slot nobody sits in, nor a player who has gone.
+    private void UpdatePartyPlates()
+    {
+        if (game == null || game.rosterIds == null || partyPlates == null) return;
+        VRCPlayerApi local = Networking.LocalPlayer;
+        bool hasLocal = Utilities.IsValid(local);
+        Vector3 head = hasLocal ? local.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position : Vector3.zero;
+        for (int s = 0; s < partyPlates.Length; s++)
+        {
+            Transform plate = partyPlates[s];
+            if (plate == null) continue;
+            bool show = hasLocal && s < game.rosterIds.Length;
+            float distance = 0f;
+            Vector3 top = Vector3.zero;
+            if (show)
+            {
+                VRCPlayerApi mate = VRCPlayerApi.GetPlayerById(game.rosterIds[s]);
+                show = Utilities.IsValid(mate) && !mate.isLocal;
+                if (show)
+                {
+                    top = mate.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+                    distance = Vector3.Distance(head, top);
+                    show = distance <= partyPlateRange;
+                }
+            }
+            if (plate.gameObject.activeSelf != show) plate.gameObject.SetActive(show);
+            if (!show) continue;
+            plate.position = top + Vector3.up * partyPlateUp;
+            // It turns about its upright only, as an enemy's plate does: one that tipped with the eye read aslant.
+            Vector3 away = plate.position - head; away.y = 0f;
+            if (away.sqrMagnitude > .01f) plate.rotation = Quaternion.LookRotation(away);
+            plate.localScale = Vector3.one * (PartyPlateUnit * Mathf.Clamp(distance / partyPlateNear, 1f, partyPlateMax));
+            float most = game.MaxHealth(s), life = game.health[s];
+            if (s < partyHealthFills.Length && partyHealthFills[s] != null)
+            {
+                partyHealthFills[s].fillAmount = Mathf.Clamp01(life / most);
+                partyHealthFills[s].color = life < most * .3f ? partyLifeLow : partyLifeFull;
+            }
+            SetPlateLine(partyHealthTexts, s, Mathf.CeilToInt(life) + "/" + (int)most);
+            // The host's name carries the star the HUD gives it.
+            SetPlateLine(partyNames, s, "<color=#F5C95C>" + (game.hostId == game.rosterIds[s] ? "★ " : "") + "</color>" + PlateName(VRCPlayerApi.GetPlayerById(game.rosterIds[s])));
+            SetPlateLine(partyStates, s, PartyState(s));
+        }
+    }
+
+    private void SetPlateLine(Text[] lines, int s, string value)
+    {
+        if (s < lines.Length && lines[s] != null && lines[s].text != value) lines[s].text = value;
+    }
+
+    // A teammate's name for their plate: without the marks that would make rich text of it, and cut to the width of
+    // its line (PartyPlateName), a narrow one counting for half. The half of a character split by the cut is left out
+    // whole.
+    public string PlateName(VRCPlayerApi mate)
+    {
+        string name = Utilities.IsValid(mate) ? mate.displayName : "";
+        name = name.Replace("<", "").Replace(">", "");
+        float width = 0f; int n = 0;
+        while (n < name.Length)
+        {
+            float next = name[n] >= 0x2E80 ? 1f : .5f;
+            if (width + next > PartyPlateName) break;
+            width += next; n++;
+        }
+        if (n > 0 && n < name.Length && name[n] >= 0xDC00 && name[n] <= 0xDFFF) n--;
+        return n < name.Length ? name.Substring(0, n) + "…" : name;
+    }
+
+    // The one word a teammate's plate says of them, the worst first: down, and how long they have left to be raised,
+    // or being raised already; their guard up; else the weapon in their hand, and nothing when there is none.
+    public string PartyState(int s)
+    {
+        if (game == null) return "";
+        double now = game.Now();
+        if (game.health[s] <= 0f)
+        {
+            if (game.reviveBy[s] > 0) return "<color=#F5C95C>扶起中</color>";
+            float left = (float)(game.downUntil[s] - now);
+            return "<color=#FF7366>倒地 " + Mathf.CeilToInt(left < 0f ? 0f : left) + " 秒</color>";
+        }
+        if (game.blockUntil[s] > now) return "<color=#74D6EA>格挡</color>";
+        if (game.weaponOut[s]) return "<color=#9AA39A>" + game.WeaponName(game.EquippedWeapon(s)) + "</color>";
+        return "";
     }
 
     public void LocalNotice(string value)
@@ -709,6 +820,10 @@ public class SLHPlayer : UdonSharpBehaviour
     // Whether the guard is up or about to come up, by whichever hand and key: the readout keeps out of the way of a
     // hand that is holding a shield before the player.
     public bool GuardUp() { return blocking || guardHeld || guardButtonHeld; }
+
+    // Whether the shield is in this player's own left hand now, as their own pickup says and before the authority has
+    // heard: the readout stands higher while it is, clear of the shield's rim (SLHBackpack).
+    public bool ShieldInHand() { return shield != null && shield.IsHeld(); }
 
     // The backpack: opened and closed by the buckle on the belt, by the stick held up, by Tab or B, and its cards
     // pressed through VRChat's own UI pointer or through the same entry as every other button (SLHInteraction action 29).
@@ -755,12 +870,12 @@ public class SLHPlayer : UdonSharpBehaviour
     public void HoldBlock(bool hold, bool explain)
     {
         if (!accepted || game.health[localSlot] <= 0) return;
-        // In VR the shield stops blows only while it is in the left hand. Left waiting by the hip, it is named: a
+        // In VR the shield stops blows only while it is in the left hand. Left waiting on the back, it is named: a
         // traveller who reaches for it with an empty hand is told why nothing came up.
         if (hold && game.OffHandShown(localSlot) && !game.OffHandInHand(localSlot) && Time.time >= nextGuardHint)
         {
             nextGuardHint = Time.time + 3f;
-            LocalNotice("左手先拿起盾：它在你左胯旁等着。");
+            LocalNotice("左手先拿起盾：它在你背后、左肩后面等着。");
         }
         // The left-hand shield guards when the weapon leaves that hand free; else the weapon's own guard counts.
         // Greatswords without a guard, bows and twin blades have none.
@@ -1192,7 +1307,7 @@ public class SLHPlayer : UdonSharpBehaviour
             VRCPlayerApi me = Networking.LocalPlayer;
             bool vr = Utilities.IsValid(me) && me.IsUserInVR();
             string controls = Soft(vr
-                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　拿着盾的手　扳机格挡（盾在左胯旁，握姿拿起）\n左腰　药瓶 · 换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
+                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　拿着盾的手　扳机格挡（盾在背后左肩后，伸手到肩后握姿拿起）\n右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
                 : "左键 / J 攻击　右键 / L 格挡　K 技能　H 药　R 扶起　F 召唤\nTab / B 行囊　1 2 3 快捷位　空格 闪避　按住 Shift 跑步");
             partyText.text = party.Length > 0 ? party + "\n" + controls : controls;
         }
