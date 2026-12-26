@@ -1015,7 +1015,7 @@ internal static class SLHActorArt
             for (int i = 0; i < 3; i++) Ball(b, new Vector3(Mathf.Sin(i * 2.094f) * .06f, Mathf.Cos(i * 2.094f) * .06f, 0), new Vector3(.017f, .017f, .017f), 0);
             Metal(b, brass); Rod(b, new Vector3(0, .07f, 0), new Vector3(0, .1f, 0), .008f, .008f, 6);
         }
-        else
+        else if (kind == 2)
         {
             // A pale token with a jade cross: help is at hand.
             Matte(b, ivory);
@@ -1024,6 +1024,16 @@ internal static class SLHActorArt
             Slab(b, new Vector3(0, .024f, 0), new Vector3(.085f, .008f, .026f), Vector3.zero, .3f, 1);
             Slab(b, new Vector3(0, .024f, 0), new Vector3(.026f, .008f, .085f), Vector3.zero, .3f, 1);
             Metal(b, brass); Rod(b, new Vector3(0, .014f, -.06f), new Vector3(0, .014f, .06f), .006f, .006f, 6);
+        }
+        else
+        {
+            // The backpack's buckle: a satchel's brass frame over a leather tongue, with a gold clasp.
+            Matte(b, Rgb(.45f, .29f, .17f));
+            Slab(b, new Vector3(0, .008f, 0), new Vector3(.07f, .008f, .05f), Vector3.zero, .3f, 1);
+            Metal(b, brass);
+            Hoop(b, new Vector3(0, .02f, 0), .052f, .009f, new Vector3(90f, 0, 0), 16);
+            Metal(b, gold); Ball(b, new Vector3(0, .024f, .05f), new Vector3(.018f, .012f, .014f), 0);
+            Metal(b, brass); Rod(b, new Vector3(0, .016f, -.05f), new Vector3(0, .016f, .05f), .007f, .007f, 6);
         }
     }
 

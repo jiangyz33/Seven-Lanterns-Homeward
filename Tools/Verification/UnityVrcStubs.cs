@@ -111,6 +111,7 @@ namespace UnityEngine
         public static float Abs(float x) { return Math.Abs(x); }
         public static float Sin(float x) { return (float)Math.Sin(x); }
         public static float Cos(float x) { return (float)Math.Cos(x); }
+        public static float Tan(float x) { return (float)Math.Tan(x); }
         public static float Sqrt(float x) { return (float)Math.Sqrt(x); }
         public static float Lerp(float a, float b, float t) { return a + (b - a) * Clamp01(t); }
         public static int CeilToInt(float x) { return (int)Math.Ceiling(x); }

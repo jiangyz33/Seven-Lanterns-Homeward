@@ -56,4 +56,17 @@ public class SLHInteraction : UdonSharpBehaviour
     {
         if (triggerOnEnter && Utilities.IsValid(entering) && entering.isLocal) Interact();
     }
+
+    // VRChat's own pointer has come to rest on this card of the backpack: the line under the grid says what it is,
+    // until the pointer leaves it for the air.
+    public void PointAt()
+    {
+        if (action == 29 && player != null && player.backpack != null) player.backpack.Hover(argument);
+    }
+
+    // And has left it: the line under the grid goes back to the page's own words.
+    public void PointLeft()
+    {
+        if (action == 29 && player != null && player.backpack != null) player.backpack.Hover(-1);
+    }
 }

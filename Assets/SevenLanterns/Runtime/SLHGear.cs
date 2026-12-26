@@ -2,16 +2,16 @@ using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
 
-// A one-shot item on the player's belt: the potion bottle, the quick-slot buckle or the rescue buckle. Grip it to
-// use it; it lets go at once and hangs back on the belt, so the hand is free again for buttons and the guard.
-// Every effect goes through the same local entry points the desktop keys use.
+// A one-shot item on the player's belt: the potion bottle, the quick-slot buckle, the rescue buckle or the buckle that
+// opens the backpack. Grip it to use it; it lets go at once and hangs back on the belt, so the hand is free again for
+// buttons and the guard. Every effect goes through the same local entry points the desktop keys use.
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class SLHGear : UdonSharpBehaviour
 {
     public SLHGame game;
     public SLHPlayer player;
     public VRC_Pickup pickup;
-    // 0 potion bottle, 1 quick-slot buckle, 2 rescue buckle.
+    // 0 potion bottle, 1 quick-slot buckle, 2 rescue buckle, 3 the backpack's buckle.
     public int kind;
     // Where the item hangs, measured from the player's feet along the way they face.
     public Vector3 hangOffset = new Vector3(-.3f, .8f, .2f);
@@ -42,7 +42,8 @@ public class SLHGear : UdonSharpBehaviour
         if (player == null || game == null || !player.accepted || player.localSlot < 0) return;
         if (kind == 0) game.LocalAction(9, 0, 0);
         else if (kind == 1) player.CycleSlot();
-        else player.GrabRevive();
+        else if (kind == 2) player.GrabRevive();
+        else player.ToggleBackpack();
         player.PlayClick();
         // Let go a couple of frames later, outside the pickup event itself.
         SendCustomEventDelayedFrames(nameof(Release), 2);

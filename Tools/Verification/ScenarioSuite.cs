@@ -586,7 +586,7 @@ internal static class ScenarioSuite
         var bag = new GameObject("Backpack").AddComponent<SLHBackpack>();
         bag.game = f.Game; bag.player = player;
         bag.panel = new GameObject("Panel");
-        for (int i = 0; i < bag.cards.Length; i++) { bag.cards[i] = BackpackCard(f, player, "Card " + i, i); bag.cardCaptions[i] = HudLine(); }
+        for (int i = 0; i < bag.cards.Length; i++) { bag.cards[i] = BackpackCard(f, player, "Card " + i, i); bag.cardCaptions[i] = HudLine(); bag.cardNames[i] = HudLine(); bag.cardStates[i] = HudLine(); }
         for (int t = 0; t < bag.tabCaptions.Length; t++) bag.tabCaptions[t] = HudLine();
         for (int q = 0; q < bag.quickCards.Length; q++) { bag.quickCards[q] = BackpackCard(f, player, "Quick " + q, SLHBackpack.Quick + q); bag.quickCaptions[q] = HudLine(); }
         bag.previousCard = BackpackCard(f, player, "Previous", SLHBackpack.Previous); bag.previousCaption = HudLine();
@@ -594,15 +594,13 @@ internal static class ScenarioSuite
         bag.closeCard = BackpackCard(f, player, "Close", SLHBackpack.Close); bag.closeCaption = HudLine();
         bag.dismissCard = BackpackCard(f, player, "Dismiss", SLHBackpack.Dismiss); bag.dismissCaption = HudLine();
         bag.info = HudLine();
-        // The wrist strip, out of the world as it is built: three quick slots, the card that opens the pack, and its
-        // bars and lines.
-        bag.wrist = new GameObject("Wrist"); bag.wrist.SetActive(false);
-        for (int q = 0; q < 3; q++) { bag.wristQuick[q] = BackpackCard(f, player, "WristQuick " + q, SLHBackpack.Quick + q); bag.wristQuickCaptions[q] = HudLine(); }
-        bag.wristOpen = BackpackCard(f, player, "WristOpen", SLHBackpack.Expand);
-        bag.wristHealthFill = new GameObject("WristHealthFill").AddComponent<UnityEngine.UI.Image>();
-        bag.wristFocusFill = new GameObject("WristFocusFill").AddComponent<UnityEngine.UI.Image>();
-        bag.wristDashFill = new GameObject("WristDashFill").AddComponent<UnityEngine.UI.Image>();
-        bag.wristHealthText = HudLine(); bag.wristFocusText = HudLine(); bag.wristPotionText = HudLine(); bag.wristObjective = HudLine();
+        // The readout and the toast, out of the world as they are built: the readout's bars and lines, and the toast's line.
+        bag.readout = new GameObject("Readout"); bag.readout.SetActive(false);
+        bag.readoutHealthFill = new GameObject("ReadoutHealthFill").AddComponent<UnityEngine.UI.Image>();
+        bag.readoutFocusFill = new GameObject("ReadoutFocusFill").AddComponent<UnityEngine.UI.Image>();
+        bag.readoutDashFill = new GameObject("ReadoutDashFill").AddComponent<UnityEngine.UI.Image>();
+        bag.readoutHealthText = HudLine(); bag.readoutFocusText = HudLine(); bag.readoutPotionText = HudLine(); bag.readoutLine = HudLine();
+        bag.toast = new GameObject("Toast"); bag.toast.SetActive(false); bag.toastText = HudLine();
         return bag;
     }
 
@@ -895,41 +893,63 @@ internal static class ScenarioSuite
         stranger.Open(true);
         Check.True(!stranger.IsOpen(), "It does not open for someone outside the party");
 
-        // On desktop the panel is put in front of its owner when it opens, at its built size of millimetres times the
-        // desk scale, and stays where it was put while they only turn: the eye runs over its cards by turning, so a
-        // panel that turned with the body could never be read. Walking away from it brings it in front again.
+        // On desktop the board stands before the body at its built size of millimetres, a little further off than in VR,
+        // and turns after the eye only once the eye has turned well away: the eye runs over its cards by turning, and a
+        // board that turned with every glance could never be read. Walking, it walks too: it is never left behind.
         var h = new RuntimeFixture(); h.StartSolo();
         SLHPlayer desk = h.Clients[h.Owner.playerId];
         SLHBackpack laid = Backpack(h, desk);
         laid.panel.transform.localScale = Vector3.one * SLHBackpack.Unit;
         h.Owner.Position = new Vector3(3f, 0f, 4f); h.Owner.Rotation = Quaternion.Euler(0f, 90f, 0f);
-        laid.Open(true);
-        Check.Near(SLHBackpack.Unit * laid.deskScale, laid.panel.transform.localScale.x, "The panel keeps its built scale of millimetres, times the desk scale: 32 by 24 cm grown to 74 by 55", .0000001);
-        Check.Position(h.Owner.Position + Vector3.up * 1.6f + Quaternion.Euler(0f, 90f, 0f) * laid.deskOffset, laid.panel.transform.position, "It is put before the eye, a little to its left and a little above it");
-        // The eye runs over the panel by turning, and the HUD hangs at the lower right of the view whatever the eye does,
-        // so the panel is set about the middle of the view: every edge of it lies well inside the width and the height
-        // a desktop view takes in at 0.95 m, and a turn towards any card keeps the panel in sight. Where it meets the
-        // HUD it is drawn over it (the scene validator checks the draw order).
-        float halfWidth = .16f * laid.deskScale, halfHeight = .12f * laid.deskScale;
-        Check.True(laid.deskOffset.x - halfWidth > -laid.deskOffset.z * .75f && laid.deskOffset.x + halfWidth < laid.deskOffset.z * .6f, "Its sides lie inside the view's width an arm's length out, without turning");
-        Check.True(laid.deskOffset.y - halfHeight > -laid.deskOffset.z * .4f && laid.deskOffset.y + halfHeight < laid.deskOffset.z * .5f, "And its top and bottom inside the view's height");
-        Check.True(laid.deskOffset.x < 0f && laid.deskOffset.x > -.2f, "Its centre is a little to the left of the eye's line");
+        UnityEngine.Time.deltaTime = .1f;
+        laid.Open(true); HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.Near(SLHBackpack.Unit * laid.boardScale, laid.panel.transform.localScale.x, "The board keeps its built scale of millimetres: 40 by 34 cm, as it was built", .0000001);
+        Vector3 head = h.Owner.Position + Vector3.up * 1.6f;
+        Vector3 way = Quaternion.Euler(0f, 90f, 0f) * Vector3.forward;
+        Check.Position(head + way * laid.boardDistanceDesk - Vector3.up * laid.boardDrop, laid.panel.transform.position, "It stands before the eye, on the way the body faces, a little further off than in VR and a little under the level of the eye");
+        Check.True(laid.boardDistanceDesk > laid.boardDistance && laid.boardDrop > 0f && laid.boardDrop < .1f, "Further off than in VR, whose view is wider, and a little under the level of the eye");
+        Check.True(Vector3.Dot(laid.panel.transform.rotation * Vector3.back, way) < -.95f && Vector3.Dot(laid.panel.transform.rotation * Vector3.up, way) > 0f, "Turned the way the body faces, its face to the eye and its top leaning away from it");
+        // Every edge of it lies inside a desktop view at that distance, without turning: a desktop view takes in about
+        // 100 degrees across and 60 up and down.
+        Check.True(.2f < laid.boardDistanceDesk * Mathf.Tan(50f * Mathf.Deg2Rad) && .17f < laid.boardDistanceDesk * Mathf.Tan(30f * Mathf.Deg2Rad), "Its edges lie inside the view without turning");
         Vector3 put = laid.panel.transform.position;
-        h.Owner.Rotation = Quaternion.identity; HeadlessWorld.Invoke(laid, "LateUpdate");
-        Check.Position(put, laid.panel.transform.position, "Turning does not move it");
-        h.Owner.Position += new Vector3(.5f, 0f, 0f); HeadlessWorld.Invoke(laid, "LateUpdate");
-        Check.Position(put, laid.panel.transform.position, "Nor does a small step");
-        h.Owner.Position += new Vector3(1.6f, 0f, 0f); HeadlessWorld.Invoke(laid, "LateUpdate");
-        Check.Position(h.Owner.Position + Vector3.up * 1.6f + laid.deskOffset, laid.panel.transform.position, "Walking away from it brings it before the eye again");
-        Check.True(laid.deskOffset.y > 0f && laid.deskOffset.y < .15f && laid.deskOffset.z > .8f, "It hangs a little above the eye an arm's length out, so that it fits the view whatever the player's height");
+        // On desktop the eye is the pointer, and the board keeps still only while the eye stays near it: a card the eye
+        // has turned to must still be in the view. It once stood 44 degrees to one side at the edge of VR's wide
+        // leeway, and the card the pointer was aimed at was off the screen (ClientSim, 2026-12-25).
+        h.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 90f + laid.boardTurnDesk - 5f, 0f));
+        HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.Position(put, laid.panel.transform.position, "The eye turns " + (laid.boardTurnDesk - 5f).ToString("0") + " degrees, inside the desktop leeway, and the board keeps still");
+        Check.True(laid.boardTurnDesk < laid.boardTurn && laid.boardTurnDesk + 17f < 46f, "The desktop leeway is small enough that the board's far edge stays inside a 60-degree view before the board follows");
+        // Past the desktop's own leeway, though still inside VR's wider one, the board already swings: the two leeways
+        // are not one.
+        h.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 90f + laid.boardTurnDesk + 12f, 0f));
+        HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.True(Vector3.Distance(put, laid.panel.transform.position) > .0001f, "The eye turns " + (laid.boardTurnDesk + 12f).ToString("0") + " degrees, past the desktop leeway and still inside VR's, and the board already swings");
+        h.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 90f + laid.boardTurnDesk + 40f, 0f));
+        HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.True(Vector3.Distance(put, laid.panel.transform.position) > .01f, "The eye turns past the leeway, and the board swings after it");
+        for (int i = 0; i < 10; i++) HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.Near(0, Vector3.Distance(head + Quaternion.Euler(0f, 90f + laid.boardTurnDesk + 40f, 0f) * Vector3.forward * laid.boardDistanceDesk - Vector3.up * laid.boardDrop, laid.panel.transform.position), "And stands before the eye again", .02f);
+        h.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 170f, 0f));
+        HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.True(Vector3.Distance(head + Quaternion.Euler(0f, 90f + laid.boardTurnDesk + 40f, 0f) * Vector3.forward * laid.boardDistanceDesk - Vector3.up * laid.boardDrop, laid.panel.transform.position) > .01f, "The eye turns well away, and the board swings after the body");
+        for (int i = 0; i < 10; i++) HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.Near(0, Vector3.Distance(head + Quaternion.Euler(0f, 170f, 0f) * Vector3.forward * laid.boardDistanceDesk - Vector3.up * laid.boardDrop, laid.panel.transform.position), "And stands before the body again", .02f);
+        h.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        for (int i = 0; i < 10; i++) HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        h.Owner.Position += way * .5f;
+        HeadlessWorld.Invoke(laid, "PostLateUpdate");
+        Check.Position(h.Owner.Position + Vector3.up * 1.6f + way * laid.boardDistanceDesk - Vector3.up * laid.boardDrop, laid.panel.transform.position, "Its owner walks, and the board walks with them: it is never left behind to be walked back to");
+        laid.Select(0, SLHBackpack.Close);
+        Check.True(!laid.IsOpen(), "Its own card closes it");
 
-        // The line that closes the weapons page is as wide as the cards: 275 mm of text at 8 em.
+        // The line that closes the board is 382 mm wide at 11 em: 34 characters and a little to spare.
         foreach (int kind in new[] { 13 })
             foreach (int wording in new[] { 0, 1 })
             {
                 f.Game.localPlayer.explicitHints = wording == 1;
                 foreach (string line in f.Game.Hint(kind, 0, -1).Split('\n'))
-                    Check.True(TextWidth(line) <= 27.5f, "Hint kind " + kind + " line '" + line + "' fits the backpack's closing line");
+                    Check.True(TextWidth(line) <= 34f, "Hint kind " + kind + " line '" + line + "' fits the backpack's closing line");
             }
         f.Game.localPlayer.explicitHints = false;
     }
@@ -1032,108 +1052,265 @@ internal static class ScenarioSuite
         Check.True(f.Clients[4].storageError, "The impossible record is reported and left untouched");
     }
 
-    [Scenario("Waist strip: in VR it always stands before the traveller at the waist, calls the quick slots and opens the pack in front, keeps still while the eye only looks about, and nothing follows the head")]
-    private static void WristStrip()
+    [Scenario("Hand readout: in VR it comes over the left hand raised before the chest, wherever the controller points, goes when the hand leaves, keeps out of the guard's way and of the board's, and carries the bars, the flask and the objective; the board stands half a metre before the body and turns after it; a notice stands before the body for a few seconds; nothing follows the head")]
+    private static void HandReadout()
     {
         var f = new RuntimeFixture(); f.StartSolo();
         SLHPlayer me = f.Clients[f.Owner.playerId];
         SLHBackpack bag = Backpack(f, me); me.backpack = bag;
         me.hudRoot = new GameObject("HUD").transform;
-        // Desktop keeps its HUD, and has no body to stand a strip before.
+        bag.panel.transform.localScale = Vector3.one * SLHBackpack.Unit;
+        // Desktop keeps its HUD, and has no hand to raise a readout over.
         f.Owner.inVR = false; f.Step(0.1);
-        Check.True(me.hudRoot.gameObject.activeSelf && !bag.wrist.activeSelf, "On desktop the HUD shows, and there is no strip");
-        // VR: the strip stands before the body at the waist, a little to the left, leaning back to the eye, and the HUD
-        // is put away. It once lay along the left wrist, and in a headset it sat in the palm, where no finger reached
-        // a card of it.
+        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(me.hudRoot.gameObject.activeSelf && !bag.readout.activeSelf && !bag.toast.activeSelf, "On desktop the HUD shows, and neither the readout nor the toast is in the world");
+        // VR: nothing stands before the traveller until the left hand is raised before the chest. A strip once stood
+        // always at the waist, where the eye had to look 58 degrees down to read a line one degree high and a hand's
+        // ray had to be aimed from the far side of it; and before that it lay along the wrist by a guess at the
+        // controller's axes, and sat in the palm of whoever held one the usual way.
         f.Owner.inVR = true;
         f.Owner.Position = new Vector3(2f, 0f, 3f); f.Owner.Rotation = Quaternion.identity;
         UnityEngine.Time.deltaTime = .1f;
-        // As built: the strip's units are millimetres.
-        bag.wrist.transform.localScale = Vector3.one * SLHBackpack.Unit;
+        bag.panel.transform.localScale = Vector3.one * SLHBackpack.Unit;
         Vector3 feet = f.Owner.Position; const float eye = 1.6f;
-        Vector3 handAt = feet + new Vector3(-.3f, 1.1f, .2f);
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, handAt, Quaternion.Euler(0f, 0f, 90f));
-        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "LateUpdate"); HeadlessWorld.Invoke(bag, "Update");
-        Check.True(!me.hudRoot.gameObject.activeSelf && bag.wrist.activeSelf, "In VR the HUD is put away and the strip shows: nothing follows the head");
-        Vector3 waistAt = feet + new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward);
-        Check.Position(waistAt, bag.wrist.transform.position, "The strip stands before the body at the waist, a little to the left: not on the hand");
-        Check.True(bag.wrist.transform.position.y < feet.y + 1.1f && bag.wrist.transform.position.z > feet.z + .2f, "Low, at the waist, and forward of the body, where a hand reaches it");
-        Check.Near(SLHBackpack.Unit * bag.waistScale, bag.wrist.transform.localScale.x, "Drawn larger than it was built: it is further from the eye than a wrist is", .0000001);
-        Vector3 read = bag.wrist.transform.rotation * Vector3.back, toEye = feet + Vector3.up * eye - waistAt;
-        Check.True(Vector3.Dot(read, toEye.normalized) > .8f, "Its face is turned up to the eye");
-        Check.True((bag.wrist.transform.rotation * Vector3.up).z > .5f, "And its top leans away from the body");
-        // The left hand goes where it will; the strip stays.
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, handAt + Vector3.right * .4f, Quaternion.Euler(30f, 0f, 0f));
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Position(waistAt, bag.wrist.transform.position, "The left hand moves, and the strip stays where it stands");
-        // The eye looks about within its leeway: the strip keeps still under a hand.
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * eye, Quaternion.Euler(0f, 40f, 0f));
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Position(waistAt, bag.wrist.transform.position, "The eye turns 40 degrees, and the strip keeps still");
-        // The eye turns well away, as it does when the body turns: the strip swings round after it, and stands before the body again.
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * eye, Quaternion.Euler(0f, 120f, 0f));
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.True(Vector3.Distance(waistAt, bag.wrist.transform.position) > .01f && Vector3.Distance(feet + Quaternion.Euler(0f, 120f, 0f) * new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward), bag.wrist.transform.position) > .05f, "It does not jump: one step of its swing at a time");
-        for (int i = 0; i < 8; i++) HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Near(0, Vector3.Distance(feet + Quaternion.Euler(0f, 120f, 0f) * new Vector3(-bag.waistLeft, eye * bag.waistHeight, bag.waistForward), bag.wrist.transform.position), "The eye turns 120 degrees, and the strip swings round after the body", .02f);
-        // A shorter traveller carries it lower, at their own waist.
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, feet + Vector3.up * 1.3f, Quaternion.identity);
-        for (int i = 0; i < 8; i++) HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Near(0, Vector3.Distance(feet + new Vector3(-bag.waistLeft, 1.3f * bag.waistHeight, bag.waistForward), bag.wrist.transform.position), "For a shorter traveller it hangs lower, at their waist", .02f);
-        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        Vector3 headAt = feet + Vector3.up * eye;
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.identity);
+        HeadlessWorld.Invoke(me, "LateUpdate");
+        Check.True(!me.hudRoot.gameObject.activeSelf, "In VR the HUD is put away: nothing follows the head");
+        // A hand hanging by the side brings nothing.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, feet + new Vector3(-.3f, .8f, .1f), Quaternion.Euler(0f, 0f, 90f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(!bag.readout.activeSelf, "With the left hand down by the side, nothing stands before the traveller");
+        // The hand raised before the chest: a forearm held across the body, a third of a metre from the eye and a
+        // hand's width under its level.
+        Vector3 raised = headAt + new Vector3(-.2f, -.28f, .22f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, raised, Quaternion.Euler(0f, 0f, 90f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(!bag.readout.activeSelf, "The hand has only just come up: the readout waits a moment, so that a hand passing by does not flash it");
+        HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.readout.activeSelf, "Raised before the chest, the readout comes over the hand");
+        Vector3 over = raised + Vector3.up * bag.readoutUp;
+        Check.Position(over, bag.readout.transform.position, "Over the hand, a hand's width above it: not in the palm");
+        // Which way the controller points is nothing to it: only where the hand is decides. And it is turned about the
+        // upright to the eye, never nodding with the hand.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, raised, Quaternion.Euler(160f, 40f, 120f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(over, bag.readout.transform.position, "Turn the controller as it will, the readout stays over the hand");
+        Vector3 toEye = headAt - over; toEye.y = 0f;
+        Check.True(Vector3.Dot(bag.readout.transform.rotation * Vector3.back, toEye.normalized) > .95f, "Its face is turned to the eye");
+        Check.Position(Vector3.up, bag.readout.transform.rotation * Vector3.up, "Turned about the upright only: a slate that nodded with the hand would swim");
+        Check.Near(SLHBackpack.Unit * bag.readoutScale, bag.readout.transform.localScale.x, "Drawn at its built size of millimetres", .0000001);
+        // The eye looks elsewhere: the readout stays by the hand, for it is the hand that brought it.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.Euler(0f, 30f, 0f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(over, bag.readout.transform.position, "The eye turns, and the readout stays over the hand");
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.identity);
+        // Out of the zone, one way at a time: too far, too near, level with the eye, or round to the side of the body.
+        Vector3[] away = { headAt + new Vector3(-.2f, -.28f, .66f), headAt + new Vector3(-.08f, -.1f, .06f), headAt + new Vector3(-.2f, -.02f, .22f), headAt + new Vector3(-.42f, -.28f, -.1f) };
+        string[] why = { "too far from the eye", "too close to the face", "level with the eye, as a hand raised to it is", "round to the side of the body" };
+        for (int i = 0; i < away.Length; i++)
+        {
+            f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, raised, Quaternion.identity);
+            HeadlessWorld.Invoke(bag, "PostLateUpdate"); HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+            Check.True(bag.readout.activeSelf, "Back before the chest, it comes again (" + why[i] + ")");
+            f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, away[i], Quaternion.identity);
+            HeadlessWorld.Invoke(bag, "PostLateUpdate");
+            Check.True(bag.readout.activeSelf, "The hand leaves the zone, and the readout stays a moment, so that it does not flicker at the edge (" + why[i] + ")");
+            HeadlessWorld.Advance(.5f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+            Check.True(!bag.readout.activeSelf, "Then it goes: the hand is " + why[i]);
+        }
+        // The guard comes up in that hand, a shield before the player: the readout keeps out of its way, and comes back
+        // with the guard down.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, raised, Quaternion.identity);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate"); HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.readout.activeSelf, "The hand back before the chest brings the readout again");
+        System.Reflection.FieldInfo held = typeof(SLHPlayer).GetField("guardHeld", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        held.SetValue(me, true);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(!bag.readout.activeSelf, "The guard comes up in that hand, and the readout goes at once");
+        held.SetValue(me, false);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(!bag.readout.activeSelf, "The guard down, it waits its moment again");
+        HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.readout.activeSelf, "Then it comes back");
+        // The board opens before the body, and the readout goes: the board is what the raised hand would be under.
+        bag.Open(true); HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.IsOpen() && bag.panel.activeSelf && !bag.readout.activeSelf, "The board opens, and the readout goes");
+        Vector3 boardAt = headAt + new Vector3(0f, -bag.boardDrop, bag.boardDistance);
+        Check.Position(boardAt, bag.panel.transform.position, "The board stands half a metre before the eye, a little under its level");
+        Check.True(Vector3.Dot(bag.panel.transform.rotation * Vector3.back, Vector3.back) > .95f && Vector3.Dot(bag.panel.transform.rotation * Vector3.up, Vector3.forward) > 0f, "Turned the way the body faces, its top leaning away from it");
+        Check.Near(SLHBackpack.Unit * bag.boardScale, bag.panel.transform.localScale.x, "Drawn at its built size of millimetres: 40 by 34 cm", .0000001);
+        // The eye looks about within its leeway: the board keeps still. Turned well away, it swings after the body, one
+        // step of its swing at a time.
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.Euler(0f, 40f, 0f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(boardAt, bag.panel.transform.position, "The eye turns 40 degrees, and the board keeps still");
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.Euler(0f, 120f, 0f));
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(Vector3.Distance(boardAt, bag.panel.transform.position) > .01f && Vector3.Distance(headAt + Quaternion.Euler(0f, 120f, 0f) * new Vector3(0f, -bag.boardDrop, bag.boardDistance), bag.panel.transform.position) > .05f, "It does not jump: one step of its swing at a time");
+        for (int i = 0; i < 10; i++) HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Near(0, Vector3.Distance(headAt + Quaternion.Euler(0f, 120f, 0f) * new Vector3(0f, -bag.boardDrop, bag.boardDistance), bag.panel.transform.position), "The eye turns 120 degrees, and the board swings round after the body", .02f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt, Quaternion.identity);
+        for (int i = 0; i < 10; i++) HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        // Its owner walks, and the board walks with them, at its distance from the eye whatever the player's height: a
+        // shorter traveller has it as near as a tall one.
+        f.Owner.Position += new Vector3(0f, 0f, 2f); headAt += new Vector3(0f, 0f, 2f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, headAt - Vector3.up * .3f, Quaternion.identity);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(headAt - Vector3.up * .3f + new Vector3(0f, -bag.boardDrop, bag.boardDistance), bag.panel.transform.position, "It walks with its owner, and hangs as near for a shorter traveller");
+        bag.Open(false);
+        // What the readout says: the authority's bars and numbers, the flask, and the objective; life under a third in red.
+        Vector3 raised2 = headAt - Vector3.up * .3f + new Vector3(-.2f, -.28f, .22f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand, raised2, Quaternion.identity);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate"); HeadlessWorld.Advance(.2f); UnityEngine.Time.deltaTime = .1f; HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(bag.readout.activeSelf, "The board closed, the readout comes back over the hand");
+        bag.RefreshReadout();
+        Check.Near(1, bag.readoutHealthFill.fillAmount, "The bars read the authority's: life whole");
+        Check.True(bag.readoutPotionText.text.StartsWith("药 "), "And the flask is counted: " + bag.readoutPotionText.text);
+        Check.True(bag.readoutLine.text.StartsWith("<color=#F5C95C>" + f.Game.Objective()), "The objective is on the readout, as it was on the strip and on the HUD");
+        Check.Equal("" + Mathf.CeilToInt(f.Game.health[0]), bag.readoutHealthText.text, "Life whole is a plain number");
+        float life = f.Game.health[0]; f.Game.health[0] = f.Game.MaxHealth(0) * .2f; bag.RefreshReadout();
+        Check.Equal("<color=#FF7366>" + Mathf.CeilToInt(f.Game.health[0]) + "</color>", bag.readoutHealthText.text, "Life under a third is named in red: the one number a traveller must not have to look for");
+        f.Game.health[0] = life; bag.RefreshReadout();
         // Before joining it says how to start.
         bool joined = me.accepted; int slot = me.localSlot;
-        me.accepted = false; me.localSlot = -1; HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
+        me.accepted = false; me.localSlot = -1; bag.RefreshReadout();
         string first = string.IsNullOrEmpty(f.Game.notice) ? "加入队伍，开始归途" : f.Game.notice;
-        Check.Equal("<color=#F5C95C>" + first + "</color>", bag.wristObjective.text, "Before joining, the strip's line is the first step, as the HUD's was");
-        Check.Equal("<color=#9AA39A>一 ·</color>", bag.wristQuickCaptions[0].text, "And its quick slots hold no weapons yet");
+        Check.Equal("<color=#F5C95C>" + first + "</color>", bag.readoutLine.text, "Before joining, the readout's line is the first step, as the HUD's was");
         me.accepted = joined; me.localSlot = slot;
-        // The three quick slots answer with the pack closed, and the slot in use is named in gold.
-        bag.Open(false);
-        bag.Select(0, SLHBackpack.Quick + 1);
-        Check.True(!bag.IsOpen() && f.Game.selectedSlots[0] == 1 && f.Game.weaponOut[0], "A wrist quick slot calls the weapon in it with the pack closed");
-        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
-        Check.Equal("<color=#F5C95C>二 " + f.Game.WeaponName(f.Game.weaponSlots[1]) + "</color>", bag.wristQuickCaptions[1].text, "The slot in use is named in gold, and only in gold: a card holds one line");
-        Check.Equal("<color=#9AA39A>一 " + f.Game.WeaponName(f.Game.weaponSlots[0]) + "</color>", bag.wristQuickCaptions[0].text, "The others in the muted grey");
-        Check.Near(1, bag.wristHealthFill.fillAmount, "The bars read the authority's: life whole");
-        Check.True(bag.wristPotionText.text.StartsWith("药 "), "And the flask is counted: " + bag.wristPotionText.text);
-        Check.True(bag.wristObjective.text.StartsWith("<color=#F5C95C>" + f.Game.Objective()), "The objective is on the strip, as it was on the HUD");
-        // With the pack closed, the free hand's trigger presses the wrist card it points at.
-        UnityEngine.Collider wristCollider = bag.wristQuick[2].gameObject.AddComponent<UnityEngine.Collider>();
-        wristCollider.isTrigger = true;
-        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = wristCollider };
-        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
-        UnityEngine.Physics.RaycastResult = null;
-        Check.Equal(2, f.Game.selectedSlots[0], "The free hand's trigger presses a wrist card, with the pack closed");
-        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
-        // The pack's card opens the pack in front of the player, turned the way the body faces; it stays where it was
-        // put when the eye turns, and comes in front again when its owner walks away from it.
-        bag.Select(0, SLHBackpack.Expand);
-        Check.True(bag.IsOpen() && bag.panel.activeSelf, "The pack's card opens the pack");
-        Vector3 head = f.Owner.Position + Vector3.up * 1.6f;
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Position(head + bag.deskOffset, bag.panel.transform.position, "Opened in VR, the pack stands an arm's length in front");
-        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.Head, head, Quaternion.Euler(0f, 90f, 0f));
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.Position(head + bag.deskOffset, bag.panel.transform.position, "The eye turns, and the pack stays where it was put");
-        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        f.Owner.Position += new Vector3(0f, 0f, 2.1f);
-        HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.True(Vector3.Distance(bag.panel.transform.position, f.Owner.Position + Vector3.up * 1.6f + bag.deskOffset) < .05f, "Its owner walks away from it, and it comes in front of them again");
-        bag.Select(0, SLHBackpack.Close);
-        Check.True(!bag.IsOpen(), "Its own card closes it");
-        // A notice in VR shows on the strip, and ticks the left hand to say so; on desktop it is only read.
+        // A notice in VR stands before the body for a few seconds, and ticks the left hand to say so; on desktop it is
+        // only read, on the HUD.
         int pulses = HeadlessWorld.Pulses.Count;
         me.LocalNotice("试试看。");
-        Check.Equal(pulses + 1, HeadlessWorld.Pulses.Count, "A notice in VR ticks the left hand, to send the eye to the wrist");
-        HeadlessWorld.Advance(.4); HeadlessWorld.Invoke(bag, "Update");
-        Check.True(bag.wristObjective.text.EndsWith("试试看。"), "And stands on the strip under the objective: " + bag.wristObjective.text);
+        Check.Equal(pulses + 1, HeadlessWorld.Pulses.Count, "A notice in VR ticks the left hand");
+        Check.True(bag.toast.activeSelf && bag.toastText.text == "试试看。", "And stands before the body: " + bag.toastText.text);
+        HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.Position(headAt - Vector3.up * .3f + new Vector3(0f, -bag.toastDistance * Mathf.Tan(bag.toastAngle * Mathf.Deg2Rad), bag.toastDistance), bag.toast.transform.position, "On the way the body faces, a little below the level of the eye");
+        Check.True(bag.toast.transform.position.y < headAt.y - .3f - .1f && bag.toast.transform.position.y > headAt.y - .3f - .3f, "Low enough to be under the eye's line, and not so low that the eye must look down for it");
+        HeadlessWorld.Advance(bag.toastSeconds - 1f); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.toast.activeSelf, "It stays a few seconds");
+        HeadlessWorld.Advance(1.5f); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(!bag.toast.activeSelf, "Then it goes");
+        // A new word from the authority stands there too, once: the same word, standing on, brings nothing more.
+        f.Game.notice = "风向变了。"; HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.toast.activeSelf && bag.toastText.text == "风向变了。", "A new word from the authority stands before the body");
+        HeadlessWorld.Advance(bag.toastSeconds + 1f); HeadlessWorld.Invoke(bag, "Update"); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(!bag.toast.activeSelf, "The same word, said once, is not said again while it stands");
         f.Owner.inVR = false; pulses = HeadlessWorld.Pulses.Count;
         me.LocalNotice("桌面。");
         Check.Equal(pulses, HeadlessWorld.Pulses.Count, "On desktop a notice ticks nothing");
-        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "LateUpdate");
-        Check.True(me.hudRoot.gameObject.activeSelf && !bag.wrist.activeSelf, "Back on desktop, the HUD returns and the strip goes out of the world");
+        HeadlessWorld.Invoke(me, "LateUpdate"); HeadlessWorld.Invoke(bag, "PostLateUpdate");
+        Check.True(me.hudRoot.gameObject.activeSelf && !bag.readout.activeSelf && !bag.toast.activeSelf, "Back on desktop, the HUD returns, and the readout and the toast go out of the world");
         f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.LeftHand); f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.Head);
+    }
+
+    [Scenario("The backpack's buckle: a grip on the fourth item of the belt opens the board and a second grip closes it; the other three keep to their own work")]
+    private static void BagBuckle()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        SLHGear buckle = new GameObject("BagBuckle").AddComponent<SLHGear>();
+        buckle.game = f.Game; buckle.player = me; buckle.kind = 3;
+        Check.True(!bag.IsOpen(), "The board is closed to begin with");
+        buckle.OnPickup();
+        Check.True(bag.IsOpen() && bag.panel.activeSelf, "A grip on the buckle opens the board");
+        buckle.OnPickup();
+        Check.True(!bag.IsOpen(), "A second grip closes it");
+        buckle.OnPickup();
+        Check.True(bag.IsOpen(), "And a third opens it again");
+        buckle.Release();
+        SLHGear bottle = new GameObject("PotionBottle").AddComponent<SLHGear>();
+        bottle.game = f.Game; bottle.player = me; bottle.kind = 0;
+        HeadlessWorld.Advance(.5f);
+        bottle.OnPickup();
+        Check.True(bag.IsOpen(), "The potion bottle keeps to its own work: the board stays as it was");
+    }
+
+    [Scenario("Hovering a card: the line under the backpack's grid explains the card the pointer rests on, by VRChat's own pointer or by the eye on desktop, and the page's own words when it rests on nothing")]
+    private static void BackpackHover()
+    {
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        bag.Open(true); HeadlessWorld.Advance(.4f); HeadlessWorld.Invoke(bag, "Update");
+        // A fresh traveller's weapons page is the one-time choice of three.
+        string page = bag.info.text;
+        Check.True(page.Contains("三选一"), "The page says what it has to say of itself: " + page);
+        // The card's two lines are drawn by two labels of its own, the name above and the state under it.
+        Check.Equal("<color=#F5C95C>起步 · " + f.Game.WeaponName(0) + "</color>", bag.cardNames[0].text, "The name line goes to the label that draws it the larger");
+        Check.Equal("<color=#9AA39A>可格挡</color>", bag.cardStates[0].text, "And the state line to the label under it");
+        // Every line the runtime writes on a card fits its label, on every page: a name 92 mm at 12 em, a state 92 mm at
+        // 10 em. A line too long would wrap, and the wrapped half of a one-line box is dropped without a word.
+        for (int sheet = 0; sheet < 5; sheet++)
+        {
+            bag.Select(sheet, SLHBackpack.Tab);
+            for (int c = 0; c < 12; c++)
+            {
+                if (!bag.cards[c].gameObject.activeSelf || bag.cardCaptions[c] == null) continue;
+                string[] lines = bag.cardCaptions[c].text.Split(new char[] { (char)10 });
+                Check.True(TextWidth(lines[0]) * 12f <= 92f, "The name of card " + c + " on page " + sheet + " fits its label: 「" + lines[0] + "」 is " + (TextWidth(lines[0]) * 12f).ToString("0") + " mm of 92");
+                if (lines.Length > 1) Check.True(TextWidth(lines[1]) * 10f <= 92f, "The state of card " + c + " on page " + sheet + " fits its label: 「" + lines[1] + "」 is " + (TextWidth(lines[1]) * 10f).ToString("0") + " mm of 92");
+                // What the pointer rests on a card reads in the line under the grid, four lines deep and 382 mm wide at
+                // 11 em: the forge's card carries four, and a fifth, or a line too long, would be cut without a word.
+                bag.cards[c].PointAt();
+                string[] note = bag.info.text.Split(new char[] { (char)10 });
+                Check.True(note.Length <= 4, "The note of card " + c + " on page " + sheet + " is " + note.Length + " lines deep, where the line under the grid holds four");
+                foreach (string noteLine in note) Check.True(TextWidth(noteLine) * 11f <= 382f, "A line of the note of card " + c + " on page " + sheet + " fits the line under the grid: 「" + noteLine + "」 is " + (TextWidth(noteLine) * 11f).ToString("0") + " mm of 382");
+            }
+        }
+        bag.Select(0, SLHBackpack.Tab);
+        // VRChat's pointer comes to rest on the second card: the press's own event for that, as the generator wires it.
+        bag.cards[1].PointAt();
+        Check.Equal("<color=#F5C95C>起步武器 · " + f.Game.WeaponName(13) + "</color>\n<color=#9AA39A>" + f.Game.WeaponNote(13) + "。只能选一次，之后随时从行囊召唤。</color>", bag.info.text,
+            "The line under the grid explains the card the pointer rests on");
+        bag.cards[0].PointAt();
+        Check.True(bag.info.text.StartsWith("<color=#F5C95C>起步武器 · " + f.Game.WeaponName(0) + "</color>"), "And the next one it rests on");
+        // A quick slot, and the card that closes.
+        bag.quickCards[1].PointAt();
+        Check.Equal("<color=#F5C95C>快捷位 二：" + f.Game.WeaponName(f.Game.weaponSlots[1]) + "</color>\n<color=#9AA39A>点一下召唤它。左腰的换位扣是轮流换。</color>", bag.info.text, "A quick slot names its weapon and what a press does");
+        bag.closeCard.PointAt();
+        Check.True(bag.info.text.StartsWith("<color=#F5C95C>收起</color>") && bag.info.text.Contains("行囊扣"), "The card that closes says how else the board is closed");
+        // On desktop the eye points, as the hand's ray does in VR.
+        UnityEngine.Collider card = bag.cards[2].gameObject.AddComponent<UnityEngine.Collider>();
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => new UnityEngine.RaycastHit { collider = card };
+        me.HoverAimed();
+        UnityEngine.Physics.RaycastResult = null;
+        Check.True(bag.info.text.StartsWith("<color=#F5C95C>起步武器 · " + f.Game.WeaponName(14) + "</color>"), "The eye rests on a card, and the line explains it");
+        UnityEngine.Physics.RaycastResult = (origin, direction, reach) => null;
+        me.HoverAimed();
+        UnityEngine.Physics.RaycastResult = null;
+        Check.Equal(page, bag.info.text, "The eye rests on nothing, and the page's own words come back");
+        // The hints page: a topic's card carries the whole of that topic, before it is pressed.
+        bag.Select(4, SLHBackpack.Tab);
+        Check.True(bag.info.text == f.Game.HintPage(1, 1, 0), "The hints page opens on the stage's topic");
+        bag.cards[2].PointAt();
+        Check.Equal("<color=#F5C95C>锻台</color>\n" + f.Game.HintPage(3, 1, 0), bag.info.text, "Resting on the forge's card reads the forge's whole rule");
+        bag.Hover(-1);
+        Check.Equal(f.Game.HintPage(1, 1, 0), bag.info.text, "The pointer leaves, and the topic in use is read again");
+        // The twelfth card turns the wording, and says so; a tab says nothing the page does not.
+        bag.cards[11].PointAt();
+        Check.Equal("<color=#F5C95C>改为明示</color>\n<color=#9AA39A>把世界里的谜语换成直白的说明，或换回去。营地的纸鸟也是它。</color>", bag.info.text, "The card that turns the wording says what it does");
+        bag.tabs[3] = BackpackCard(f, me, "Tab 3", 300 + SLHBackpack.Tab);
+        bag.tabs[3].PointAt();
+        Check.Equal(f.Game.HintPage(1, 1, 0), bag.info.text, "The pointer rests on a tab, and the page's own words stand");
+        bag.cards[2].PointAt(); bag.cards[2].PointLeft();
+        Check.Equal(f.Game.HintPage(1, 1, 0), bag.info.text, "The pointer leaves a card, and the page's own words come back");
+        // A word from the authority, changing, stands before the body once; the word there was to begin with does not.
+        string standing = f.Game.notice; f.Owner.inVR = true; bag.Open(false); bag.Open(true); HeadlessWorld.Advance(.4f); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(!bag.toast.activeSelf, "The word the party already stood under brings no toast of its own");
+        f.Game.notice = standing + " 风向变了。"; HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.toast.activeSelf && bag.toastText.text == f.Game.notice, "A new word from the authority stands before the body");
+        f.Game.notice = standing; HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.toastText.text == standing, "And the next one takes its place");
+        f.Owner.inVR = false;
+        // In VR nothing runs the eye over the board: what the pointer rested on before the board was closed would
+        // still be explained when it opened again, unless the board forgot it as it closed.
+        f.Owner.inVR = true;
+        bag.Hover(2); bag.Select(0, SLHBackpack.Close);
+        bag.Open(true); HeadlessWorld.Advance(.4f); HeadlessWorld.Invoke(bag, "Update");
+        Check.True(bag.info.text == f.Game.HintPage(1, 1, 0), "The board opens again on the page's own words, not on what was rested on before");
+        bag.Open(false); f.Owner.inVR = false;
     }
 
     [Scenario("Feedback: swings, hits, guards, wounds, loot and buttons reach the player's own ears and hands")]

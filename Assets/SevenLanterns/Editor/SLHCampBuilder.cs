@@ -72,12 +72,13 @@ public static partial class SevenLanternsWorldBuilder
         // The paper bird's controls stand beside the mat on the east, facing it: turn right to read them. Nothing
         // stands between the mat and the party row ahead. Eight lines, at 22 em so each stays inside the body: how
         // the weapon is called and the backpack opened comes first on each device, then the hand controls and keys.
-        // In VR the wrist strip is the way to both, and the shield is a pickup waiting by the left hip.
+        // In VR the readout over the raised left hand and the buckle on the belt are the way to both, and the shield is
+        // a pickup waiting by the left hip.
         Board(camp, "Controls", new Vector3(3.5f, 2.9f, -18.2f), new Vector3(0, 90f, 0), "纸鸟 · 操作",
-            "<color=#F5C95C>VR</color>　左腕面板　快捷位召唤武器　行囊键开菜单\n"
+            "<color=#F5C95C>VR</color>　左手抬到胸前　看生命与目标　左腰行囊扣　开行囊\n"
             + "<color=#F5C95C>VR</color>　持武器的手　扳机点按攻击，按住放技能\n"
             + "<color=#F5C95C>VR</color>　左胯的盾握姿拿起　拿着它扣扳机格挡\n"
-            + "<color=#F5C95C>VR</color>　左腰　药瓶 · 换位扣 · 扶起扣　跳跃键　闪避\n"
+            + "<color=#F5C95C>VR</color>　左腰　药瓶 · 换位扣 · 扶起扣 · 行囊扣　跳跃键　闪避\n"
             + "<color=#F5C95C>桌面</color>　武器在手　左键点按钮或攻击，按住放技能\n"
             + "<color=#F5C95C>桌面</color>　J 攻击　K 技能　右键 / L 格挡　H 药　R 扶起\n"
             + "<color=#F5C95C>桌面</color>　F 召唤武器　Tab / B 行囊　1 2 3 快捷位\n"

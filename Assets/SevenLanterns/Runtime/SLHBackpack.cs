@@ -3,79 +3,93 @@ using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDKBase;
 
-// The traveller's backpack. In VR a strip always stands at the traveller's waist: the bars, the three quick slots,
-// the card that opens the pack and the objective; the pack itself, opened, stands an arm's length in front of the
-// player and stays where it was put. On desktop there is no body to stand a strip before, the HUD carries the bars,
-// and the pack stands in front as it does in VR. The panel rewrites its cards from the authoritative snapshot; every choice goes
-// through the same local entry points the keys and the world's buttons use. It holds nothing of its own that the
-// others need to know.
+// The traveller's backpack. In VR nothing stands before the traveller until it is wanted: the left hand raised to
+// the chest brings a readout over it (the bars, the flask, the objective, or for a while a notice), a buckle on the
+// belt opens the pack, and a notice, when one comes, stands before the body for a few seconds. On desktop the HUD
+// carries the bars. The pack itself, opened, stands half a metre before the eyes, the size of a slate, and turns
+// with the body and not with the eye. Its cards are pressed through VRChat's own UI pointer, and as before by the
+// eye or by the hand's ray; pointing at a card makes the line under the grid say what it is. The panel rewrites
+// its cards from the authoritative snapshot; every choice goes through the same local entry points the keys and
+// the world's buttons use. It holds nothing of its own that the others need to know.
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class SLHBackpack : UdonSharpBehaviour
 {
     public SLHGame game;
     public SLHPlayer player;
-    // The whole panel: shown while the backpack is open and placed every frame. The title names it.
+    // The whole board: shown while the backpack is open and placed every frame. The title names it.
     public GameObject panel;
     public Text title;
     // Pages: 0 weapons, 1 the left hand, 2 refinement and traits, 3 crafting, 4 the hints.
     public SLHInteraction[] tabs = new SLHInteraction[5];
     public Text[] tabCaptions = new Text[5];
     // Twelve cards: the press, the caption, the class icon and the background. What each stands for is kept in
-    // cardKind and cardValue, rewritten with the captions.
+    // cardKind and cardValue, rewritten with the captions. A caption is one string of two lines, the name and the
+    // state; the two lines are drawn by two labels of their own, the name the larger, filled from the caption.
     public SLHInteraction[] cards = new SLHInteraction[12];
     public Text[] cardCaptions = new Text[12];
+    public Text[] cardNames = new Text[12];
+    public Text[] cardStates = new Text[12];
     public Image[] cardIcons = new Image[12];
     public Image[] cardBacks = new Image[12];
     // Class icons in the order of SLHGame.WeaponFamily: melee, ranged, support, heavy, swift, shield, then the hand, the bag
     // and the hidden staff's.
     public Sprite[] classIcons = new Sprite[9];
-    // The quick bar under the weapons: the three quick slots, and a card that puts the summoned weapon away.
+    // The quick bar under the cards: the three quick slots, and a card that puts the summoned weapon away.
     public SLHInteraction[] quickCards = new SLHInteraction[3];
     public Text[] quickCaptions = new Text[3];
     public SLHInteraction previousCard, nextCard, closeCard, dismissCard;
     public Text previousCaption, nextCaption, closeCaption, dismissCaption;
     public Text info;
-    // The strip, always with the traveller in VR, standing at their waist: the bars and their numbers, the three
-    // quick slots, the card that opens the pack in front of them, and the objective, or for a while a notice.
-    public GameObject wrist;
-    public Image wristHealthFill, wristFocusFill, wristDashFill;
-    public Text wristHealthText, wristFocusText, wristPotionText, wristObjective;
-    public SLHInteraction[] wristQuick = new SLHInteraction[3];
-    public Text[] wristQuickCaptions = new Text[3];
-    public SLHInteraction wristOpen;
+    // The readout in VR: a slate with no button on it that stands over the left hand while the hand is raised
+    // before the chest. The bars and their numbers, the flask, and the objective, or for a while a notice.
+    public GameObject readout;
+    public Image readoutHealthFill, readoutFocusFill, readoutDashFill;
+    public Text readoutHealthText, readoutFocusText, readoutPotionText, readoutLine;
+    // The toast in VR: one line that stands before the body for a few seconds after each notice, and is out of the
+    // world the rest of the time.
+    public GameObject toast;
+    public Text toastText;
     // The twelve crafted pieces, blades and far weapons first and shields after, as the gallery used to stand.
     public int[] craftOrder = { 14, 8, 9, 15, 13, 16, 10, 11, 12, 17, 18, 19 };
-    // Where the strip stands in VR, for whoever has to tune it where no test can see it. It once lay along the left
-    // wrist, and in a headset it sat in the palm of whoever holds a controller the usual way, where no finger reached
-    // a card of it (2026-12-23): it stands before the body now, this far to the left of its middle line and this far
-    // forward of it, in metres, its centre this fraction of the eye's height above the feet (the waist of a traveller
-    // whose eye is 1.6 m up, and lower for a shorter one); it leans back this many degrees, as a lectern does, so that
-    // the eye reads it from above; and it is drawn this many times its built size of 16 by 6.6 cm. For an eye 1.6 m
-    // up it is 0.84 m away, twice and a half as far as a wrist is: at the wrist's size its smallest line would have
-    // been 0.4 degrees high, a blur (the first posing of it, at 1.6 times, was 0.6). It turns with the body, not with
-    // the eye: the eye may turn this many degrees either way before the strip follows, and then it swings round at
-    // this many degrees a second, so that it keeps still under a hand while the eye only looks about. Public, so
-    // that they can be tuned in a headset.
-    public float waistLeft = 0.12f, waistForward = 0.45f, waistHeight = 0.56f, waistLean = 55f, waistScale = 2.4f;
-    public float waistTurn = 55f, waistSwing = 240f;
-    // Where the opened pack stands, in metres from the eye along the way the body faces: its centre 0.95 m ahead, a
-    // little above it and a little to its left. It is turned the way the body faces and stays where it was put: the
-    // eye runs over its cards by turning on desktop, and the hands point at them in VR, and neither could read a panel
-    // that turned with the head. It is put before the eye, not before the feet, so that it fits the view whatever the
-    // player's height. On desktop the HUD hangs at the lower right of the view whatever the eye does, so a panel set
-    // off to one side slid under the HUD as soon as the eye turned towards its far cards: the panel is set about the
-    // middle of the view instead, and drawn over the HUD where they meet.
-    public Vector3 deskOffset = new Vector3(-0.10f, 0.05f, 0.95f);
-    public float deskScale = 2.3f;
+    // The readout's coming and going, for whoever has to tune it where no test can see it. Only where the left hand
+    // IS decides, never which way the controller points: a strip once lay along the wrist by a guess at the
+    // controller's axes and sat in the palm of whoever held one the usual way (2026-12-23). The hand brings the
+    // readout when it is this near and this far from the head (metres), this far below the level of the eye (the
+    // height of a forearm held across the chest, and not a hand raised to the face), and this many degrees from
+    // the way the body faces; it comes after the hand has stood there this many seconds, and goes this many seconds
+    // after the hand leaves. It stands this far above the hand, its face to the eye, drawn this many times its built
+    // size. Public, so that they can be tuned in a headset.
+    public float readoutNear = .18f, readoutFar = .55f, readoutDropNear = .06f, readoutDropFar = .45f, readoutTurn = 55f;
+    public float readoutShowAfter = .15f, readoutHideAfter = .4f, readoutUp = .10f, readoutScale = 1f;
+    // Where the opened board stands, in metres from the eye along the way the body faces: its centre this far ahead
+    // (a little further on desktop, whose view is narrower) and this far below the level of the eye, its top leaned
+    // away from the body this many degrees, as a lectern does, so that the eye reads it from a little above. It
+    // turns with the body, not with the eye: the eye may turn this many degrees either way before the board
+    // follows, and then it swings round at this many degrees a second, so that it keeps still under a hand while the
+    // eye only looks about, and never has to be walked away from to be brought back. On desktop the leeway is smaller
+    // (boardTurnDesk): there the eye is the pointer, and it sweeps the board by turning, so the board must not stand
+    // so far to one side that its far cards have left the view, as one did at the edge of a wide leeway (ClientSim,
+    // 2026-12-25: a card the pointer was aimed at was off the screen). Drawn at its built size of millimetres, this
+    // many times. Public, so that they can be tuned in a headset.
+    public float boardDistance = .55f, boardDistanceDesk = .65f, boardDrop = .03f, boardLean = 15f, boardScale = 1f;
+    public float boardTurn = 45f, boardTurnDesk = 20f, boardSwing = 240f;
+    // The toast: this many seconds after each notice, this far ahead of the body and this many degrees below the
+    // level of the eye, on the way the body faces.
+    public float toastSeconds = 4f, toastDistance = .45f, toastAngle = 22f;
     // The panel's units are millimetres.
     public const float Unit = 0.001f;
     private Vector3 localScale = Vector3.zero;
-    // Where on the ground the desktop panel was put, so that it stays there until its owner walks away from it.
-    private Vector3 anchor;
-    private bool anchored;
-    // The way the strip faces: where the body last faced, as far as the strip is concerned.
-    private Quaternion waistFacing = Quaternion.identity;
-    private bool waistSet, waistTurning;
+    // The way the body faces, as far as the board, the readout and the toast are concerned: where the eye last
+    // looked, once it has turned well away from where they stand.
+    private Quaternion facing = Quaternion.identity;
+    private bool facingSet, facingTurning;
+    // When the left hand came before the chest, and when it left.
+    private float readoutIn = -1f, readoutOut = -1f;
+    // The card pointed at, by its argument, or -1.
+    private int hovered = -1;
+    private string pageInfo = "", lastNotice = "";
+    private bool noticeSeen;
+    private float toastUntil, nextRefresh, nextReadout, nextHover;
 
     // What is pressed on the panel, packed after the page in the hundreds (SLHInteraction.argument).
     public const int Quick = 20, Previous = 30, Next = 31, Dismiss = 40, Close = 41, Expand = 42, Tab = 50;
@@ -98,7 +112,6 @@ public class SLHBackpack : UdonSharpBehaviour
     // The topic pressed on the hints page; -1 follows the stage.
     private int chosenHint = -1;
     private bool open;
-    private float nextRefresh, nextWrist;
 
     public bool IsOpen() { return open; }
 
@@ -108,9 +121,8 @@ public class SLHBackpack : UdonSharpBehaviour
         if (open == value && panel != null && panel.activeSelf == value) return;
         open = value;
         nextRefresh = 0f;
+        hovered = -1;
         if (panel != null && panel.activeSelf != value) panel.SetActive(value);
-        // Opening puts the panel in front of its owner again, wherever it was left before.
-        if (open) { anchored = false; Place(); }
     }
 
     // A card of the panel: `sheet` names the page of the backpack the card lies on, `index` its place there. The
@@ -118,9 +130,6 @@ public class SLHBackpack : UdonSharpBehaviour
     public void Select(int sheet, int index)
     {
         if (game == null || player == null) return;
-        // The wrist strip's own cards answer whether the pack is open or not: its card that opens it, and its three
-        // quick slots.
-        if (index == Expand) { Open(true); return; }
         if (!player.accepted || player.localSlot < 0) return;
         int s = player.localSlot;
         if (index >= Quick && index < Quick + 3)
@@ -143,6 +152,28 @@ public class SLHBackpack : UdonSharpBehaviour
         // The cards are rewritten at once, so that what they stand for never lags a frame behind what they show.
         nextRefresh = Time.time + 0.3f;
         Refresh(s);
+    }
+
+    // What the pointer rests on, by its argument: the line under the grid says what it is until the pointer leaves
+    // it for the air. VRChat's own pointer says so as it enters a card (SLHInteraction.PointAt); the eye says so on
+    // desktop, every so often, for whatever it points at.
+    public void Hover(int argument)
+    {
+        if (!open || hovered == argument) return;
+        hovered = argument;
+        if (player != null) RefreshInfo(player.localSlot);
+    }
+
+    // A notice stands before the body in VR for a few seconds, where the eye need not look down for it. On desktop
+    // the HUD's line carries it and nothing stands in the world.
+    public void Toast(string text)
+    {
+        if (toast == null || string.IsNullOrEmpty(text)) return;
+        VRCPlayerApi local = Networking.LocalPlayer;
+        if (!Utilities.IsValid(local) || !local.IsUserInVR()) return;
+        if (toastText != null) toastText.text = text;
+        toastUntil = Time.time + toastSeconds;
+        if (!toast.activeSelf) toast.SetActive(true);
     }
 
     private void Choose(int s, int index)
@@ -209,83 +240,127 @@ public class SLHBackpack : UdonSharpBehaviour
 
     private string WeaponName(int w) { return game == null ? "" : game.WeaponName(w); }
 
-    private void LateUpdate()
-    {
-        if (wrist != null) PlaceWrist();
-        if (open && panel != null && panel.activeSelf) Place();
-    }
-
-    // The strip stands at the waist in VR, before the body and turned the way the body faces; on desktop there is no
-    // body to stand it before, the HUD carries the bars, and it stays out of the world.
-    private void PlaceWrist()
+    // After every mover has moved: the readout over the hand, the toast and the board stand where the head and the
+    // body are this frame, not the last.
+    private void PostLateUpdate()
     {
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local)) return;
-        bool vr = local.IsUserInVR();
-        if (wrist.activeSelf != vr) wrist.SetActive(vr);
-        if (!vr) { waistSet = false; return; }
-        if (localScale.sqrMagnitude <= 0f)
+        if (localScale.sqrMagnitude <= 0f && panel != null)
         {
-            // The scale the strip was built at: its units are millimetres.
-            localScale = wrist.transform.localScale;
-            if (localScale.x <= 0f) localScale = Vector3.one * Unit;
-        }
-        VRCPlayerApi.TrackingData head = local.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        Vector3 look = head.rotation * Vector3.forward; look.y = 0f;
-        if (look.sqrMagnitude < .01f) look = Vector3.forward;
-        look = look.normalized;
-        if (!waistSet) { waistFacing = Quaternion.LookRotation(look); waistSet = true; }
-        // The body turns after the eye, and only once the eye has turned well away from where the strip stands: within
-        // that leeway the strip keeps still under a hand, whatever the eye does. Once it follows, it follows all the
-        // way, and ends before the eye again, not wherever the leeway runs out.
-        float turn = Vector3.Angle(waistFacing * Vector3.forward, look);
-        if (turn > waistTurn) waistTurning = true;
-        if (waistTurning && turn > .01f)
-            waistFacing = Quaternion.Slerp(waistFacing, Quaternion.LookRotation(look), Mathf.Clamp01(waistSwing * Time.deltaTime / turn));
-        if (waistTurning && turn <= .01f) { waistFacing = Quaternion.LookRotation(look); waistTurning = false; }
-        Vector3 feet = local.GetPosition();
-        wrist.transform.position = feet + waistFacing * new Vector3(-waistLeft, Mathf.Clamp(head.position.y - feet.y, 1.1f, 2.2f) * waistHeight, waistForward);
-        // Its face to the eye, leaning back as a lectern does: the top of it away from the body, so that it is read from above.
-        wrist.transform.rotation = waistFacing * Quaternion.Euler(waistLean, 0f, 0f);
-        wrist.transform.localScale = localScale * waistScale;
-    }
-
-    // The opened pack stands an arm's length in front of the player, in VR as on desktop, turned the way the body faces
-    // and not the way the eye looks, and stays where it was put. Only when its owner walks away from it does it come in
-    // front of them again.
-    private void Place()
-    {
-        VRCPlayerApi local = Networking.LocalPlayer;
-        if (!Utilities.IsValid(local) || panel == null) return;
-        if (localScale.sqrMagnitude <= 0f)
-        {
-            // The scale the panel was built at: its units are millimetres.
+            // The scale the board was built at: its units are millimetres, as the readout's and the toast's are.
             localScale = panel.transform.localScale;
             if (localScale.x <= 0f) localScale = Vector3.one * Unit;
         }
         VRCPlayerApi.TrackingData head = local.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        Vector3 ground = head.position; ground.y = 0f;
-        if (anchored && (ground - anchor).sqrMagnitude <= 2.25f) return;
-        anchored = true; anchor = ground;
-        Vector3 look = head.rotation * Vector3.forward;
-        look.y = 0f;
-        if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
-        Quaternion facing = Quaternion.LookRotation(look.normalized);
-        panel.transform.position = head.position + facing * deskOffset;
-        panel.transform.rotation = facing;
-        panel.transform.localScale = localScale * deskScale;
+        Turn(head.rotation, local.IsUserInVR());
+        PlaceReadout(local, head);
+        PlaceToast(head);
+        if (open && panel != null && panel.activeSelf) PlaceBoard(local, head);
+    }
+
+    // The body turns after the eye, and only once the eye has turned well away from where the board stands: within
+    // that leeway the board keeps still under a hand, whatever the eye does. Once it follows, it follows all the
+    // way, and ends before the eye again, not wherever the leeway runs out.
+    private void Turn(Quaternion look, bool vr)
+    {
+        Vector3 ahead = look * Vector3.forward; ahead.y = 0f;
+        if (ahead.sqrMagnitude < .01f) ahead = Vector3.forward;
+        Quaternion wanted = Quaternion.LookRotation(ahead.normalized);
+        if (!facingSet) { facing = wanted; facingSet = true; }
+        float turn = Vector3.Angle(facing * Vector3.forward, ahead);
+        if (turn > (vr ? boardTurn : boardTurnDesk)) facingTurning = true;
+        if (facingTurning && turn > .01f)
+            facing = Quaternion.Slerp(facing, wanted, Mathf.Clamp01(boardSwing * Time.deltaTime / turn));
+        if (facingTurning && turn <= .01f) { facing = wanted; facingTurning = false; }
+    }
+
+    // The readout comes when the left hand is raised before the chest and goes when it leaves, and stands over the
+    // hand with its face to the eye. It keeps out of the way while the guard is up, the shield being in that hand,
+    // and while the board is open before the body.
+    private void PlaceReadout(VRCPlayerApi local, VRCPlayerApi.TrackingData head)
+    {
+        if (readout == null) return;
+        if (!local.IsUserInVR())
+        {
+            if (readout.activeSelf) readout.SetActive(false);
+            readoutIn = -1f; readoutOut = -1f;
+            return;
+        }
+        VRCPlayerApi.TrackingData hand = local.GetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand);
+        float distance = Vector3.Distance(hand.position, head.position), drop = head.position.y - hand.position.y;
+        Vector3 across = hand.position - head.position; across.y = 0f;
+        float turn = across.sqrMagnitude > .0001f ? Vector3.Angle(facing * Vector3.forward, across) : 0f;
+        bool quiet = player == null || !player.GuardUp();
+        float now = Time.time;
+        bool show;
+        if (!quiet || open) { readoutIn = -1f; readoutOut = -1f; show = false; }
+        else if (distance >= readoutNear && distance <= readoutFar && drop >= readoutDropNear && drop <= readoutDropFar && turn <= readoutTurn)
+        {
+            if (readoutIn < 0f) readoutIn = now;
+            readoutOut = -1f;
+            show = now - readoutIn >= readoutShowAfter;
+        }
+        else
+        {
+            if (readoutOut < 0f) readoutOut = now;
+            readoutIn = -1f;
+            show = readout.activeSelf && now - readoutOut < readoutHideAfter;
+        }
+        if (readout.activeSelf != show) readout.SetActive(show);
+        if (!show) return;
+        Vector3 at = hand.position + Vector3.up * readoutUp;
+        Vector3 away = at - head.position; away.y = 0f;
+        // Its face to the eye, turned about the upright only: a slate that nodded with every move of the hand would
+        // swim before the eye.
+        readout.transform.position = at;
+        if (away.sqrMagnitude > .0001f) readout.transform.rotation = Quaternion.LookRotation(away.normalized);
+        readout.transform.localScale = localScale * readoutScale;
+    }
+
+    // The toast stands on the way the body faces, a little below the level of the eye.
+    private void PlaceToast(VRCPlayerApi.TrackingData head)
+    {
+        if (toast == null || !toast.activeSelf) return;
+        toast.transform.position = head.position + facing * new Vector3(0f, -toastDistance * Mathf.Tan(toastAngle * Mathf.Deg2Rad), toastDistance);
+        toast.transform.rotation = facing;
+        toast.transform.localScale = localScale;
+    }
+
+    // The opened board stands before the body, turned the way the body faces and not the way the eye looks.
+    private void PlaceBoard(VRCPlayerApi local, VRCPlayerApi.TrackingData head)
+    {
+        float distance = local.IsUserInVR() ? boardDistance : boardDistanceDesk;
+        panel.transform.position = head.position + facing * new Vector3(0f, -boardDrop, distance);
+        // Its face to the eye, the top leaning away from the body.
+        panel.transform.rotation = facing * Quaternion.Euler(boardLean, 0f, 0f);
+        panel.transform.localScale = localScale * boardScale;
     }
 
     private void Update()
     {
         if (game == null || player == null) return;
-        // The strip shows in VR only, and says what the authority holds whether the pack is open or not.
-        if (wrist != null && wrist.activeSelf && Time.time >= nextWrist) { nextWrist = Time.time + 0.3f; RefreshWrist(); }
+        float now = Time.time;
+        // The readout says what the authority holds, whenever it is in the world.
+        if (readout != null && readout.activeSelf && now >= nextReadout) { nextReadout = now + 0.3f; RefreshReadout(); }
+        if (toast != null && toast.activeSelf && now >= toastUntil) toast.SetActive(false);
+        // A new word from the authority stands before the body for a moment: a word that changes, and not the word the
+        // party has stood under since before this was first looked at.
+        string said = game.notice;
+        if (!noticeSeen) { noticeSeen = true; lastNotice = said; }
+        else if (string.IsNullOrEmpty(said)) lastNotice = "";
+        else if (said != lastNotice) { lastNotice = said; Toast(said); }
         if (!open) return;
-        if (Time.time < nextRefresh) return;
-        nextRefresh = Time.time + 0.3f;
+        if (now < nextRefresh) return;
+        nextRefresh = now + 0.3f;
         if (!player.accepted || player.localSlot < 0) { Open(false); return; }
         Refresh(player.localSlot);
+        // On desktop the eye is the pointer, and what it rests on is what the line under the grid explains, looked for
+        // every so often: often enough for a line that only has to be read after. In VR the pointer is VRChat's own,
+        // and its arrival on a card and its leaving say so (SLHInteraction.PointAt); the eye is not consulted there,
+        // for it rests on another card than a laser does.
+        VRCPlayerApi pointer = Networking.LocalPlayer;
+        if (Utilities.IsValid(pointer) && !pointer.IsUserInVR() && now >= nextHover) { nextHover = now + .12f; player.HoverAimed(); }
     }
 
     private void Refresh(int s)
@@ -317,30 +392,87 @@ public class SLHBackpack : UdonSharpBehaviour
         Set(nextCard, nextCaption, weapons && (page + 1) * cards.Length < count ? "»" : null);
         Set(dismissCard, dismissCaption, weapons && game.weaponOut[s] ? "收起武器" : null);
         if (closeCaption != null) closeCaption.text = Muted("收起");
+        Split();
+        RefreshInfo(s);
     }
 
-    // The strip from the authority's snapshot: the bars and their numbers, the three quick slots with the one in use
-    // named in gold, and the objective, or a notice for as long as it stands. Before joining, how to start.
-    public void RefreshWrist()
+    // Each card's two lines go to the two labels that draw them: the name above, the larger, the state under it.
+    private void Split()
+    {
+        for (int i = 0; i < cards.Length; i++)
+        {
+            Text caption = cardCaptions[i];
+            if (caption == null || cardNames == null || cardStates == null) continue;
+            int cut = caption.text.IndexOf('\n');
+            if (i < cardNames.Length && cardNames[i] != null) cardNames[i].text = cut >= 0 ? caption.text.Substring(0, cut) : caption.text;
+            if (i < cardStates.Length && cardStates[i] != null) cardStates[i].text = cut >= 0 ? caption.text.Substring(cut + 1) : "";
+        }
+    }
+
+    // The line under the grid: what the pointer rests on, if it rests on something that has more to say than its
+    // card does; otherwise what the page has to say of itself.
+    private void RefreshInfo(int s)
+    {
+        if (info == null) return;
+        string note = hovered >= 0 ? Note(s, hovered) : null;
+        info.text = note != null ? note : pageInfo;
+    }
+
+    // What a pressed thing is, in two lines at most.
+    private string Note(int s, int at)
+    {
+        if (at >= 0 && at < cards.Length)
+        {
+            if (cards[at] == null || !cards[at].gameObject.activeSelf || cardKind[at] == None) return null;
+            int kind = cardKind[at], value = cardValue[at];
+            if (kind == Weapon)
+                return Gold(WeaponName(value)) + "　" + Muted(game.WeaponNote(value)) + "\n"
+                    + Muted(SlotOf(s, value) >= 0 ? "点一下：召唤它。" : game.SafeToEquip() ? "点一下：放进当前的快捷位，召唤到手里。" : "点一下：召唤（交战中只能放进快捷位里的）。");
+            if (kind == Starter) return Gold("起步武器 · " + WeaponName(value)) + "\n" + Muted(game.WeaponNote(value) + "。只能选一次，之后随时从行囊召唤。");
+            if (kind == OffHand)
+                return Gold(game.OffHandName(value)) + "\n" + Muted(value != 0 && value != SLHGame.RoundShield && !game.HasWeapon(s, value) ? "尚未解锁：到「打造」页看看。" : game.OffHandNote(value).Replace("\n", " "));
+            if (kind == TraitWeapon) return Gold(WeaponName(value)) + "\n" + Muted(game.WeaponNote(value)) + (game.HasWeapon(s, value) ? "" : Muted("　还没有锻造。"));
+            if (kind == TraitA || kind == TraitB)
+                return Gold("特性" + (kind == TraitA ? "一" : "二") + " · " + (kind == TraitA ? traitsA[chosenWeapon - 1] : traitsB[chosenWeapon - 1])) + "\n"
+                    + Muted((game.refineMasks[s] & (1 << (chosenWeapon - 1))) != 0 ? "点一下：换成这一条，随时免费。" : "精炼这件武器之后才能选。");
+            if (kind == Refine)
+                return Gold("精炼 " + WeaponName(chosenWeapon)) + "\n" + Muted((game.refineMasks[s] & (1 << (chosenWeapon - 1))) != 0 ? "已经精炼：两条特性随时免费切换。"
+                    : (game.clearMasks[s] & (1 << (chosenWeapon - 1))) != 0 ? "8 份本章材料。精炼后从两条特性里选一条。" : "点亮本章的界灯之后才能精炼。");
+            if (kind == Craft)
+            {
+                if (game.HasWeapon(s, value)) return Jade(WeaponName(value)) + "\n" + Muted(game.WeaponNote(value));
+                int tier = game.CraftTier(value);
+                string cost = game.MaterialName(tier) + " " + game.CraftCost(value);
+                if (game.CraftCrystals(value) > 0) cost += "　结晶 " + game.CraftCrystals(value);
+                else if (game.CraftEssence(value) > 0) cost += "　精粹 " + game.CraftEssence(value);
+                return Gold(WeaponName(value)) + "　" + Muted(game.WeaponNote(value)) + "\n" + Muted(tier <= game.Progress(game.clearMasks[s]) + 1 ? cost : "尚未解锁：通到第 " + tier + " 章之后。");
+            }
+            if (kind == HintTopic) return Gold(HintNames[at]) + "\n" + game.HintPage(value, game.chapter >= 1 ? game.chapter : 1, s);
+            if (kind == HintToggle) return Gold(game.ExplicitHints() ? "改为谜语" : "改为明示") + "\n" + Muted("把世界里的谜语换成直白的说明，或换回去。营地的纸鸟也是它。");
+            return null;
+        }
+        if (at >= Quick && at < Quick + 3)
+            return Gold("快捷位 " + SlotNames[at - Quick] + "：" + WeaponName(game.weaponSlots[s * 3 + at - Quick])) + "\n" + Muted("点一下召唤它。左腰的换位扣是轮流换。");
+        if (at == Dismiss) return Gold("收起武器") + "\n" + Muted("把召唤着的武器收回行囊。");
+        if (at == Close) return Gold("收起") + "\n" + Muted("收起行囊。再抓一下左腰的行囊扣也能收起。");
+        if (at == Previous || at == Next) return Gold(at == Previous ? "上一页" : "下一页") + "\n" + Muted("武器多于十二件时翻页。");
+        return null;
+    }
+
+    // The readout from the authority's snapshot: the bars and their numbers, and the objective, or a notice for as
+    // long as it stands. Before joining, how to start.
+    public void RefreshReadout()
     {
         int s = player.localSlot;
         bool joined = player.accepted && s >= 0;
-        if (wristHealthFill != null) wristHealthFill.fillAmount = joined ? Mathf.Clamp01(game.health[s] / game.MaxHealth(s)) : 0f;
-        if (wristFocusFill != null) wristFocusFill.fillAmount = joined ? Mathf.Clamp01(game.focus[s] / 100f) : 0f;
-        if (wristDashFill != null) wristDashFill.fillAmount = joined ? player.DashReady() : 0f;
-        if (wristHealthText != null) wristHealthText.text = joined ? "" + Mathf.CeilToInt(game.health[s]) : "";
-        if (wristFocusText != null) wristFocusText.text = joined ? "" + Mathf.FloorToInt(game.focus[s]) : "";
-        if (wristPotionText != null) wristPotionText.text = joined ? "药 " + game.potions[s] + "/2" : "";
-        for (int q = 0; q < wristQuickCaptions.Length && q < 3; q++)
-        {
-            Text caption = wristQuickCaptions[q];
-            if (caption == null) continue;
-            string name = SlotNames[q] + " " + (joined ? WeaponName(game.weaponSlots[s * 3 + q]) : "·");
-            // The slot in use is named in gold, and only in gold: a card holds one line, and a mark before the name
-            // would push the longest names past it.
-            caption.text = joined && game.weaponOut[s] && game.selectedSlots[s] == q ? Gold(name) : Muted(name);
-        }
-        if (wristObjective != null) wristObjective.text = player.WristLine();
+        if (readoutHealthFill != null) readoutHealthFill.fillAmount = joined ? Mathf.Clamp01(game.health[s] / game.MaxHealth(s)) : 0f;
+        if (readoutFocusFill != null) readoutFocusFill.fillAmount = joined ? Mathf.Clamp01(game.focus[s] / 100f) : 0f;
+        if (readoutDashFill != null) readoutDashFill.fillAmount = joined ? player.DashReady() : 0f;
+        // Life under a third is named in red: the one number a traveller must not have to look for.
+        if (readoutHealthText != null) readoutHealthText.text = joined ? (game.health[s] < game.MaxHealth(s) * .3f ? "<color=#FF7366>" : "") + Mathf.CeilToInt(game.health[s]) + (game.health[s] < game.MaxHealth(s) * .3f ? "</color>" : "") : "";
+        if (readoutFocusText != null) readoutFocusText.text = joined ? "" + Mathf.FloorToInt(game.focus[s]) : "";
+        if (readoutPotionText != null) readoutPotionText.text = joined ? "药 " + game.potions[s] + "/2" : "";
+        if (readoutLine != null) readoutLine.text = player.ReadoutLine();
     }
 
     private void RefreshWeapons(int s)
@@ -348,7 +480,7 @@ public class SLHBackpack : UdonSharpBehaviour
         if (game.StarterOpen(s))
         {
             // Before the one-time choice, the backpack offers the three starting weapons and nothing else.
-            if (info != null) info.text = Gold("起步武器三选一，只能选一次：点一张卡片。") + "\n" + Muted("之后随时从行囊召唤。");
+            pageInfo = Gold("起步武器三选一，只能选一次：点一张卡片。") + "\n" + Muted("之后随时从行囊召唤。");
             for (int i = 0; i < 3 && i < cards.Length; i++)
             {
                 int w = i == 0 ? 0 : i == 1 ? 13 : 14;
@@ -360,7 +492,7 @@ public class SLHBackpack : UdonSharpBehaviour
             return;
         }
         // The line that closes the page is the loadout board's own wording.
-        if (info != null) info.text = Muted(game.Hint(13, 0, -1));
+        pageInfo = Muted(game.Hint(13, 0, -1));
         int count = OwnedCount(s);
         for (int i = 0; i < cards.Length; i++)
         {
@@ -392,7 +524,7 @@ public class SLHBackpack : UdonSharpBehaviour
                 cardCaptions[i].text = (item == worn ? Gold("» " + name) : owned ? name : Muted(name)) + "\n" + (owned ? Muted(item == worn ? "左手戴着" : "可选") : Muted("尚未解锁"));
             Paint(i, item == 0 ? -1 : item, item == worn ? 1f : owned ? 0.25f : 0f);
         }
-        if (info != null) info.text = Gold("左手：" + game.OffHandName(worn)) + "\n" + Muted(game.OffHandNote(worn));
+        pageInfo = Gold("左手：" + game.OffHandName(worn)) + "\n" + Muted(game.OffHandNote(worn).Replace("\n", " "));
     }
 
     private void RefreshTraits(int s)
@@ -418,7 +550,7 @@ public class SLHBackpack : UdonSharpBehaviour
             refined ? (traitB ? 1f : 0.25f) : 0f);
         ActionCard(9, Refine, refined ? Jade("已精炼") + "\n" + Jade("免费切换") : cleared ? Ember("精炼") + "\n" + Ember("8 " + ShortMaterial(chosenWeapon)) : Muted("精炼") + "\n" + Muted("点灯后可炼"),
             refined ? 0.25f : cleared ? 0.6f : 0f);
-        if (info != null) info.text = Gold(WeaponName(chosenWeapon)) + "\n" + Muted(game.WeaponNote(chosenWeapon));
+        pageInfo = Gold(WeaponName(chosenWeapon)) + "\n" + Muted(game.WeaponNote(chosenWeapon));
     }
 
     private void RefreshCrafting(int s)
@@ -449,13 +581,12 @@ public class SLHBackpack : UdonSharpBehaviour
                 cardCaptions[i].text = (affordable ? Ember(name) : Muted(name)) + "\n" + Muted(unlocked ? cost : "尚未解锁");
             Paint(i, item, affordable ? 0.6f : 0f);
         }
-        if (info != null)
         {
             string loot = "";
             for (int c = 1; c <= 7; c++) if (game.materials[s * 7 + c - 1] > 0) loot += (loot.Length > 0 ? "　" : "") + "● " + game.MaterialName(c) + " " + game.materials[s * 7 + c - 1];
             // Three lines at most, in the order a recipe is paid in: the essence and the crystals every one of them
             // names, then the materials by their chapter, as many as the last line holds.
-            info.text = Muted(game.ExplicitHints() ? "点一件装备即可合成。标着 ◆ 的，需要困难难度下的回响结晶。" : "回响越险，结晶越沉。")
+            pageInfo = Muted(game.ExplicitHints() ? "点一件装备即可合成。标着 ◆ 的，需要困难难度下的回响结晶。" : "回响越险，结晶越沉。")
                 + "\n<color=#EFE6CC>精粹 " + game.essence[s] + "</color>　<color=#C3A6FF>◆ 结晶 " + game.crystals[s] + "</color>"
                 + (loot.Length > 0 ? "\n" + Ember(loot) : "");
         }
@@ -486,7 +617,7 @@ public class SLHBackpack : UdonSharpBehaviour
             Paint(11, -1, 0f);
             if (cardIcons.Length > 11 && cardIcons[11] != null && classIcons.Length > 7) cardIcons[11].sprite = classIcons[7];
         }
-        if (info != null) info.text = game.HintPage(HintKinds[chosen], c, s);
+        pageInfo = game.HintPage(HintKinds[chosen], c, s);
     }
 
     // The hint that belongs to the stage the party is at.

@@ -6,6 +6,7 @@ using UdonSharp;
 using UdonSharpEditor;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using VRC.Core;
@@ -878,13 +879,13 @@ public static class SLHSceneValidator
         Require(weaponGrip != null && Vector3.Distance(weaponGrip.size, new Vector3(.24f, .3f, .22f)) < .001f,
             errors, "The weapon's grip collider must be enlarged to 0.24 × 0.30 × 0.22 m for a controller to reach.");
         SLHGear[] belt = world.GetComponentsInChildren<SLHGear>(true);
-        Require(belt.Length == 3, errors, "Expected three belt items, the potion, the slot buckle and the rescue buckle; found " + belt.Length + ".");
-        bool[] beltKinds = new bool[3];
+        Require(belt.Length == 4, errors, "Expected four belt items, the potion, the slot buckle, the rescue buckle and the backpack's buckle; found " + belt.Length + ".");
+        bool[] beltKinds = new bool[4];
         foreach (SLHGear item in belt)
         {
             if (item == null) continue;
-            Require(item.kind >= 0 && item.kind <= 2, errors, "Belt item " + item.name + " has an unknown kind.");
-            if (item.kind >= 0 && item.kind <= 2) beltKinds[item.kind] = true;
+            Require(item.kind >= 0 && item.kind <= 3, errors, "Belt item " + item.name + " has an unknown kind.");
+            if (item.kind >= 0 && item.kind <= 3) beltKinds[item.kind] = true;
             Require(item.game == game && item.player == player, errors, "Belt item " + item.name + " does not reference the authority and the local player.");
             VRCPickup pickup = item.GetComponent<VRCPickup>();
             Require(pickup != null && pickup.pickupable && pickup.AutoHold == VRCPickup.AutoHoldMode.No && pickup == item.pickup,
@@ -893,8 +894,15 @@ public static class SLHSceneValidator
                 errors, "Belt item " + item.name + " needs a collider and a rigid body on the VRChat Pickup layer.");
             Require(Mathf.Abs(item.hangOffset.y - .8f) < .001f, errors, "Belt item " + item.name + " must hang at the lowered 0.8 m hip height.");
         }
-        for (int k = 0; k < 3; k++)
-            Require(beltKinds[k], errors, "The belt is missing its " + (k == 0 ? "potion bottle" : k == 1 ? "quick-slot buckle" : "rescue buckle") + ".");
+        for (int k = 0; k < 4; k++)
+            Require(beltKinds[k], errors, "The belt is missing its " + (k == 0 ? "potion bottle" : k == 1 ? "quick-slot buckle" : k == 2 ? "rescue buckle" : "backpack buckle") + ".");
+        foreach (SLHGear item in belt)
+            if (item != null && item.kind == 3)
+            {
+                VRCPickup opener = item.GetComponent<VRCPickup>();
+                Require(opener != null && opener.InteractionText != null && opener.InteractionText.Contains("行囊"), errors, "The backpack's buckle must say so while the hand rests on it: in VR nothing else stands before the traveller to say where the backpack is.");
+                Require(item.hangOffset.x <= -.4f && Mathf.Abs(item.hangOffset.z) < .01f, errors, "The backpack's buckle hangs out from the left hip, clear of the three items the hand already knows.");
+            }
 
         // One glyph size keeps the CJK atlas small; colour and face variety keep the interface from reading as one white wall.
         HashSet<Color> colours = new HashSet<Color>();
@@ -1223,6 +1231,8 @@ public static class SLHSceneValidator
         RequireArray(bag.tabCaptions, 5, "SLHBackpack.tabCaptions", errors);
         RequireArray(bag.cards, 12, "SLHBackpack.cards", errors);
         RequireArray(bag.cardCaptions, 12, "SLHBackpack.cardCaptions", errors);
+        RequireArray(bag.cardNames, 12, "SLHBackpack.cardNames", errors);
+        RequireArray(bag.cardStates, 12, "SLHBackpack.cardStates", errors);
         RequireArray(bag.cardIcons, 12, "SLHBackpack.cardIcons", errors);
         RequireArray(bag.cardBacks, 12, "SLHBackpack.cardBacks", errors);
         RequireArray(bag.classIcons, 9, "SLHBackpack.classIcons", errors);
@@ -1242,6 +1252,12 @@ public static class SLHSceneValidator
             Transform back = bag.cards[i].transform.Find("Back");
             Require(bag.cardIcons[i] != null && bag.cardBacks[i] != null && back != null && bag.cardBacks[i] == back.GetComponent<Image>(),
                 errors, "Backpack card " + i + " has no class icon, or its back is not the slab it is drawn on.");
+            // The caption is one string of the card's two lines, drawn by two labels of the card's own: the name at 13 em and the
+            // state at 10. The caption itself is not drawn, or its lines would be drawn twice.
+            Require(bag.cardNames[i] != null && bag.cardStates[i] != null && bag.cardNames[i].transform.IsChildOf(bag.cards[i].transform)
+                && bag.cardStates[i].transform.IsChildOf(bag.cards[i].transform), errors, "Backpack card " + i + " must draw its name and its state by two labels of its own.");
+            if (bag.cardCaptions[i] != null) Require(!bag.cardCaptions[i].enabled, errors, "Backpack card " + i + "'s caption must not be drawn: its two labels draw its lines.");
+            if (bag.cardNames[i] != null) Require(GlyphSize(bag.cardNames[i]) >= 12f, errors, "Backpack card " + i + "'s name is drawn at " + GlyphSize(bag.cardNames[i]).ToString("0") + " mm a glyph: a card is found by its name, and it must be more than a degree before the eye.");
         }
         if (bag.quickCards != null && bag.quickCaptions != null)
             for (int q = 0; q < 3; q++) BackpackCard(game, player, bag, bag.quickCards[q], bag.quickCaptions[q], SLHBackpack.Quick + q, errors);
@@ -1250,16 +1266,17 @@ public static class SLHSceneValidator
         BackpackCard(game, player, bag, bag.dismissCard, bag.dismissCaption, SLHBackpack.Dismiss, errors);
         BackpackCard(game, player, bag, bag.closeCard, bag.closeCaption, SLHBackpack.Close, errors);
         if (bag.classIcons != null) for (int i = 0; i < bag.classIcons.Length; i++) Require(bag.classIcons[i] != null, errors, "SLHBackpack.classIcons[" + i + "] has no sprite.");
-        // Everything the panel shows is drawn over the world, as the HUD is: it hangs on a wrist, over a hand and a shield.
+        // Everything the board shows is drawn over the world, as the HUD is: it stands before the body, over a hand and
+        // a shield.
         Shader onTop = Shader.Find(SLHGeneratedArt.InterfaceShaderName);
         bool allOnTop = onTop != null;
         foreach (Image drawn in bag.panel.GetComponentsInChildren<Image>(true)) allOnTop &= drawn.material != null && drawn.material.shader == onTop;
         foreach (Text line in bag.panel.GetComponentsInChildren<Text>(true)) allOnTop &= line.material != null && line.material.shader == onTop;
-        Require(allOnTop, errors, "Every image and line of the backpack must use the material of shader " + SLHGeneratedArt.InterfaceShaderName + ", which draws over the hand it hangs on.");
-        // The HUD's canvases draw at order 0; the panel must be the one that is read where the two meet.
+        Require(allOnTop, errors, "Every image and line of the backpack must use the material of shader " + SLHGeneratedArt.InterfaceShaderName + ", which draws over the hand that points at it.");
+        // The HUD's canvases draw at order 0; the board must be the one that is read where the two meet.
         Canvas panelSkin = bag.panel.GetComponent<Canvas>();
-        Require(panelSkin != null && panelSkin.sortingOrder > 0, errors, "The backpack panel's canvas must draw after the HUD (a sorting order above 0): on desktop the eye turns to reach the panel's far cards, which brings it under the HUD.");
-        // Every line of the panel is set as the HUD's are: one line to a box is set in the middle of it, two from its
+        Require(panelSkin != null && panelSkin.sortingOrder > 0, errors, "The backpack board's canvas must draw after the HUD (a sorting order above 0): on desktop the eye turns to reach the board's far cards, which brings it under the HUD.");
+        // Every line of the board is set as the HUD's are: one line to a box is set in the middle of it, more from its
         // top, and no box is shorter than the lines it holds. A box of exactly two lines set in the middle drew its
         // second line below the panel, in ClientSim.
         foreach (Text line in bag.panel.GetComponentsInChildren<Text>(true))
@@ -1267,52 +1284,119 @@ public static class SLHSceneValidator
             RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
             if (line == null || box == null) continue;
             float em = box.localScale.x * 32f, height = box.sizeDelta.y * box.localScale.x;
-            bool two = line.alignment == TextAnchor.UpperLeft;
-            Require(line.alignment == TextAnchor.UpperLeft || line.alignment == TextAnchor.MiddleLeft, errors, "Backpack line " + line.transform.parent.name + " must be set in the middle of its box or from its top, as the HUD's lines are.");
-            Require(height >= 1.5f * em * (two ? 2 : 1) + 1.5f, errors, "Backpack line " + line.transform.parent.name + " has a box of " + height.ToString("0") + " mm for " + (two ? 2 : 1) + " line(s) of " + em.ToString("0") + " mm glyphs, which is less than the lines and their padding.");
+            bool top = line.alignment == TextAnchor.UpperLeft, four = line == bag.info;
+            Require(top || line.alignment == TextAnchor.MiddleLeft, errors, "Backpack line " + line.transform.parent.name + " must be set in the middle of its box or from its top, as the HUD's lines are.");
+            // The line that explains the pointer's rest holds four: a card's name and the three lines of its own.
+            Require(height >= 1.5f * em * (four ? 4 : top ? 2 : 1) + 1.5f, errors, "Backpack line " + line.transform.parent.name + " has a box of " + height.ToString("0") + " mm for " + (four ? 4 : top ? 2 : 1) + " line(s) of " + em.ToString("0") + " mm glyphs, which is less than the lines and their padding.");
+            // Readable at half a metre: a line of 10 mm is a degree before the eye, and nothing on the board is smaller.
+            Require(em >= 10f, errors, "Backpack line " + line.transform.parent.name + " is drawn at " + em.ToString("0") + " mm a glyph: less than a degree at the board's distance.");
+            Require(!line.raycastTarget, errors, "Backpack line " + line.transform.parent.name + " must not take the pointer: a label over a card would stand before the card's button.");
         }
-        // The panel must be found by a ray and never bumped into: every one of its volumes is a trigger.
+        // The board must be found by a ray and never bumped into: every one of its volumes is a trigger.
         foreach (Collider volume in bag.panel.GetComponentsInChildren<Collider>(true)) Require(volume.isTrigger, errors, "Backpack volume " + volume.name + " is solid: it would stop the player instead of taking a press.");
-        // The wrist strip: built under the pack and out of the world to begin with (the runtime brings it in for a
-        // player in VR), with three filled bars and their numbers, three quick slots and the card that opens the pack,
-        // drawn over everything as the panel is, above the panel where the two meet, and its lines set as the panel's.
-        Require(bag.wrist != null && !bag.wrist.activeSelf && bag.wrist.transform.IsChildOf(bag.transform), errors, "The backpack's wrist strip must be built under it and out of the world to begin with: the runtime shows it in VR.");
-        // The strip stands at the waist in VR: before the body, a little to the left, low, leaning back to the eye, drawn
-        // large enough to read at that distance, still while the eye only looks about and quick to follow a turn of the
-        // body. It once lay along the left wrist, where it sat in the palm and no finger reached it.
-        Require(bag.waistLeft >= 0f && bag.waistLeft <= .3f && bag.waistForward >= .2f && bag.waistForward <= .6f && bag.waistHeight >= .4f && bag.waistHeight <= .66f,
-            errors, "The strip must stand before the body, a little to the left and forward of it and at the waist's height (waistLeft " + bag.waistLeft + ", waistForward " + bag.waistForward + ", waistHeight " + bag.waistHeight + ").");
-        Require(bag.waistLean >= 20f && bag.waistLean <= 80f && bag.waistScale >= 1.2f && bag.waistScale <= 2.5f,
-            errors, "The strip must lean back to the eye and be drawn large enough to read at the waist's distance from it (waistLean " + bag.waistLean + ", waistScale " + bag.waistScale + ").");
-        Require(bag.waistTurn >= 30f && bag.waistTurn <= 90f && bag.waistSwing >= 90f && bag.waistSwing <= 720f,
-            errors, "The strip must keep still while the eye looks a little about, and swing round in under a second when the body turns (waistTurn " + bag.waistTurn + ", waistSwing " + bag.waistSwing + ").");
-        if (bag.wrist != null)
+        // VRChat's own pointer finds the board through its shape, as it finds VRChat's own menus, and lights and presses
+        // the buttons on it. The board must not be on the UI layer, which only takes a pointer while VRChat's menu is
+        // open; its shape's collider is a trigger, for the one the shape would bring by itself would stop the player's
+        // body; the board carries a raycaster for the pointer; and the scene holds one EventSystem for it to go through.
+        Require(bag.panel.GetComponent<VRCUiShape>() != null, errors, "The backpack's board must carry a VRC_UIShape: VRChat's own pointer finds it by that, as it finds VRChat's menus.");
+        Require(bag.panel.layer != LayerMask.NameToLayer("UI"), errors, "The backpack's board must not be on the UI layer: that layer only takes a pointer while VRChat's own menu is open.");
+        Require(bag.panel.GetComponent<GraphicRaycaster>() != null, errors, "The backpack's board must carry a graphic raycaster for VRChat's pointer and the desktop mouse.");
+        int systems = 0;
+        foreach (EventSystem system in UnityEngine.Object.FindObjectsOfType<EventSystem>()) if (system.gameObject.scene.IsValid()) systems++;
+        Require(systems == 1, errors, "The scene must hold exactly one EventSystem, for VRChat's pointer and the desktop mouse to reach the board's buttons; found " + systems + ".");
+        // The board's tiles lie on the board's canvas, under its one raycaster: a raycaster sees the graphics of its
+        // canvas and of no canvas nested in it, so a tile on a canvas of its own is met by no pointer.
+        GraphicRaycaster[] boardCasters = bag.panel.GetComponentsInChildren<GraphicRaycaster>(true);
+        Require(boardCasters.Length == 1 && boardCasters[0] == bag.panel.GetComponent<GraphicRaycaster>(), errors, "The backpack's board must carry exactly one graphic raycaster, its own: found " + boardCasters.Length + ".");
+        foreach (Transform tile in bag.panel.transform) if (tile.GetComponent<SLHInteraction>() != null)
+            Require(tile.GetComponent<Canvas>() == null, errors, "Backpack tile " + tile.name + " must lie on the board's canvas: on a canvas of its own its face is met by no pointer.");
+        // Unity keeps its own list of the raycastable graphics of each canvas; the board's canvas must hold the faces of
+        // its tiles, as many as there are tiles. (Read again when a tile is met by no pointer.)
+        int faces = 0;
+        for (int t = 0; t < bag.tabs.Length; t++) if (bag.tabs[t] != null && bag.tabs[t].GetComponent<Canvas>() == null) faces++;
+        for (int t = 0; t < bag.cards.Length; t++) if (bag.cards[t] != null && bag.cards[t].GetComponent<Canvas>() == null) faces++;
+        if (bag.quickCards != null) for (int q = 0; q < bag.quickCards.Length; q++) if (bag.quickCards[q] != null) faces++;
+        if (bag.previousCard != null) faces++; if (bag.nextCard != null) faces++; if (bag.dismissCard != null) faces++; if (bag.closeCard != null) faces++;
+        Require(faces == 24, errors, "The board must have 24 tiles on its own canvas for its raycaster to find; found " + faces + ".");
+        // The readout: built under the backpack and out of the world to begin with (the runtime brings it in over the left
+        // hand while the hand is raised before the chest, in VR), with three filled bars and their numbers and its two
+        // lines. It is read and never pressed: no collider, no button and no shape on it. Its lines are 11 or 12 em: at a
+        // third of a metre that is a degree and a half before the eye, where the strip that stood at the waist had one.
+        Require(bag.readout != null && !bag.readout.activeSelf && bag.readout.transform.IsChildOf(bag.transform), errors, "The backpack's readout must be built under it and out of the world to begin with: the runtime shows it in VR, over the raised hand.");
+        if (bag.readout != null)
         {
-            Require(bag.wristHealthFill != null && bag.wristFocusFill != null && bag.wristDashFill != null && bag.wristHealthText != null && bag.wristFocusText != null
-                && bag.wristPotionText != null && bag.wristObjective != null, errors, "The wrist strip's bars, their numbers and its line are not wired.");
-            Image[] wristBars = { bag.wristHealthFill, bag.wristFocusFill, bag.wristDashFill };
-            for (int b = 0; b < wristBars.Length; b++)
-                Require(wristBars[b] != null && wristBars[b].type == Image.Type.Filled && wristBars[b].sprite != null, errors, "Wrist bar " + b + " must be a filled Image that carries a sprite.");
-            RequireArray(bag.wristQuick, 3, "SLHBackpack.wristQuick", errors);
-            RequireArray(bag.wristQuickCaptions, 3, "SLHBackpack.wristQuickCaptions", errors);
-            for (int q = 0; q < 3; q++) BackpackCard(game, player, bag, bag.wristQuick[q], bag.wristQuickCaptions[q], SLHBackpack.Quick + q, errors, bag.wrist.transform);
-            BackpackCard(game, player, bag, bag.wristOpen, bag.wristOpen != null ? bag.wristOpen.caption : null, SLHBackpack.Expand, errors, bag.wrist.transform);
-            bool stripOnTop = onTop != null;
-            foreach (Image drawn in bag.wrist.GetComponentsInChildren<Image>(true)) stripOnTop &= drawn.material != null && drawn.material.shader == onTop;
-            foreach (Text line in bag.wrist.GetComponentsInChildren<Text>(true)) stripOnTop &= line.material != null && line.material.shader == onTop;
-            Require(stripOnTop, errors, "Every image and line of the wrist strip must use the material that draws over the hand it hangs on.");
-            Canvas stripSkin = bag.wrist.GetComponent<Canvas>();
-            Require(stripSkin != null && panelSkin != null && stripSkin.sortingOrder > panelSkin.sortingOrder, errors, "The wrist strip's canvas must draw after the pack's: where the opened pack meets the wrist, the strip is read over it.");
-            foreach (Text line in bag.wrist.GetComponentsInChildren<Text>(true))
+            Require(bag.readoutHealthFill != null && bag.readoutFocusFill != null && bag.readoutDashFill != null && bag.readoutHealthText != null && bag.readoutFocusText != null
+                && bag.readoutPotionText != null && bag.readoutLine != null, errors, "The readout's bars, their numbers and its line are not wired.");
+            Image[] readoutBars = { bag.readoutHealthFill, bag.readoutFocusFill, bag.readoutDashFill };
+            for (int b = 0; b < readoutBars.Length; b++)
+                Require(readoutBars[b] != null && readoutBars[b].type == Image.Type.Filled && readoutBars[b].sprite != null, errors, "Readout bar " + b + " must be a filled Image that carries a sprite.");
+            Require(bag.readout.GetComponentsInChildren<Collider>(true).Length == 0 && bag.readout.GetComponentsInChildren<Button>(true).Length == 0 && bag.readout.GetComponent<VRCUiShape>() == null,
+                errors, "Nothing on the readout is pressed: it must carry no collider, no button and no UI shape.");
+            bool readoutOnTop = onTop != null;
+            foreach (Image drawn in bag.readout.GetComponentsInChildren<Image>(true)) readoutOnTop &= drawn.material != null && drawn.material.shader == onTop;
+            foreach (Text line in bag.readout.GetComponentsInChildren<Text>(true)) readoutOnTop &= line.material != null && line.material.shader == onTop;
+            Require(readoutOnTop, errors, "Every image and line of the readout must use the material that draws over the hand it hangs over.");
+            Canvas readoutSkin = bag.readout.GetComponent<Canvas>();
+            Require(readoutSkin != null && panelSkin != null && readoutSkin.sortingOrder > panelSkin.sortingOrder, errors, "The readout's canvas must draw after the board's.");
+            foreach (Text line in bag.readout.GetComponentsInChildren<Text>(true))
             {
                 RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
                 if (line == null || box == null) continue;
                 float em = box.localScale.x * 32f, height = box.sizeDelta.y * box.localScale.x;
                 bool two = line.alignment == TextAnchor.UpperLeft;
-                Require(height >= 1.5f * em * (two ? 2 : 1) + 1.5f, errors, "Wrist line " + line.transform.parent.name + " has a box of " + height.ToString("0") + " mm for " + (two ? 2 : 1) + " line(s) of " + em.ToString("0") + " em.");
+                Require(height >= 1.5f * em * (two ? 2 : 1) + 1.5f, errors, "Readout line " + line.transform.parent.name + " has a box of " + height.ToString("0") + " mm for " + (two ? 2 : 1) + " line(s) of " + em.ToString("0") + " mm glyphs.");
+                Require(em >= 11f, errors, "Readout line " + line.transform.parent.name + " is drawn at " + em.ToString("0") + " mm a glyph: less than a degree and a half at a third of a metre.");
+                Require(!line.raycastTarget, errors, "Readout line " + line.transform.parent.name + " must not take the pointer.");
             }
-            foreach (Collider volume in bag.wrist.GetComponentsInChildren<Collider>(true)) Require(volume.isTrigger, errors, "Wrist volume " + volume.name + " is solid: it would stop the player instead of taking a press.");
         }
+        // Only where the left hand is decides whether the readout comes: before the chest, a forearm's height under the
+        // eye, near and not at the face. A strip once lay along the wrist by a guess at the controller's axes, and sat in
+        // the palm of whoever held one the usual way (2026-12-23).
+        Require(bag.readoutNear >= .1f && bag.readoutNear <= .3f && bag.readoutFar >= .4f && bag.readoutFar <= .7f, errors, "The readout must come when the left hand is raised a forearm's length before the chest, no closer to the face (readoutNear " + bag.readoutNear + ", readoutFar " + bag.readoutFar + ").");
+        Require(bag.readoutDropNear >= 0f && bag.readoutDropNear <= .15f && bag.readoutDropFar >= .3f && bag.readoutDropFar <= .6f, errors, "The readout must come for a hand held below the level of the eye, as a forearm held across the chest is, and not for one raised to the face (readoutDropNear " + bag.readoutDropNear + ", readoutDropFar " + bag.readoutDropFar + ").");
+        Require(bag.readoutTurn >= 30f && bag.readoutTurn <= 90f && bag.readoutShowAfter >= 0f && bag.readoutShowAfter <= .5f && bag.readoutHideAfter >= 0f && bag.readoutHideAfter <= 1f, errors, "The readout must come and go without flicker at the edge of its zone (readoutTurn " + bag.readoutTurn + ", readoutShowAfter " + bag.readoutShowAfter + ", readoutHideAfter " + bag.readoutHideAfter + ").");
+        Require(bag.readoutUp >= 0f && bag.readoutUp <= .2f && bag.readoutScale >= .7f && bag.readoutScale <= 2f, errors, "The readout must stand over the hand and nowhere in it (readoutUp " + bag.readoutUp + ", readoutScale " + bag.readoutScale + ").");
+        // The board stands half a metre before the eye in VR and a little further on desktop, a little below the level of
+        // the eye, its top leaning away from it; and it turns with the body after a leeway, as the strip at the waist did.
+        Require(bag.boardDistance >= .4f && bag.boardDistance <= .7f && bag.boardDistanceDesk >= bag.boardDistance && bag.boardDistanceDesk <= .9f && bag.boardDrop >= -.02f && bag.boardDrop <= .12f,
+            errors, "The board must stand half a metre before the eye, a little further on desktop, and a little below the level of the eye (boardDistance " + bag.boardDistance + ", boardDistanceDesk " + bag.boardDistanceDesk + ", boardDrop " + bag.boardDrop + ").");
+        Require(bag.boardLean >= 0f && bag.boardLean <= 35f && bag.boardScale >= .8f && bag.boardScale <= 1.5f && bag.boardTurn >= 20f && bag.boardTurn <= 90f && bag.boardSwing >= 90f && bag.boardSwing <= 720f,
+            errors, "The board must lean its top away from the eye a little, keep its built size, keep still while the eye looks a little about and swing round in under a second when the body turns (boardLean " + bag.boardLean + ", boardScale " + bag.boardScale + ", boardTurn " + bag.boardTurn + ", boardSwing " + bag.boardSwing + ").");
+        // On desktop the eye is the pointer: the board must come back before its far cards have left a 60-degree view,
+        // which a leeway of the board's own half-width and a little more allows (boardTurnDesk between 10 and 30).
+        Require(bag.boardTurnDesk >= 10f && bag.boardTurnDesk <= 30f && bag.boardTurnDesk < bag.boardTurn,
+            errors, "On desktop the board must follow the eye sooner than in VR: the eye is the pointer there, and a board standing far to one side has its far cards out of the view (boardTurnDesk " + bag.boardTurnDesk + ").");
+        // The toast: one line on the over material, out of the world to begin with, which stands before the body a few
+        // seconds after each notice in VR and carries nothing to press.
+        Require(bag.toast != null && !bag.toast.activeSelf && bag.toast.transform.IsChildOf(bag.transform) && bag.toastText != null, errors, "The backpack's toast must be built under it, out of the world to begin with, with its line wired.");
+        if (bag.toast != null)
+        {
+            bool toastOnTop = onTop != null;
+            foreach (Image drawn in bag.toast.GetComponentsInChildren<Image>(true)) toastOnTop &= drawn.material != null && drawn.material.shader == onTop;
+            foreach (Text line in bag.toast.GetComponentsInChildren<Text>(true)) toastOnTop &= line.material != null && line.material.shader == onTop;
+            Require(toastOnTop, errors, "Every image and line of the toast must use the material that draws over the world.");
+            Require(bag.toast.GetComponentsInChildren<Collider>(true).Length == 0 && bag.toast.GetComponentsInChildren<Button>(true).Length == 0, errors, "Nothing on the toast is pressed: it must carry no collider and no button.");
+            Canvas toastSkin = bag.toast.GetComponent<Canvas>();
+            Require(toastSkin != null && panelSkin != null && toastSkin.sortingOrder > panelSkin.sortingOrder, errors, "The toast's canvas must draw after the board's.");
+            foreach (Text line in bag.toast.GetComponentsInChildren<Text>(true))
+            {
+                RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
+                if (line == null || box == null) continue;
+                float em = box.localScale.x * 32f, height = box.sizeDelta.y * box.localScale.y;
+                Require(height >= 1.5f * em + 1.5f && em >= 12f, errors, "Toast line " + line.transform.parent.name + " has a box of " + height.ToString("0") + " mm for a line of " + em.ToString("0") + " mm glyphs: it must be a degree and a quarter before the eye and have room.");
+                Require(!line.raycastTarget, errors, "Toast line " + line.transform.parent.name + " must not take the pointer.");
+            }
+        }
+        Require(bag.toastSeconds >= 2f && bag.toastSeconds <= 8f && bag.toastDistance >= .3f && bag.toastDistance <= .8f && bag.toastAngle >= 10f && bag.toastAngle <= 45f,
+            errors, "The toast must stand before the body, a little below the level of the eye, for a few seconds (toastSeconds " + bag.toastSeconds + ", toastDistance " + bag.toastDistance + ", toastAngle " + bag.toastAngle + ").");
+    }
+
+    // The height of a line's glyphs in millimetres, from the scale of the canvas that holds it: every glyph is drawn at
+    // 32 px, and the canvas is scaled to the size the line wants.
+    private static float GlyphSize(Text line)
+    {
+        RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
+        return box != null ? box.localScale.x * 32f : 0f;
     }
 
     private static void BackpackCard(SLHGame game, SLHPlayer player, SLHBackpack bag, SLHInteraction card, Text caption, int argument, List<string> errors, Transform root = null)
@@ -1323,7 +1407,73 @@ public static class SLHSceneValidator
             errors, "Backpack card " + card.name + " must reference the authority and the player, carry action 29 with argument " + argument + " as a click zone, and hold its own caption.");
         Require(caption != null && root != null && card.transform.IsChildOf(root), errors, "Backpack card " + card.name + " does not lie on the panel it was built for.");
         BoxCollider volume = card.GetComponent<BoxCollider>();
+        BoxCollider shape = bag.panel != null ? bag.panel.GetComponent<BoxCollider>() : null;
+        // Behind the shape's own volume, on the board's far side: its near face lies past the shape's far one, so that
+        // the pointer meets the shape first. A world-space canvas is seen from its near side. A tile's volume on that
+        // side, or level with the shape's, was met first, and the pointer pressed nothing (ClientSim, 2026-12-25).
         Require(volume != null && volume.isTrigger && volume.size.z <= 4f, errors, "Backpack card " + card.name + " must be a thin trigger volume.");
+        Require(volume != null && shape != null && volume.center.z - volume.size.z * .5f >= shape.center.z + shape.size.z * .5f,
+            errors, "Backpack card " + card.name + " must lie behind the panel's own volume, on the board's far side, so that VRChat's pointer meets the shape first.");
+        // VRChat's own pointer finds the tile by its face and presses it by the press's own event; its arrival on the tile
+        // calls the press's event for that, and the button lights the tile while the pointer rests on it.
+        Transform back = card.transform.Find("Back");
+        Image face = back != null ? back.GetComponent<Image>() : null;
+        Button button = card.GetComponent<Button>();
+        EventTrigger trigger = card.GetComponent<EventTrigger>();
+        UdonBehaviour backing = UdonSharpEditorUtility.GetBackingUdonBehaviour(card);
+        Require(face != null && face.raycastTarget && button != null && trigger != null && backing != null,
+            errors, "Backpack card " + card.name + " must carry a face that takes VRChat's pointer, a Unity UI button, a pointer trigger and a backing behaviour.");
+        if (face == null || button == null || trigger == null || backing == null) return;
+        Require(button.targetGraphic != null && button.transition == Selectable.Transition.ColorTint && button.navigation.mode == Navigation.Mode.None,
+            errors, "Backpack card " + card.name + " must light the tile its pointer rests on, and take no navigation, which would answer the sticks.");
+        Require(CallsTo(button, "m_OnClick.m_PersistentCalls.m_Calls", backing, "interact"),
+            errors, "Backpack card " + card.name + "'s button must press through the backing behaviour's own event of the press: " + CallReport(button, "m_OnClick.m_PersistentCalls.m_Calls") + " against " + backing.name + ".");
+        bool rests = false, leaves = false;
+        for (int e = 0; e < trigger.triggers.Count; e++)
+        {
+            if (trigger.triggers[e].eventID == EventTriggerType.PointerEnter && CallsTo(trigger, "m_Delegates.Array.data[" + e + "].callback.m_PersistentCalls.m_Calls", backing, "pointat")) rests = true;
+            if (trigger.triggers[e].eventID == EventTriggerType.PointerExit && CallsTo(trigger, "m_Delegates.Array.data[" + e + "].callback.m_PersistentCalls.m_Calls", backing, "pointleft")) leaves = true;
+        }
+        string report = "";
+        for (int e = 0; e < trigger.triggers.Count; e++) report += "[" + trigger.triggers[e].eventID + ": " + CallReport(trigger, "m_Delegates.Array.data[" + e + "].callback.m_PersistentCalls.m_Calls") + "]";
+        Require(rests, errors, "Backpack card " + card.name + " must say when VRChat's pointer comes to rest on it, through the backing behaviour's own event for that: " + report);
+        Require(leaves, errors, "Backpack card " + card.name + " must say when VRChat's pointer leaves it, through the backing behaviour's own event for that: " + report);
+    }
+
+    // The calls a Unity event of `owner` carries, at `path` of its serialised self, in a few words: for whoever has to
+    // know why a call that should be there is not found.
+    private static string CallReport(UnityEngine.Object owner, string path)
+    {
+        if (owner == null) return "no owner";
+        SerializedProperty calls = new SerializedObject(owner).FindProperty(path);
+        if (calls == null) return "no property at " + path;
+        if (!calls.isArray) return "not a list at " + path;
+        string report = calls.arraySize + " call(s)";
+        for (int i = 0; i < calls.arraySize; i++)
+        {
+            SerializedProperty call = calls.GetArrayElementAtIndex(i);
+            SerializedProperty target = call.FindPropertyRelative("m_Target"), method = call.FindPropertyRelative("m_MethodName"), argument = call.FindPropertyRelative("m_Arguments.m_StringArgument"), state = call.FindPropertyRelative("m_CallState");
+            report += "; " + (target != null && target.objectReferenceValue != null ? target.objectReferenceValue.name : "no target") + "." + (method != null ? method.stringValue : "?") + "("
+                + (argument != null ? argument.stringValue : "?") + ") state " + (state != null ? state.enumValueIndex.ToString() : "?");
+        }
+        return report;
+    }
+
+    // Whether a Unity event of `owner`, at `path` of its serialised self, carries a call that sends one of a backing
+    // behaviour's events, whose name ends as `tail` says. Read from the serialised call, for the string an event carries
+    // is not shown by any other way.
+    private static bool CallsTo(UnityEngine.Object owner, string path, UdonBehaviour backing, string tail)
+    {
+        if (owner == null || backing == null) return false;
+        SerializedProperty calls = new SerializedObject(owner).FindProperty(path);
+        if (calls == null || !calls.isArray) return false;
+        for (int i = 0; i < calls.arraySize; i++)
+        {
+            SerializedProperty call = calls.GetArrayElementAtIndex(i);
+            SerializedProperty target = call.FindPropertyRelative("m_Target"), method = call.FindPropertyRelative("m_MethodName"), argument = call.FindPropertyRelative("m_Arguments.m_StringArgument");
+            if (target != null && target.objectReferenceValue == backing && method != null && method.stringValue == "SendCustomEvent" && argument != null && argument.stringValue.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     private static bool ChapterHint(int kind)

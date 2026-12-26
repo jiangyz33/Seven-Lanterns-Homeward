@@ -572,8 +572,9 @@ public class SLHPlayer : UdonSharpBehaviour
         if (!followHead || hudRoot == null) return;
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local)) return;
-        // The HUD is the desktop player's. In VR nothing follows the head: the bars, the quick slots, the objective and
-        // every notice are on the strip at the waist (SLHBackpack), and the pack opens in front of the player when asked.
+        // The HUD is the desktop player's. In VR nothing follows the head: the bars and the objective are on the
+        // readout over the raised left hand, each notice stands before the body for a moment (SLHBackpack), and the
+        // board opens before the player when asked.
         bool vr = local.IsUserInVR();
         if (hudRoot.gameObject.activeSelf == vr) hudRoot.gameObject.SetActive(!vr);
         if (vr) return;
@@ -671,14 +672,17 @@ public class SLHPlayer : UdonSharpBehaviour
     public void LocalNotice(string value)
     {
         localMessage = value; messageUntil = Time.time + 8;
-        // In VR the notice shows on the strip at the waist and nowhere else: a tick in the left hand says there is something to read.
         VRCPlayerApi local = Networking.LocalPlayer;
-        if (accepted && Utilities.IsValid(local) && local.IsUserInVR()) Pulse(VRC_Pickup.PickupHand.Left, .08f, .35f);
+        if (!accepted || !Utilities.IsValid(local) || !local.IsUserInVR()) return;
+        // In VR the notice stands before the body for a few seconds (SLHBackpack.Toast) and on the readout over the
+        // raised hand while it stands: a tick in the left hand says there is something to read.
+        if (backpack != null) backpack.Toast(value);
+        Pulse(VRC_Pickup.PickupHand.Left, .08f, .35f);
     }
 
-    // The one line the strip at the waist carries: before joining, how to start; after it, the objective, and under it a
-    // notice for as long as it stands, or else what the authority last said to everyone.
-    public string WristLine()
+    // The line the readout carries: before joining, how to start; after it, the objective, and under it a notice for
+    // as long as it stands, or else what the authority last said to everyone.
+    public string ReadoutLine()
     {
         if (!restored) return Muted("行囊取回中…");
         if (storageError) return "<color=#FF9E52>行囊无法读取，暂时不能入队</color>";
@@ -686,8 +690,12 @@ public class SLHPlayer : UdonSharpBehaviour
         return Gold(game.Objective()) + "\n" + (Time.time < messageUntil ? localMessage : game.notice);
     }
 
-    // The backpack: opened and closed by the stick held up, by Tab or B, and its cards pressed through the same
-    // entry as every other button (SLHInteraction action 29).
+    // Whether the guard is up or about to come up, by whichever hand and key: the readout keeps out of the way of a
+    // hand that is holding a shield before the player.
+    public bool GuardUp() { return blocking || guardHeld || guardButtonHeld; }
+
+    // The backpack: opened and closed by the buckle on the belt, by the stick held up, by Tab or B, and its cards
+    // pressed through VRChat's own UI pointer or through the same entry as every other button (SLHInteraction action 29).
     public void BackpackSelect(int page, int index) { if (backpack != null) backpack.Select(page, index); }
     public void ToggleBackpack() { if (backpack != null) backpack.Open(!backpack.IsOpen()); }
     public bool BackpackOpen() { return backpack != null && backpack.IsOpen(); }
@@ -770,8 +778,8 @@ public class SLHPlayer : UdonSharpBehaviour
             bool weaponLeft = holding && Utilities.IsValid(weapon.pickup) && weapon.pickup.currentHand == VRC_Pickup.PickupHand.Left;
             if (args.handType != (weaponLeft ? HandType.RIGHT : HandType.LEFT))
             {
-                // A hand with no part in the guard still points at the panel's cards, on the wrist or on the panel
-                // spread in front; the hand that holds the weapon presses what it points at by its own pickup.
+                // A hand with no part in the guard still points at the board's cards when the board is open in front
+                // of the player; the hand that holds the weapon presses what it points at by its own pickup.
                 if (!holding && value) PressAimedButton(true, args.handType == HandType.LEFT);
                 return;
             }
@@ -819,8 +827,26 @@ public class SLHPlayer : UdonSharpBehaviour
     // along the weapon hand in VR, `leftHand` saying which; otherwise along the eye. True when a button was pressed.
     public bool PressAimedButton(bool fromHand, bool leftHand)
     {
+        SLHInteraction button = AimedButton(fromHand, leftHand, true);
+        if (button == null) return false;
+        button.Interact();
+        return true;
+    }
+
+    // What the eye rests on, for the line under the backpack's grid on desktop: the rule of a click, pressing
+    // nothing, and without a line in the log for every glance.
+    public void HoverAimed()
+    {
+        if (backpack == null) return;
+        SLHInteraction button = AimedButton(false, false, false);
+        backpack.Hover(button != null ? button.argument : -1);
+    }
+
+    // The button a press would press, by the rule above; null when that press would be a swing.
+    private SLHInteraction AimedButton(bool fromHand, bool leftHand, bool log)
+    {
         VRCPlayerApi local = Networking.LocalPlayer;
-        if (!Utilities.IsValid(local)) return false;
+        if (!Utilities.IsValid(local)) return null;
         VRCPlayerApi.TrackingDataType source = VRCPlayerApi.TrackingDataType.Head;
         if (fromHand) source = leftHand ? VRCPlayerApi.TrackingDataType.LeftHand : VRCPlayerApi.TrackingDataType.RightHand;
         VRCPlayerApi.TrackingData origin = local.GetTrackingData(source);
@@ -832,8 +858,8 @@ public class SLHPlayer : UdonSharpBehaviour
         float nearestDistance = AimReach;
         for (int i = 0; i < hits.Length; i++)
         {
-            // A hit can name a collider that is already gone: a pickup changing hands, an avatar swapping, all in
-            // the same frame. Anything read from it would be a null reference, and VRChat answers that by halting
+            // A hit can name a collider that is already gone: a pickup changing hands, an avatar swapping, all in the
+            // same frame. Anything read from it would be a null reference, and VRChat answers that by halting
             // this behaviour for the rest of the visit. It happened in the client on 2026-12-20, so such a hit is
             // passed over, and the press goes on to the next one.
             Collider struck = hits[i].collider;
@@ -852,14 +878,14 @@ public class SLHPlayer : UdonSharpBehaviour
         bool enemy = nearest != null && nearest.action != 29 && EnemyUnderEye(origin.position, forward);
         // One line in the player's own client log per press, from the mouse or from a trigger: what the eye or the
         // hand met, and what came of it. A press that seems to do nothing can be read back from this.
-        Debug.Log("[SLH] " + (fromHand ? "trigger" : "click") + " at " + origin.position.ToString("F2") + " along " + forward.ToString("F2")
-            + ": " + hits.Length + " hit(s)" + (nearest == null ? ", none is a button, so it is a swing" : enemy ? ", an enemy stands under the eye before " + nearest.name + ", so it is a swing" : ", pressed " + nearest.name));
-        if (nearest == null || enemy) return false;
+        if (log)
+            Debug.Log("[SLH] " + (fromHand ? "trigger" : "click") + " at " + origin.position.ToString("F2") + " along " + forward.ToString("F2")
+                + ": " + hits.Length + " hit(s)" + (nearest == null ? ", none is a button, so it is a swing" : enemy ? ", an enemy stands under the eye before " + nearest.name + ", so it is a swing" : ", pressed " + nearest.name));
+        if (nearest == null || enemy) return null;
         // The button is checked again before it is pressed: one that was destroyed in the same frame would be the
         // same null reference, a step later.
-        if (!Utilities.IsValid(nearest)) return false;
-        nearest.Interact();
-        return true;
+        if (!Utilities.IsValid(nearest)) return null;
+        return nearest;
     }
 
     // Whether an enemy stands under the eye, within the reach of a press: its body, taken from half a metre to two
@@ -1026,7 +1052,7 @@ public class SLHPlayer : UdonSharpBehaviour
         if (Time.time < nextSummonHint) return;
         nextSummonHint = Time.time + 3f;
         VRCPlayerApi me = Networking.LocalPlayer;
-        LocalNotice(Utilities.IsValid(me) && me.IsUserInVR() ? "还没有召唤武器：按左腕面板上的快捷位（右摇杆下推 2 秒也行）。" : "还没有召唤武器：按 F，或按 1 2 3 召唤快捷位。");
+        LocalNotice(Utilities.IsValid(me) && me.IsUserInVR() ? "还没有召唤武器：抓一下左腰的换位扣（右摇杆下推 2 秒也行）。" : "还没有召唤武器：按 F，或按 1 2 3 召唤快捷位。");
     }
     public void TeleportToCheckpoint()
     {
@@ -1150,7 +1176,7 @@ public class SLHPlayer : UdonSharpBehaviour
             VRCPlayerApi me = Networking.LocalPlayer;
             bool vr = Utilities.IsValid(me) && me.IsUserInVR();
             string controls = Soft(vr
-                ? "左腕面板　快捷位召唤武器　「行囊」在身前打开行囊（右摇杆下推／上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　拿着盾的手　扳机格挡（盾在左胯旁，握姿拿起）\n左腰　药瓶 · 换位扣 · 扶起扣　跳跃键 闪避，冲出时无敌"
+                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　拿着盾的手　扳机格挡（盾在左胯旁，握姿拿起）\n左腰　药瓶 · 换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
                 : "左键 / J 攻击　右键 / L 格挡　K 技能　H 药　R 扶起　F 召唤\nTab / B 行囊　1 2 3 快捷位　空格 闪避　按住 Shift 跑步");
             partyText.text = party.Length > 0 ? party + "\n" + controls : controls;
         }

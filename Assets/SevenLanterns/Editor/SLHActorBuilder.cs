@@ -3,7 +3,13 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.Events;
 using UnityEditor;
+using UnityEditor.Events;
+using UdonSharp;
+using VRC.Udon;
+using UdonSharpEditor;
 using VRC.SDK3.Components;
 
 public static partial class SevenLanternsWorldBuilder
@@ -222,15 +228,16 @@ public static partial class SevenLanternsWorldBuilder
         return sounds;
     }
 
-    // Three one-shot items hang on the left hip, where a hand finds them without looking: grip one to use it.
-    // Each is a plain VRChat pickup without auto hold, so it acts at once and lets go of the hand again.
+    // Four one-shot items hang on the left hip, where a hand finds them without looking: grip one to use it. Each is
+    // a plain VRChat pickup without auto hold, so it acts at once and lets go of the hand again. The fourth opens the
+    // backpack: in VR nothing else stands before the traveller to say where it is.
     private static void BuildBelt()
     {
-        string[] names = { "PotionBottle", "SlotBuckle", "RescueBuckle" };
-        Vector3[] offsets = { new Vector3(-.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f) };
-        string[] texts = { "药瓶：抓一下喝一瓶", "换位扣：抓一下召唤下一个快捷位的武器", "扶起扣：抓一下扶起身边的队友" };
+        string[] names = { "PotionBottle", "SlotBuckle", "RescueBuckle", "BagBuckle" };
+        Vector3[] offsets = { new Vector3(-.3f, .8f, .22f), new Vector3(-.44f, .8f, 0f), new Vector3(-.3f, .8f, -.22f), new Vector3(-.58f, .8f, 0f) };
+        string[] texts = { "药瓶：抓一下喝一瓶", "换位扣：抓一下召唤下一个快捷位的武器", "扶起扣：抓一下扶起身边的队友", "行囊扣：抓一下打开或收起行囊" };
         Vector3 start = game.campSpawn != null ? game.campSpawn.position : Vector3.zero;
-        for (int kind = 0; kind < 3; kind++)
+        for (int kind = 0; kind < 4; kind++)
         {
             Transform item = Group(persistent.transform, "Belt_" + names[kind], start + offsets[kind]);
             Rigidbody body = item.gameObject.AddComponent<Rigidbody>(); body.isKinematic = true; body.useGravity = false;
@@ -639,32 +646,41 @@ public static partial class SevenLanternsWorldBuilder
         return system;
     }
 
-    // The backpack panel, in millimetres: 320 wide and 240 tall, drawn over everything like the HUD, so it reads over
-    // the hand it hangs on. Every card is a trigger volume carrying its press (SLHInteraction, action 29): found by
-    // the eye on desktop and by the free hand's ray in VR, walked through and never bumped into. Its pages and its
-    // wording are the runtime's (SLHBackpack).
+    // The backpack's board, in millimetres: 400 wide and 340 tall, drawn over everything like the HUD, so it reads
+    // over the hand that points at it. Every card is a trigger volume carrying its press (SLHInteraction, action 29),
+    // found by the eye on desktop and by the hand's ray in VR, walked through and never bumped into; and a Unity UI
+    // button besides, so that VRChat's own pointer, the one its menus use, finds it too, lights it as it rests on it
+    // and presses it through the same event. Its pages and its wording are the runtime's (SLHBackpack).
     private const float Unit = .001f;
-    // Where the panel's parts lie, in millimetres from its centre. Twelve cards in three columns and four rows fill the
-    // middle; the title and the four pages share a line above them; the quick slots and the line that closes the page
-    // sit under them; the two marks that turn a long list stand at the right of the first and the last row.
-    private const float PanelWidth = 320f, PanelHeight = 240f, CardWidth = 92f, CardHeight = 26f, CardStepX = 100f, CardStepY = 30f, CardTop = 80f, CardLeft = -146f;
+    // Where the board's parts lie, in millimetres from its centre. Twelve cards in three columns and four rows fill
+    // the middle, each a card 124 by 40: room for an icon, a name at 12 em and a state at 10 em. The title and the
+    // five pages share a line above them, with the card that closes the board; under them the three quick slots, the
+    // card that puts the weapon away and the two marks that turn a long list; and the line that explains what the
+    // pointer rests on closes the board, four lines deep: a card's name and three lines of its own, as the forge's
+    // has, which a box of three lines cut short (ClientSim, 2026-12-26).
+    private const float PanelWidth = 400f, PanelHeight = 360f, CardWidth = 124f, CardHeight = 40f, CardStepX = 129f, CardStepY = 44f, CardTop = 104f, CardLeft = -191f;
+    private const float BarTop = -72f, BarHeight = 22f, InfoTop = -98f;
     private static string TabName(int page) { return page == 0 ? "武器" : page == 1 ? "左手" : page == 2 ? "特性" : page == 3 ? "打造" : "提示"; }
     private static void BuildBackpack()
     {
         Transform root = Group(persistent.transform, "LocalBackpack");
         SLHBackpack bag = Proxy<SLHBackpack>(root.gameObject);
         bag.game = game; bag.player = player;
-        // The panel is a canvas with a rect of its own, 320 by 240 units of a millimetre, closed until it is opened.
+        // The board is a canvas with a rect of its own, 400 by 360 units of a millimetre, closed until it is opened.
         GameObject panelObject = new GameObject("Panel", typeof(RectTransform));
         panelObject.transform.SetParent(root, false);
         Transform panel = panelObject.transform;
         panel.localScale = Vector3.one * Unit;
-        // Drawn after the HUD, which hangs at the lower right of the view whatever the eye does: where the two meet, the
-        // panel is read over it, never the other way round.
         Canvas skin = panelObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 20;
+        panelObject.AddComponent<GraphicRaycaster>();
         panelObject.GetComponent<RectTransform>().sizeDelta = new Vector2(PanelWidth, PanelHeight);
         panelObject.SetActive(false);
         bag.panel = panelObject;
+        // VRChat's own pointer finds the board through this shape. The shape brings a collider of its own when the
+        // world is built, were none there, and that one would stand in the way of the player's body: a trigger is put
+        // here first, as the open menus that went before this board learned to do.
+        panelObject.AddComponent<VRCUiShape>();
+        BoxCollider shape = panelObject.AddComponent<BoxCollider>(); shape.size = new Vector3(PanelWidth, PanelHeight, 2f); shape.isTrigger = true;
         Sprite panelSprite = SLHGeneratedIcons.Icon("Panel"), cardSprite = SLHGeneratedIcons.Icon("Card");
         PanelImage(panel, "Frame", 0f, 0f, PanelWidth, PanelHeight, GoldText, panelSprite);
         PanelImage(panel, "Ink", 0f, 0f, PanelWidth - 4f, PanelHeight - 4f, InkBack, panelSprite);
@@ -677,113 +693,180 @@ public static partial class SevenLanternsWorldBuilder
             PanelImage(panel, "SlotEdge_" + i, x, y, CardWidth + 2f, CardHeight + 2f, new Color(.6f, .5f, .27f, .22f), cardSprite);
             PanelImage(panel, "Slot_" + i, x, y, CardWidth, CardHeight, new Color(.07f, .1f, .09f, .72f), null);
         }
-        bag.title = PanelText(panel, "Title", -146f, 106f, 40f, 28f, 16, GoldText, "行囊", 1);
+        bag.title = PanelText(panel, "Title", -196f, 138f, 48f, 23f, 14, GoldText, "行囊", 1);
         Required(bag, "classIcons", new Sprite[] { SLHGeneratedIcons.Icon("Melee"), SLHGeneratedIcons.Icon("Ranged"), SLHGeneratedIcons.Icon("Support"), SLHGeneratedIcons.Icon("Heavy"),
             SLHGeneratedIcons.Icon("Swift"), SLHGeneratedIcons.Icon("Shield"), SLHGeneratedIcons.Icon("Hand"), SLHGeneratedIcons.Icon("Bag"), SLHGeneratedIcons.Icon("Magic") });
         // Five pages across the top, each a card of its own, set clear of the title's two characters, and the card that
-        // closes the panel at the right of them.
+        // closes the board at the right of them.
         for (int t = 0; t < 5; t++)
         {
-            SLHInteraction tab = BackpackCard(panel, "Tab_" + t, -89f + t * 40f, 104f, 38f, 18f, t * 100 + SLHBackpack.Tab, 3f, 32f, 1);
+            SLHInteraction tab = BackpackCard(panel, "Tab_" + t, -144f + t * 61f, 138f, 56f, 24f, t * 100 + SLHBackpack.Tab, 4f, 48f, 1, 12);
             bag.tabs[t] = tab; bag.tabCaptions[t] = tab.caption;
             tab.caption.text = TabName(t);
         }
-        bag.closeCard = BackpackCard(panel, "Close", 120f, 104f, 44f, 18f, SLHBackpack.Close, 3f, 38f, 1);
+        bag.closeCard = BackpackCard(panel, "Close", 160f, 138f, 36f, 24f, SLHBackpack.Close, 4f, 28f, 1, 11);
         bag.closeCaption = bag.closeCard.caption; bag.closeCaption.text = "收起";
-        // Twelve cards in three columns and four rows, each with its class icon on the left and two lines of name and
-        // state beside it. One card in ten is an action of a page (a trait, the refining) and lays its text out the same.
+        // Twelve cards in three columns and four rows, each with its class icon on the left, its name above and its
+        // state under the name. The caption the runtime writes is one string of the two lines; two labels of the card
+        // draw them, the name the larger, and the caption itself is not drawn.
         for (int i = 0; i < 12; i++)
         {
             int column = i % 3, row = i / 3;
-            SLHInteraction card = BackpackCard(panel, "Card_" + i, CardLeft + column * CardStepX, CardTop - row * CardStepY, CardWidth, CardHeight, i, 22f, 68f, 2);
+            SLHInteraction card = BackpackCard(panel, "Card_" + i, CardLeft + column * CardStepX, CardTop - row * CardStepY, CardWidth, CardHeight, i, 4f, CardWidth - 8f, 2, 12);
             bag.cards[i] = card; bag.cardCaptions[i] = card.caption; bag.cardBacks[i] = card.transform.Find("Back").GetComponent<Image>();
-            bag.cardIcons[i] = PanelImage(card.transform, "Icon", -31f, 0f, 18f, 18f, Color.white, null);
+            bag.cardIcons[i] = PanelImage(card.transform, "Icon", -CardWidth * .5f + 15f, 2f, 24f, 24f, Color.white, null);
+            bag.cardNames[i] = PanelText(card.transform, "Name", -CardWidth * .5f + 29f, CardHeight * .5f - .5f, CardWidth - 32f, 20.5f, 12, IvoryText, "·", 1);
+            bag.cardStates[i] = PanelText(card.transform, "State", -CardWidth * .5f + 29f, CardHeight * .5f - 21.5f, CardWidth - 32f, 17.5f, 10, Slate, "", 1);
         }
-        // Under them: the three quick slots and the card that puts the weapon away; then the line that closes the page,
-        // as wide as the cards; and the two marks that turn a long list of weapons. The title sits clear of the frame's
-        // rounded corner, inside it.
+        // Under them: the three quick slots, the card that puts the weapon away, and the two marks that turn a long
+        // list of weapons.
         for (int q = 0; q < 3; q++)
         {
-            SLHInteraction quick = BackpackCard(panel, "Quick_" + q, -146f + q * 70f, -44f, 64f, 16f, SLHBackpack.Quick + q, 2f, 60f, 1);
+            SLHInteraction quick = BackpackCard(panel, "Quick_" + q, CardLeft + q * 83f, BarTop, 80f, BarHeight, SLHBackpack.Quick + q, 4f, 72f, 1, 10);
             bag.quickCards[q] = quick; bag.quickCaptions[q] = quick.caption;
         }
-        bag.dismissCard = BackpackCard(panel, "Dismiss", 66f, -44f, 64f, 16f, SLHBackpack.Dismiss, 2f, 60f, 1);
+        bag.dismissCard = BackpackCard(panel, "Dismiss", 59f, BarTop, 72f, BarHeight, SLHBackpack.Dismiss, 4f, 64f, 1, 10);
         bag.dismissCaption = bag.dismissCard.caption; bag.dismissCaption.text = "收起武器";
-        // The closing line holds three: the left-hand page names the hand, its shield, and what the shield does.
-        bag.info = PanelText(panel, "Info", -146f, -66f, 276f, 42f, 8, Slate, "", 3);
-        bag.previousCard = BackpackCard(panel, "Previous", 134f, 80f, 22f, CardHeight, SLHBackpack.Previous, 1f, 20f, 1);
+        bag.previousCard = BackpackCard(panel, "Previous", 134f, BarTop, 28f, BarHeight, SLHBackpack.Previous, 0f, 28f, 1, 12);
         bag.previousCaption = bag.previousCard.caption; bag.previousCaption.text = "«";
-        bag.nextCard = BackpackCard(panel, "Next", 134f, -10f, 22f, CardHeight, SLHBackpack.Next, 1f, 20f, 1);
+        bag.nextCard = BackpackCard(panel, "Next", 165f, BarTop, 28f, BarHeight, SLHBackpack.Next, 0f, 28f, 1, 12);
         bag.nextCaption = bag.nextCard.caption; bag.nextCaption.text = "»";
-        BuildWrist(bag, root);
+        // The line that closes the board: what the page has to say, or what the pointer rests on.
+        bag.info = PanelText(panel, "Info", CardLeft, InfoTop, 382f, 68f, 11, Slate, "", 4);
+        Required(bag, "cardNames", bag.cardNames); Required(bag, "cardStates", bag.cardStates);
+        BuildReadout(bag, root);
+        BuildToast(bag, root);
+        // VRChat's own pointer, and the mouse on desktop, reach the board's buttons through an EventSystem.
+        GameObject events = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        events.transform.SetParent(persistent.transform, false);
         player.backpack = bag;
         Required(player, "backpack", bag);
     }
 
-    // The wrist strip, in millimetres: 160 wide and 66 tall, drawn over everything as the pack is. It is the design's
-    // wrist menu, and in VR it is always with the traveller: along the top the bars (life with its vital, focus, the
-    // dash's readiness under the focus, and the flask counted); under them the three quick slots, each a card that
-    // calls the weapon in it, as the pack's own quick bar does; under those the card that opens the pack in front of
-    // the player, and the objective, or for a while a notice. Out of the world to begin with: the runtime brings it in
-    // for a player in VR and keeps it out on desktop, where the HUD carries the bars.
-    private const float WristWidth = 160f, WristHeight = 66f, WristCard = 50f, WristStep = 52f, WristLeft = -77f;
-    private static void BuildWrist(SLHBackpack bag, Transform root)
+    // A card of the board at (left, top) in millimetres: a slab of the panel sprite in the given colour, a caption
+    // that starts `indent` in from its left edge and runs for `text` millimetres, and the trigger volume that carries
+    // its press. A caption is two lines in a card and one line in a shallower tile. Besides, the Unity UI side of the
+    // tile (Pressable): VRChat's own pointer rests on it, lights it, and presses it.
+    private static SLHInteraction BackpackCard(Transform panel, string name, float left, float top, float width, float height, int argument, float indent, float text, int lines, int em = 12)
     {
-        GameObject wristObject = new GameObject("Wrist", typeof(RectTransform));
-        wristObject.transform.SetParent(root, false);
-        Transform wrist = wristObject.transform;
-        wrist.localScale = Vector3.one * Unit;
-        // Drawn after the pack too: where the two meet, on the wrist under the opened pack, the strip is read over it.
-        Canvas skin = wristObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 21;
-        wristObject.GetComponent<RectTransform>().sizeDelta = new Vector2(WristWidth, WristHeight);
-        wristObject.SetActive(false);
-        bag.wrist = wristObject;
-        Sprite panelSprite = SLHGeneratedIcons.Icon("Panel"), cardSprite = SLHGeneratedIcons.Icon("Card"), bar = SLHGeneratedIcons.Icon("Bar");
-        PanelImage(wrist, "Frame", 0f, 0f, WristWidth, WristHeight, GoldText, panelSprite);
-        PanelImage(wrist, "Ink", 0f, 0f, WristWidth - 4f, WristHeight - 4f, InkBack, panelSprite);
-        // The bars, in the top band: life in red from its vital, focus in blue, the dash's readiness in gold under it,
-        // and the flask counted at the end. Each bar's numbers stand to the right of it.
-        PanelImage(wrist, "Vital", -75f, 19f, 6f, 6f, Danger, SLHGeneratedIcons.Icon("Vital"));
-        PanelImage(wrist, "HealthBack", -52f, 19f, 40f, 5f, new Color(.24f, .07f, .07f, .92f), bar);
-        bag.wristHealthFill = PanelImage(wrist, "HealthFill", -52f, 19f, 40f, 5f, Danger, bar, true);
-        bag.wristHealthText = PanelText(wrist, "Health", -29f, 25f, 14f, 11f, 6, IvoryText, "·", 1);
-        PanelImage(wrist, "FocusBack", 6f, 20f, 32f, 4f, new Color(.05f, .13f, .17f, .92f), bar);
-        bag.wristFocusFill = PanelImage(wrist, "FocusFill", 6f, 20f, 32f, 4f, new Color(.45f, .84f, .92f), bar, true);
-        PanelImage(wrist, "DashBack", 6f, 14f, 32f, 2f, new Color(.17f, .14f, .06f, .92f), bar);
-        bag.wristDashFill = PanelImage(wrist, "DashFill", 6f, 14f, 32f, 2f, GoldText, bar, true);
-        bag.wristFocusText = PanelText(wrist, "Focus", 25f, 25f, 14f, 11f, 6, IvoryText, "·", 1);
-        bag.wristPotionText = PanelText(wrist, "Potion", 42f, 25f, 36f, 11f, 6, new Color(.7f, .89f, .69f), "·", 1);
-        // The three quick slots, one card each, and under them the card that opens the pack beside the objective.
-        for (int q = 0; q < 3; q++)
-        {
-            SLHInteraction quick = BackpackCard(wrist, "WristQuick_" + q, WristLeft + q * WristStep, 7f, WristCard, 16f, SLHBackpack.Quick + q, 2f, 46f, 1, 7);
-            bag.wristQuick[q] = quick; bag.wristQuickCaptions[q] = quick.caption;
-        }
-        bag.wristOpen = BackpackCard(wrist, "WristOpen", WristLeft, -12f, 28f, 20f, SLHBackpack.Expand, 2f, 24f, 1, 7);
-        bag.wristOpen.caption.text = "行囊";
-        bag.wristObjective = PanelText(wrist, "Objective", -46f, -12f, 122f, 20f, 6, IvoryText, "·", 2);
-        Required(bag, "wristQuick", bag.wristQuick); Required(bag, "wristQuickCaptions", bag.wristQuickCaptions);
-    }
-
-    // A card of the backpack at (left, top) of the panel in millimetres: a slab of the panel sprite in the given
-    // colour, a caption that starts `indent` in from its left edge and runs for `text` millimetres, and the trigger
-    // volume that carries its press. A caption is two lines of 8 em in a 26 mm card and one line in a shallower one.
-    private static SLHInteraction BackpackCard(Transform panel, string name, float left, float top, float width, float height, int argument, float indent, float text, int lines, int em = 8)
-    {
+        // The tile lies on the board's own canvas, not a canvas of its own: a raycaster sees the graphics of its canvas
+        // and of no canvas nested in it, and a tile on a canvas of its own was met by no pointer (ClientSim, 2026-12-25).
         Transform card = Group(panel, name, new Vector3(left + width * .5f, top - height * .5f, 0f));
+        GameObject tile = card.gameObject;
         // A dark slab with a thin brass edge showing all round: the edge is the sliced panel drawn a millimetre larger
-        // than the slab that covers it. The weapons' cards are repainted by the runtime as they are used.
-        PanelImage(card, "Edge", 0f, 0f, width + 2f, height + 2f, new Color(.6f, .5f, .27f, .9f), SLHGeneratedIcons.Icon("Card"));
-        PanelImage(card, "Back", 0f, 0f, width, height, new Color(.11f, .15f, .14f, .96f), null);
+        // than the slab that covers it. The cards' slabs are repainted by the runtime as they are used.
+        Image edge = PanelImage(card, "Edge", 0f, 0f, width + 2f, height + 2f, new Color(.6f, .5f, .27f, .9f), SLHGeneratedIcons.Icon("Card"));
+        Image face = PanelImage(card, "Back", 0f, 0f, width, height, new Color(.11f, .15f, .14f, .96f), null);
+        // The tile's volume lies behind the shape's own, on the far side of the board: a world-space canvas is seen from
+        // its near side, so "behind" is its far side, three millimetres back. VRChat's pointer, and ClientSim's after it,
+        // meet the shape first and read the tile by its face. A volume level with the shape's, or on its near side, was
+        // met first, and the pointer, finding no shape on the tile, pressed nothing (ClientSim, 2026-12-25). The finger's
+        // own ray passes the shape's volume, which carries no press, and finds the tile's.
         BoxCollider collider = card.gameObject.AddComponent<BoxCollider>();
-        collider.size = new Vector3(width, height, 2f); collider.isTrigger = true;
+        collider.size = new Vector3(width, height, 2f); collider.center = new Vector3(0f, 0f, 3f); collider.isTrigger = true;
         SLHInteraction interaction = Proxy<SLHInteraction>(card.gameObject);
         interaction.game = game; interaction.player = player; interaction.action = 29; interaction.argument = argument;
         interaction.clickZone = true; interaction.interactionRadius = 3f;
         // The caption is made after the press, so that it can be handed to it.
-        // A dot to begin with, so that the card is never wordless; the runtime writes what it stands for.
-        interaction.caption = PanelText(card, "Name", -width * .5f + indent, height * .5f, text, height, em, IvoryText, "·", lines);
+        // A dot to begin with, so that the card is never wordless; the runtime writes what it stands for. In a card it
+        // is not drawn by this label: two labels of the card's own draw its two lines, the name the larger.
+        interaction.caption = PanelText(card, lines > 1 ? "Caption" : "Name", -width * .5f + indent, height * .5f - .5f, text, lines > 1 ? height - 1f : 1.5f * em + 2f, em, IvoryText, "·", lines);
+        if (lines > 1) interaction.caption.enabled = false;
+        Pressable(tile, face, edge, interaction);
         return interaction;
+    }
+
+    // The Unity UI side of a tile: the slab takes the pointer, the button lights the tile's edge as the pointer rests
+    // on it, and both the press and the pointer's arrival reach the backing behaviour's own events of the press. So
+    // VRChat's pointer presses a card as the eye and the hand's ray do, by one event, and its arrival on a card makes
+    // the line under the grid explain it.
+    private static void Pressable(GameObject tile, Image face, Image edge, SLHInteraction press)
+    {
+        // The slab is what the pointer lands on: its image must take the ray, where every other image of the
+        // interface passes it through.
+        face.raycastTarget = true;
+        Button button = tile.AddComponent<Button>();
+        button.targetGraphic = edge;
+        button.transition = Selectable.Transition.ColorTint;
+        ColorBlock colours = button.colors;
+        colours.normalColor = new Color(.6f, .6f, .6f); colours.highlightedColor = new Color(1.5f, 1.45f, 1.0f); colours.pressedColor = new Color(.7f, .7f, .7f);
+        colours.disabledColor = new Color(.5f, .5f, .5f); colours.fadeDuration = .08f;
+        button.colors = colours;
+        Navigation none = button.navigation; none.mode = Navigation.Mode.None; button.navigation = none;
+        UdonBehaviour backing = UdonSharpEditorUtility.GetBackingUdonBehaviour(press);
+        if (backing == null || backing.programSource == null) throw new InvalidOperationException("The press of " + tile.name + " has no backing behaviour.");
+        System.Collections.Immutable.ImmutableArray<string> symbols = backing.programSource.SerializedProgramAsset.RetrieveProgram().EntryPoints.GetExportedSymbols();
+        UnityEventTools.AddStringPersistentListener(button.onClick, backing.SendCustomEvent, EventName(symbols, "interact"));
+        EventTrigger trigger = tile.AddComponent<EventTrigger>();
+        EventTrigger.Entry entry = new EventTrigger.Entry(); entry.eventID = EventTriggerType.PointerEnter;
+        UnityEventTools.AddStringPersistentListener(entry.callback, backing.SendCustomEvent, EventName(symbols, "pointat"));
+        trigger.triggers.Add(entry);
+        EventTrigger.Entry leaving = new EventTrigger.Entry(); leaving.eventID = EventTriggerType.PointerExit;
+        UnityEventTools.AddStringPersistentListener(leaving.callback, backing.SendCustomEvent, EventName(symbols, "pointleft"));
+        trigger.triggers.Add(leaving);
+    }
+
+    // The exported name of an event of a behaviour, by the end of its name: read back from the compiled program, not
+    // guessed, for UdonSharp keeps the built-in events lower-cased behind an underscore and its own behind a capital.
+    private static string EventName(System.Collections.Immutable.ImmutableArray<string> symbols, string tail)
+    {
+        for (int i = 0; i < symbols.Length; i++) if (symbols[i].EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return symbols[i];
+        throw new InvalidOperationException("No exported event of the press ends with " + tail + ".");
+    }
+
+    // The readout, in millimetres: 150 wide and 66 tall, with no button on it, out of the world as it is built. In VR
+    // the runtime brings it in over the left hand while the hand is raised before the chest, its face to the eye. The
+    // design's wrist menu is this: along the top the bars (life with its vital, focus, the dash's readiness under the
+    // focus, and the flask counted), and under them the objective, or for a while a notice. Every line is 11 or 12 em:
+    // at the third of a metre the hand is raised at, that is a degree and a half before the eye, where the strip that
+    // stood at the waist had one.
+    private const float ReadoutWidth = 150f, ReadoutHeight = 66f;
+    private static void BuildReadout(SLHBackpack bag, Transform root)
+    {
+        GameObject readoutObject = new GameObject("Readout", typeof(RectTransform));
+        readoutObject.transform.SetParent(root, false);
+        Transform readout = readoutObject.transform;
+        readout.localScale = Vector3.one * Unit;
+        // Drawn after the board too, though the two are never in the world together.
+        Canvas skin = readoutObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 21;
+        readoutObject.GetComponent<RectTransform>().sizeDelta = new Vector2(ReadoutWidth, ReadoutHeight);
+        readoutObject.SetActive(false);
+        bag.readout = readoutObject;
+        Sprite panelSprite = SLHGeneratedIcons.Icon("Panel"), bar = SLHGeneratedIcons.Icon("Bar");
+        PanelImage(readout, "Frame", 0f, 0f, ReadoutWidth, ReadoutHeight, GoldText, panelSprite);
+        PanelImage(readout, "Ink", 0f, 0f, ReadoutWidth - 4f, ReadoutHeight - 4f, InkBack, panelSprite);
+        // The bars, in the top band: life in red from its vital, focus in blue, the dash's readiness in gold under it,
+        // and the flask counted at the end. Each bar's numbers stand to the right of it.
+        PanelImage(readout, "Vital", -71f, 24f, 7f, 7f, Danger, SLHGeneratedIcons.Icon("Vital"));
+        PanelImage(readout, "HealthBack", -51f, 24f, 66f, 8f, new Color(.24f, .07f, .07f, .92f), bar);
+        bag.readoutHealthFill = PanelImage(readout, "HealthFill", -51f, 24f, 66f, 8f, Danger, bar, true);
+        bag.readoutHealthText = PanelText(readout, "Health", -15f, 34f, 50f, 20f, 12, IvoryText, "·", 1);
+        PanelImage(readout, "FocusBack", -51f, 12f, 66f, 6f, new Color(.05f, .13f, .17f, .92f), bar);
+        bag.readoutFocusFill = PanelImage(readout, "FocusFill", -51f, 12f, 66f, 6f, new Color(.45f, .84f, .92f), bar, true);
+        PanelImage(readout, "DashBack", -51f, 5f, 66f, 2.5f, new Color(.17f, .14f, .06f, .92f), bar);
+        bag.readoutDashFill = PanelImage(readout, "DashFill", -51f, 5f, 66f, 2.5f, GoldText, bar, true);
+        bag.readoutFocusText = PanelText(readout, "Focus", -15f, 15f, 22f, 20f, 12, IvoryText, "·", 1);
+        bag.readoutPotionText = PanelText(readout, "Potion", 9f, 15f, 62f, 20f, 12, new Color(.7f, .89f, .69f), "·", 1);
+        // The objective in two lines, or for a while a notice.
+        bag.readoutLine = PanelText(readout, "Line", -71f, 2f, 142f, 35f, 11, IvoryText, "·", 2);
+    }
+
+    // The toast, in millimetres: one line of 13 em on an ink strip 340 wide, out of the world as it is built. In VR
+    // the runtime stands it before the body for a few seconds after each notice, a little below the level of the eye.
+    private const float ToastWidth = 340f, ToastHeight = 30f;
+    private static void BuildToast(SLHBackpack bag, Transform root)
+    {
+        GameObject toastObject = new GameObject("Toast", typeof(RectTransform));
+        toastObject.transform.SetParent(root, false);
+        Transform toast = toastObject.transform;
+        toast.localScale = Vector3.one * Unit;
+        Canvas skin = toastObject.AddComponent<Canvas>(); skin.renderMode = RenderMode.WorldSpace; skin.sortingOrder = 22;
+        toastObject.GetComponent<RectTransform>().sizeDelta = new Vector2(ToastWidth, ToastHeight);
+        toastObject.SetActive(false);
+        bag.toast = toastObject;
+        PanelImage(toast, "Edge", 0f, 0f, ToastWidth, ToastHeight, GoldText, SLHGeneratedIcons.Icon("Card"));
+        PanelImage(toast, "Ink", 0f, 0f, ToastWidth - 4f, ToastHeight - 4f, new Color(.06f, .08f, .075f, .94f), null);
+        bag.toastText = PanelText(toast, "Line", -ToastWidth * .5f + 5f, ToastHeight * .5f - 4f, ToastWidth - 10f, 21f, 13, IvoryText, "·", 1);
     }
 
     // An image of the backpack panel, centred at (x, y) of its parent in millimetres, drawn over everything.
