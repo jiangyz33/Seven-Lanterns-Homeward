@@ -22,6 +22,10 @@ public class SLHInteraction : UdonSharpBehaviour
     // A click zone is an invisible trigger volume that stands for something large and clickable, a chapter gate for
     // one: pressing it is the press of that thing's button. Ordinary entrance triggers are walked into, never pressed.
     public bool clickZone;
+    // May be struck with a held weapon in VR: the blade's touch at speed is the press, as a click on it is. So are
+    // the things of the world that a hand would cut or strike: mechanism nodes, an anvil, the fire, a boundary lamp, a
+    // cache. Never what is only words, a seat, a key or a card (2026-12-27).
+    public bool strike;
     // What VRChat shows while the eye or a hand rests on it, for a press that has no caption of its own.
     public string prompt;
     public float interactionRadius = 3f;

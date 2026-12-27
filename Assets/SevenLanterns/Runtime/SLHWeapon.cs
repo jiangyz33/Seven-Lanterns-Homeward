@@ -13,6 +13,9 @@ public class SLHWeapon : UdonSharpBehaviour
     public Transform bladeTip;
     public float swingSpeed = 1.1f;
     public float swingDistance = 0.12f;
+    // How fast the tip must move, in metres a second, for the blade to strike what it touches: a blade laid to rest
+    // on a thing, or carried slowly past it, presses nothing; a cut or a thrust does.
+    public float strikeSpeed = 0.6f;
     // One model for every weapon id (the round shield's id among them, empty); only the equipped one is shown.
     public GameObject[] weaponModels = new GameObject[SLHGame.WeaponCount];
     public ParticleSystem skillEffect;
@@ -32,6 +35,14 @@ public class SLHWeapon : UdonSharpBehaviour
     private Vector3 swingStart;
     private float nextSwing;
     private float swingWindow;
+    // The blow that presses: one a cut on a thing, and not again on the same thing until the blade has left it or come
+    // to rest on it. Another thing met on the way may be struck at once.
+    private bool strikeArmed = true;
+    private SLHInteraction struckThing;
+    private float nextStrike;
+    // What the blade may meet: never the view models, the player layers or pickups, as for the press of the eye
+    // (SLHPlayer.AimMask).
+    private const int StrikeMask = ~((1 << 2) | (1 << 9) | (1 << 10) | (1 << 13) | (1 << 21));
     private bool held;
     // Trigger held: a tap attacks at once, keeping it down casts the skill once the hold is long enough.
     private bool useHeld;
@@ -87,17 +98,23 @@ public class SLHWeapon : UdonSharpBehaviour
         if (gripCollider == null) gripCollider = GetComponent<Collider>();
         if (gripCollider != null && gripCollider.enabled != inVr) gripCollider.enabled = inVr;
         bool firstPerson = player.accepted && !inVr;
-        if (held && player.accepted && inVr && bladeTip != null && !useHeld)
+        if (held && player.accepted && inVr && bladeTip != null)
         {
             Vector3 tip = bladeTip.position;
             float speed = Vector3.Distance(tip, previousTip) / Mathf.Max(0.001f, Time.deltaTime);
-            if (Time.time > swingWindow) { swingStart = previousTip; swingWindow = Time.time + 0.35f; }
-            if (speed >= swingSpeed && Vector3.Distance(tip, swingStart) >= swingDistance && Time.time >= nextSwing)
+            // A real swing strikes at an enemy, but not while the trigger is held: the hold casts the skill.
+            if (!useHeld)
             {
-                nextSwing = Time.time + (player.game.combat != null ? player.game.combat.WeaponCooldown(shownWeapon) : 0.65f);
-                swingStart = tip; swingWindow = Time.time + 0.35f;
-                player.SwingAttack();
+                if (Time.time > swingWindow) { swingStart = previousTip; swingWindow = Time.time + 0.35f; }
+                if (speed >= swingSpeed && Vector3.Distance(tip, swingStart) >= swingDistance && Time.time >= nextSwing)
+                {
+                    nextSwing = Time.time + (player.game.combat != null ? player.game.combat.WeaponCooldown(shownWeapon) : 0.65f);
+                    swingStart = tip; swingWindow = Time.time + 0.35f;
+                    player.SwingAttack();
+                }
             }
+            // What the blade touches, it presses: with the trigger held or not.
+            StrikeFromBlade();
             previousTip = tip;
         }
         // Hold the trigger to cast: the skill goes out by itself once the hold is long enough and the weapon's
@@ -204,6 +221,62 @@ public class SLHWeapon : UdonSharpBehaviour
     {
         t = Mathf.Clamp01(t);
         return t * t * (3f - 2f * t);
+    }
+
+    // The blade against the world: the blade as it stands, from the guard to the tip, and the way the tip came since
+    // the last frame, so that a cut passing through between two frames is seen. What they meet is one of the things a
+    // blow presses (SLHInteraction.strike), and only while the tip moves: slower than half the striking speed the
+    // blade is at rest, and a blade at rest presses nothing. One blow is one press on a thing: the blade must leave
+    // it or come to rest on it before it strikes the same thing again, and never twice within a third of a second;
+    // another thing met on the way, a second node in one sweep, is struck at once. The press is the thing's own,
+    // with every check a click has (SLHPlayer.Struck).
+    public void StrikeFromBlade()
+    {
+        if (!held || bladeTip == null || player == null) return;
+        Vector3 tip = bladeTip.position;
+        float speed = Vector3.Distance(tip, previousTip) / Mathf.Max(0.001f, Time.deltaTime);
+        if (speed < strikeSpeed * 0.5f) { strikeArmed = true; return; }
+        // What the blade meets is looked for first, armed or not: leaving the thing arms the blade again.
+        SLHInteraction thing = null;
+        Vector3 guard = transform.position;
+        if (Vector3.Distance(guard, tip) > 0.05f) thing = StruckAlong(guard, tip);
+        if (thing == null)
+        {
+            Vector3 way = tip - previousTip; float travelled = way.magnitude;
+            if (travelled > 0.005f) thing = StruckAlong(previousTip, tip);
+        }
+        if (thing == null) { strikeArmed = true; struckThing = null; return; }
+        // Another thing than the one last struck may be struck at once: a sweep through two nodes presses both.
+        if (thing != struckThing) strikeArmed = true;
+        if (!strikeArmed || Time.time < nextStrike) return;
+        // Met, but not yet struck: a blade moving at less than the striking speed waits where it is, armed.
+        if (speed < strikeSpeed) return;
+        strikeArmed = false; struckThing = thing; nextStrike = Time.time + 0.35f;
+        player.Struck(thing, tip);
+    }
+
+    // What the blade, taken as a thin capsule from `from` to `to`, lies in or passes into: the nearest thing a blow
+    // presses. Asked of the physics engine as an overlap and not as a ray, for a ray that starts inside a volume
+    // never reports it, and the hand may well be inside the wide volumes of a lamp or a forge (ClientSim, 2026-12-27:
+    // the blade lay in the lamp's volume and a ray met only its pedestal). Nearest by the thing's bounds to the tip:
+    // the thing whose bounds hold the tip is nearest of all.
+    private Collider[] metByBlade = new Collider[32];
+    private SLHInteraction StruckAlong(Vector3 from, Vector3 to)
+    {
+        int found = Physics.OverlapCapsuleNonAlloc(from, to, 0.05f, metByBlade, StrikeMask, QueryTriggerInteraction.Collide);
+        SLHInteraction nearest = null; float nearestDistance = 1e9f;
+        for (int i = 0; i < found && i < metByBlade.Length; i++)
+        {
+            // A result can name a collider that is gone in the same frame (SLHPlayer.AimedButton): it is passed over.
+            Collider struck = metByBlade[i];
+            if (!Utilities.IsValid(struck)) continue;
+            SLHInteraction button = struck.GetComponentInParent<SLHInteraction>();
+            if (button == null || !button.strike) continue;
+            float distance = struck.bounds.SqrDistance(to);
+            if (distance >= nearestDistance) continue;
+            nearest = button; nearestDistance = distance;
+        }
+        return nearest;
     }
 
     public override void OnPickup()

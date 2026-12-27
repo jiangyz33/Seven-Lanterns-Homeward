@@ -74,17 +74,19 @@ public static partial class SevenLanternsWorldBuilder
         // the weapon is called and the backpack opened comes first on each device, then the hand controls and keys.
         // In VR the readout over the raised left hand and the buckle on the belt are the way to both; the shield is a
         // pickup waiting on the back, behind the left shoulder, and the potion bottle hangs on the right hip, apart
-        // from the buckles the left hand reaches for.
-        Board(camp, "Controls", new Vector3(3.5f, 2.9f, -18.2f), new Vector3(0, 90f, 0), "纸鸟 · 操作",
+        // from the buckles the left hand reaches for. And what the blade itself presses in VR: a mechanism node, an
+        // anvil, a lamp, a cache; the board grew by that line.
+        Board(camp, "Controls", new Vector3(3.5f, 3f, -18.2f), new Vector3(0, 90f, 0), "纸鸟 · 操作",
             "<color=#F5C95C>VR</color>　左手抬到胸前　看生命与目标　左腰行囊扣　开行囊\n"
             + "<color=#F5C95C>VR</color>　持武器的手　扳机点按攻击，按住放技能\n"
+            + "<color=#F5C95C>VR</color>　拿着武器　刀刃砍机关 · 铁砧 · 界灯 · 秘藏　等于按下\n"
             + "<color=#F5C95C>VR</color>　背后的盾握姿拿起　手伸到左肩后　拿着它扣扳机格挡\n"
             + "<color=#F5C95C>VR</color>　右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键　闪避\n"
             + "<color=#F5C95C>桌面</color>　武器在手　左键点按钮或攻击，按住放技能\n"
             + "<color=#F5C95C>桌面</color>　J 攻击　K 技能　右键 / L 格挡　H 药　R 扶起\n"
             + "<color=#F5C95C>桌面</color>　F 召唤武器　Tab / B 行囊　1 2 3 快捷位\n"
             + "<color=#F5C95C>桌面</color>　空格　闪避，冲出时无敌",
-            6.4f, 3.1f, Tide, true, 22);
+            6.4f, 3.3f, Tide, true, 22);
 
         // Party row: hint wording, join, leave, resume, then the host's three difficulties. Each half has its board.
         SLHInteraction hintToggle = Button(camp, "HintWording", new Vector3(-8.6f, 1.1f, -12), "» 提示 · 谜语", 26, 0, 0, default(Vector3), 2, 2.8f);
@@ -310,10 +312,12 @@ public static partial class SevenLanternsWorldBuilder
         Part(forge, "ForgeGlow", "Crystal", new Vector3(-2.8f, 1.1f, 1.5f), new Vector3(1.1f, 1.2f, 1.1f), glow);
         Lamp(forge, new Vector3(-3.5f, 0, -.6f));
         if (chapter == 0) return;
+        // The anvil and the fire are struck as well as pressed: in VR the blade's blow on the anvil is the forging,
+        // and on the fire the refining.
         ForgeCaptions[chapter - 1] = Prompt(forge, "ForgeWeapon", new Vector3(0, 1.1f, 1.1f), new Vector3(2.6f, 2.4f, 2.2f), new Vector3(-.1f, 2.3f, 1.1f),
-            "» 锻造 " + GearNames[chapter] + "\n12 " + ShortMaterial(chapter) + " · 3 精粹", 4, chapter, 0, 6f, 2.8f, 2, Ember).caption;
+            "» 锻造 " + GearNames[chapter] + "\n12 " + ShortMaterial(chapter) + " · 3 精粹", 4, chapter, 0, 6f, 2.8f, 2, Ember, null, true).caption;
         RefineCaptions[chapter - 1] = Prompt(forge, "RefineWeapon", new Vector3(-2.8f, 1f, 1.5f), new Vector3(1.8f, 2.2f, 1.8f), new Vector3(-2.8f, 2.3f, 1.5f),
-            "精炼 · 点亮本章的灯后", 5, chapter, 0, 6f, 2.4f, 1, IvoryText).caption;
+            "精炼 · 点亮本章的灯后", 5, chapter, 0, 6f, 2.4f, 1, IvoryText, null, true).caption;
     }
 
     private static void BuildTraining(Transform parent)

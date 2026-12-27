@@ -2698,6 +2698,329 @@ internal static class ScenarioSuite
         Check.True(oldSlot >= 0 && !f.Game.HasWeapon(oldSlot, 10), "A version 1 record owns no crafted equipment");
     }
 
+    // A thing a press or a blow may take, as the generator builds one: an invisible trigger with the adapter on it, a
+    // click zone; `strike` says whether a held blade strikes it (SLHWeapon.StrikeFromBlade).
+    private static UnityEngine.Collider Volume(string name, int action, int argument, int chapter, Vector3 at, SLHPlayer me, RuntimeFixture f, bool strike, out SLHInteraction interaction)
+    {
+        var thing = new GameObject(name);
+        UnityEngine.Collider collider = thing.AddComponent<UnityEngine.Collider>();
+        collider.isTrigger = true;
+        interaction = thing.AddComponent<SLHInteraction>();
+        interaction.game = f.Game; interaction.player = me; interaction.action = action; interaction.argument = argument;
+        interaction.chapter = chapter; interaction.clickZone = true; interaction.strike = strike; interaction.interactionRadius = 5f;
+        thing.transform.position = at;
+        collider.bounds = new UnityEngine.Bounds { center = at, size = Vector3.one * 2f };
+        return collider;
+    }
+
+    // The blade laid as a test wants it, its guard and its tip where given, and its tip having come `travelled` metres
+    // since the frame before, from behind it.
+    private static void LayBlade(SLHWeapon weapon, Vector3 guard, Vector3 tip, float travelled)
+    {
+        weapon.transform.position = guard;
+        weapon.bladeTip.position = tip;
+        typeof(SLHWeapon).GetField("previousTip", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, tip + Vector3.back * travelled);
+    }
+
+    // What the world answers the blade: `collider` met by whatever stretch of it is asked about, or nothing. The
+    // test may read back what was asked: each stretch, from where to where.
+    private static void WorldAnswers(UnityEngine.Collider collider, float distance, System.Collections.Generic.List<Vector3> froms = null, System.Collections.Generic.List<Vector3> tos = null)
+    {
+        UnityEngine.Physics.OverlapResult = (from, to, radius) =>
+        {
+            if (froms != null) froms.Add(from);
+            if (tos != null) tos.Add(to);
+            return collider != null ? new[] { collider } : null;
+        };
+    }
+
+    [Scenario("Striking with the blade: in VR what a held weapon touches at speed is pressed — a mechanism node, the anvil, the fire, a lamp, a cache — and nothing else is")]
+    private static void BladeStrike()
+    {
+        // In a headset the traveller swings at a vine knot and nothing happens: a node was reached by pointing the
+        // controller at it and pulling the trigger (2026-12-27, in a headset). Now the blade's blow is the press.
+        var f = new RuntimeFixture(); f.StartSolo();
+        f.Owner.inVR = true;
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        UnityEngine.AudioSource audio = Feedback(me);
+        var weaponObject = new GameObject("The held weapon");
+        VRC.SDK3.Components.VRCPickup pickup = weaponObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
+        SLHWeapon weapon = weaponObject.AddComponent<SLHWeapon>();
+        weapon.player = me; weapon.pickup = pickup; me.weapon = weapon;
+        weaponObject.AddComponent<UnityEngine.Collider>();
+        weapon.bladeTip = new GameObject("Tip").transform; weapon.bladeTip.parent = weaponObject.transform;
+        HeadlessWorld.Invoke(weapon, "Start");
+        me.partyText = new GameObject("HUD party line").AddComponent<UnityEngine.UI.Text>();
+        f.Summon(f.Owner, 0); f.Step(0.3);
+        VRC_Pickup.PickupHand right = VRC_Pickup.PickupHand.Right, left = VRC_Pickup.PickupHand.Left;
+
+        // The route as far as the forge, and the chapter's weapon forged: from here the first node pressed brings the
+        // party on. The traveller stands a step from the first node, the blade reaching into it. A weapon comes to
+        // float before its owner when it is called for, and is taken up by a hand: so here, after the fights.
+        f.ReachForge(1);
+        f.Action(f.Owner, 4, 1);
+        f.Step(0.5);
+        Check.Equal(4, f.Game.stage, "The party waits at the forge's stage until a node is pressed");
+        SLHInteraction node;
+        UnityEngine.Collider nodeCollider = Volume("PuzzleNode_0", 6, 0, 1, f.Game.NodePosition(0), me, f, true, out node);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 1.2f);
+        Vector3 guard = f.Owner.Position + Vector3.up, tip = guard + Vector3.forward;
+        pickup.IsHeld = true; weapon.OnPickup();
+
+        // A cut: the tip came twelve centimetres this frame (six metres a second). It is the press of the node.
+        WorldAnswers(nodeCollider, .4f);
+        f.Step(0.02);
+        LayBlade(weapon, guard, tip, .12f);
+        int clicks = Heard(audio, "Click"), hits = Heard(audio, "Hit"), rights = Felt(f.Owner.playerId, right), lefts = Felt(f.Owner.playerId, left);
+        weapon.StrikeFromBlade();
+        Check.Equal(5, f.Game.stage, "A cut that meets the first node brings the party on, as a press does");
+        Check.Equal(1, f.Game.puzzleStep, "And counts as the first of the mechanism");
+        Check.Equal(1, f.Game.puzzleMask, "Its node is lit");
+        Check.Equal("机关响应了。", f.Game.notice, "With the authority's own word for a node that answered");
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The blow is the thing's own press: its click answers");
+        Check.Equal(hits + 1, Heard(audio, "Hit"), "And the bite of a hit");
+        Check.Equal(rights + 1, Felt(f.Owner.playerId, right), "Felt in the hand that holds the weapon");
+        Check.Equal(lefts, Felt(f.Owner.playerId, left), "And not in the other");
+        Check.Near(UnityEngine.Time.time, me.lastInteract, "The press is remembered, so the same instant is not also a swing");
+
+        // One blow is one press: a blade that stays in the thing and shakes about strikes no more.
+        f.Step(0.6);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "A blade that stays in the thing and shakes presses nothing more");
+        Check.Equal(1, f.Game.puzzleStep, "And the mechanism is where it was");
+
+        // Laid to rest on the thing, it presses nothing; and coming to rest arms it again, so the next cut presses.
+        LayBlade(weapon, guard, tip, .01f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "A blade laid to rest on the thing presses nothing");
+        f.Step(0.5);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 2, Heard(audio, "Click"), "Coming to rest on it arms the blade again: the next cut presses");
+        Check.Equal("这里没有响应。换个节点试试。", f.Game.notice, "What the authority makes of a second blow on a node out of turn is its own, as of a second press");
+        Check.Equal(1, f.Game.puzzleStep, "Nothing of the mechanism is undone by it");
+
+        // Leaving the thing arms it too. Then a blade that moves, but slower than a cut, waits where it is, armed:
+        // neither pressing nor forgetting; and a cut that follows presses.
+        WorldAnswers(null, 0f);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 2, Heard(audio, "Click"), "A blade in the air presses nothing");
+        WorldAnswers(nodeCollider, .4f);
+        f.Step(0.5);
+        LayBlade(weapon, guard, tip, .04f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 2, Heard(audio, "Click"), "A blade that moves slower than a cut, four tenths of a metre a second, presses nothing");
+        LayBlade(weapon, guard, tip, .061f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 3, Heard(audio, "Click"), "And still armed: the cut that follows, without leaving, presses");
+
+        // The rays that were asked: one along the blade as it stands, from the guard to a little past the tip.
+        var froms = new System.Collections.Generic.List<Vector3>(); var tos = new System.Collections.Generic.List<Vector3>();
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        WorldAnswers(nodeCollider, .4f, froms, tos);
+        f.Step(0.5);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(1, froms.Count, "With the thing under the blade as it stands, one stretch of it is asked about");
+        Check.Position(guard, froms[0], "From the guard");
+        Check.Position(tip, tos[0], "To the tip");
+        Check.Equal(clicks + 4, Heard(audio, "Click"), "And it presses");
+
+        // A cut that passes through between two frames: the blade as it stands has gone by the thing, but the way the
+        // tip came since the frame before is asked too.
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        froms.Clear(); tos.Clear();
+        // The tip came thirty centimetres: its way starts at tip − 0.3, which is past the guard by 0.7 m. Only that
+        // stretch is answered: the blade as it stands has gone by the thing.
+        UnityEngine.Physics.OverlapResult = (from, to, radius) =>
+        {
+            froms.Add(from); tos.Add(to);
+            return from.z > guard.z + .5f ? new[] { nodeCollider } : null;
+        };
+        f.Step(0.5);
+        LayBlade(weapon, guard, tip, .3f); weapon.StrikeFromBlade();
+        Check.Equal(2, froms.Count, "Two stretches are asked about: the blade as it stands, then the way the tip came");
+        Check.Position(tip, tos[0], "The blade's stretch ends at the tip");
+        Check.Position(tip + Vector3.back * .3f, froms[1], "The way's stretch starts where the tip was");
+        Check.Position(tip, tos[1], "And ends where it is");
+        Check.Equal(clicks + 5, Heard(audio, "Click"), "A cut that passes through between two frames presses");
+
+        // Of two things under the blade, the nearer is pressed. And a hit that names a collider already gone is passed over.
+        // The traveller between the two nodes, within the four and a half metres the authority allows each.
+        SLHInteraction second;
+        UnityEngine.Collider secondCollider = Volume("PuzzleNode_1", 6, 1, 1, f.Game.NodePosition(1), me, f, true, out second);
+        f.Owner.Position = (f.Game.NodePosition(0) + f.Game.NodePosition(1)) * .5f;
+        // Both lie under the blade; the second's bounds hold the tip, the first's are a little off it.
+        secondCollider.bounds = new UnityEngine.Bounds { center = tip, size = Vector3.one };
+        UnityEngine.Physics.OverlapResult = (from, to, radius) => new[] { null, nodeCollider, secondCollider };
+        f.Step(0.5);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(2, f.Game.puzzleStep, "Of two things under the blade the nearer is pressed: the second node, in its turn");
+        Check.Equal(6, f.Game.stage, "So the mechanism is done and the sanctuary opens");
+        Check.Equal("近路和圣所已开启。", f.Game.notice, "With the authority's word for it");
+        UnityEngine.Physics.OverlapResult = null;
+
+        // It is the thing's own press, with every check a click has: from seven metres off, past the six the node's
+        // press allows, the blade in the thing presses nothing. (The party is led to the sanctuary as the mechanism
+        // is done, so the traveller is set down at that distance after, not before.)
+        f.Step(0.5);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 7f);
+        WorldAnswers(nodeCollider, .4f);
+        LayBlade(weapon, f.Owner.Position + Vector3.up, f.Owner.Position + Vector3.up + Vector3.forward, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 6, Heard(audio, "Click"), "Seven metres from the thing, the blade's blow is no press: the press's own reach holds");
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 1.2f);
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 1.2f);
+
+        // Not in the hand, it is no blade: let go, the same cut presses nothing.
+        weapon.OnDrop(); f.Step(0.5);
+        WorldAnswers(nodeCollider, .4f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 6, Heard(audio, "Click"), "A weapon let go strikes nothing, wherever it lies");
+        WorldAnswers(null, 0f); pickup.IsHeld = true; weapon.OnPickup(); f.Step(0.5);
+
+        // Nor without a summoned weapon, nor downed, nor with the backpack open: the hand is choosing, not striking.
+        // A weapon put away is let go too; the hand is forced onto it here, a state the runtime never makes by itself,
+        // so that the guard on the summoned state is the one examined.
+        f.Rpc(f.Owner, "RequestDismiss"); f.Step(0.3);
+        Check.True(!f.Game.weaponOut[0], "The weapon is put away");
+        pickup.IsHeld = true; weapon.OnPickup();
+        WorldAnswers(nodeCollider, .4f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 6, Heard(audio, "Click"), "With no weapon out nothing is struck");
+        // Out of the thing for a moment, the blade is armed again.
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        f.Summon(f.Owner, 0); f.Step(0.3);
+        // Called for, the weapon comes to float before its owner: taken up again.
+        pickup.IsHeld = true; weapon.OnPickup(); f.Step(0.3);
+        f.Game.health[0] = 0; f.Step(0.5);
+        WorldAnswers(nodeCollider, .4f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 6, Heard(audio, "Click"), "A downed traveller strikes nothing");
+        // Out of the thing for a moment, the blade is armed again.
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        f.Game.health[0] = f.Game.MaxHealth(0); f.Step(0.5);
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        typeof(SLHBackpack).GetField("open", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(bag, true);
+        WorldAnswers(nodeCollider, .4f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(clicks + 6, Heard(audio, "Click"), "With the backpack open the blade presses nothing");
+        typeof(SLHBackpack).GetField("open", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(bag, false);
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+
+        // What is only words, a seat, a key, a card or a board is pressed, never struck: the blade through each presses nothing.
+        int[] pressedOnly = { 3, 8, 22, 21, 31, 29, 25, 0, 2, 13 };
+        f.Step(0.5);
+        for (int i = 0; i < pressedOnly.Length; i++)
+        {
+            SLHInteraction words;
+            UnityEngine.Collider wordsCollider = Volume("Pressed only " + pressedOnly[i], pressedOnly[i], 0, 1, f.Game.NodePosition(0), me, f, false, out words);
+            WorldAnswers(wordsCollider, .3f);
+            LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+            Check.Equal(clicks + 6, Heard(audio, "Click"), "The blade through a thing that is only pressed (action " + pressedOnly[i] + ") presses nothing");
+            WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+            f.Step(0.4);
+        }
+
+        // A cache is struck open: the secret of the chapter, standing on its own anchor, within the five metres its press allows.
+        SLHInteraction cache;
+        UnityEngine.Collider cacheCollider = Volume("CollectCurrent", 17, 0, 1, f.Game.PuzzleNodePosition(6), me, f, true, out cache);
+        f.Owner.Position = f.Game.PuzzleNodePosition(6) + new Vector3(0, 0, 1.2f);
+        guard = f.Owner.Position + Vector3.up; tip = guard + Vector3.forward;
+        // Frame by frame, as the runtime runs it: the weapon's own Update finds the blade in the thing and presses.
+        WorldAnswers(cacheCollider, .4f);
+        f.Step(0.02);
+        LayBlade(weapon, guard, tip, .12f);
+        HeadlessWorld.Invoke(weapon, "Update");
+        Check.Equal(1, f.Game.collectibleMasks[0] & 1, "Frame by frame, the blade in the cache opens it");
+        Check.Equal("守灯手记已记录。", f.Game.notice, "With the authority's word for a cache taken");
+        Check.Equal(clicks + 7, Heard(audio, "Click"), "One press");
+        HeadlessWorld.Invoke(weapon, "Update");
+        Check.Equal(clicks + 7, Heard(audio, "Click"), "And the frame after, with the blade at rest in it, no second");
+
+        // With the trigger held, for a cast: the blade still presses what it strikes. The trigger itself points at
+        // nothing here: its press is no press.
+        SLHInteraction echo;
+        UnityEngine.Collider echoCollider = Volume("CollectReturn", 17, 1, 1, f.Game.PuzzleNodePosition(7), me, f, true, out echo);
+        WorldAnswers(null, 0f);
+        weapon.OnPickupUseDown();
+        f.Step(0.5);
+        f.Owner.Position = f.Game.PuzzleNodePosition(7) + new Vector3(0, 0, 1.2f);
+        guard = f.Owner.Position + Vector3.up; tip = guard + Vector3.forward;
+        WorldAnswers(echoCollider, .4f);
+        LayBlade(weapon, guard, tip, .12f);
+        HeadlessWorld.Invoke(weapon, "Update");
+        Check.Equal("这处回响还锁着，需要 炉心锤 才能打开。", f.Game.notice, "With the trigger held the blade still presses: the old echo answers as a press does, and the authority says what it waits for");
+        Check.Equal(clicks + 8, Heard(audio, "Click"), "One press");
+        weapon.OnPickupUseUp();
+
+        // On desktop the blade is a view model that follows the eye: nothing is struck frame by frame, whatever the hand is taken to hold.
+        f.Owner.inVR = false;
+        WorldAnswers(null, 0f); f.Step(0.5); LayBlade(weapon, guard, tip, .12f);
+        f.Game.collectibleMasks[0] = 0;
+        WorldAnswers(cacheCollider, .4f);
+        HeadlessWorld.Invoke(weapon, "Update");
+        Check.Equal(0, f.Game.collectibleMasks[0] & 1, "On desktop the view model strikes nothing");
+        Check.True(me.partyText.text.Contains("左键 / J 攻击") && !me.partyText.text.Contains("刀刃碰到机关"), "And the HUD line names the keys, not the blade's press");
+        f.Owner.inVR = true; f.Step(0.3);
+        Check.True(me.partyText.text.Contains("刀刃碰到机关 · 铁砧 · 界灯 · 秘藏"), "In VR the HUD line says that the blade presses what it strikes");
+
+        // Held in the left hand, the bite is felt in the left.
+        pickup.currentHand = VRC_Pickup.PickupHand.Left; f.Step(0.5);
+        WorldAnswers(null, 0f); LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        WorldAnswers(echoCollider, .4f); rights = Felt(f.Owner.playerId, right); lefts = Felt(f.Owner.playerId, left);
+        LayBlade(weapon, guard, tip, .12f); weapon.StrikeFromBlade();
+        Check.Equal(lefts + 1, Felt(f.Owner.playerId, left), "Held in the left hand, the blow is felt in the left");
+        Check.Equal(rights, Felt(f.Owner.playerId, right), "And not in the right");
+        pickup.currentHand = VRC_Pickup.PickupHand.Right;
+        UnityEngine.Physics.OverlapResult = null;
+
+        // The anvil and the fire: a blow on the anvil forges, a blow on the fire refines, as the words over them do.
+        var g = new RuntimeFixture(); g.StartSolo();
+        g.Owner.inVR = true;
+        SLHPlayer mine = g.Clients[g.Owner.playerId];
+        var anvilWeapon = new GameObject("The held weapon at the anvil");
+        VRC.SDK3.Components.VRCPickup anvilPickup = anvilWeapon.AddComponent<VRC.SDK3.Components.VRCPickup>();
+        SLHWeapon hammer = anvilWeapon.AddComponent<SLHWeapon>();
+        hammer.player = mine; hammer.pickup = anvilPickup; mine.weapon = hammer;
+        anvilWeapon.AddComponent<UnityEngine.Collider>();
+        hammer.bladeTip = new GameObject("Tip").transform; hammer.bladeTip.parent = anvilWeapon.transform;
+        HeadlessWorld.Invoke(hammer, "Start");
+        g.ReachForge(1);
+        g.Summon(g.Owner, 0); g.Step(0.3);
+        anvilPickup.IsHeld = true; hammer.OnPickup();
+        g.Step(0.5);
+        Vector3 anvilGuard = g.Owner.Position + Vector3.up, anvilTip = anvilGuard + Vector3.forward;
+        SLHInteraction anvil, fire;
+        UnityEngine.Collider anvilCollider = Volume("ForgeWeapon", 4, 1, 0, g.Owner.Position, mine, g, true, out anvil);
+        UnityEngine.Collider fireCollider = Volume("RefineWeapon", 5, 1, 0, g.Owner.Position, mine, g, true, out fire);
+        UnityEngine.AudioSource anvilAudio = Feedback(mine);
+        int forged = Heard(anvilAudio, "Click");
+        WorldAnswers(fireCollider, .4f); LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        Check.True(!g.Game.HasWeapon(0, 1), "A blow on the fire forges nothing: it is the fire's, and waits for the lamp");
+        Check.Equal(forged + 1, Heard(anvilAudio, "Click"), "But it is a press all the same");
+        WorldAnswers(null, 0f); g.Step(0.5); LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        WorldAnswers(anvilCollider, .4f);
+        LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        Check.True(g.Game.HasWeapon(0, 1), "A blow on the anvil forges the chapter's weapon, as its word does");
+        Check.Equal("芽纹剑 已锻造。往下一间房走，去触发机关。", g.Game.notice, "With the forge's own word");
+        UnityEngine.Physics.OverlapResult = null;
+        // Forging puts the new weapon where the old one was: it comes to float before its owner, and is taken up again.
+        g.Step(0.5);
+        anvilPickup.IsHeld = true; hammer.OnPickup();
+        // The lamp of the chapter lit for this traveller, and fibre enough on them: the fire's own conditions.
+        g.Game.clearMasks[0] |= 1; g.Game.materials[0] += 20;
+        WorldAnswers(null, 0f); LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        WorldAnswers(fireCollider, .4f);
+        LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        Check.Equal("芽纹剑 已精炼。", g.Game.notice, "With the lamp lit, a blow on the fire refines it, as its word does");
+
+        // The boundary lamp, once the guardian is quiet: a blow on it relights it.
+        g.Game.stage = 8; g.Game.lampLit = false;
+        SLHInteraction lamp;
+        UnityEngine.Collider lampCollider = Volume("RepairBoundaryLamp", 7, 0, 1, g.Owner.Position, mine, g, true, out lamp);
+        UnityEngine.Physics.OverlapResult = null;
+        g.Step(0.5);
+        anvilPickup.IsHeld = true; hammer.OnPickup();
+        WorldAnswers(null, 0f); LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        WorldAnswers(lampCollider, .4f);
+        LayBlade(hammer, anvilGuard, anvilTip, .12f); hammer.StrikeFromBlade();
+        Check.True(g.Game.lampLit, "A blow on the boundary lamp relights it, as its word does");
+        Check.True(g.Game.notice.StartsWith("界灯重燃。", StringComparison.Ordinal), "With the authority's own word");
+        UnityEngine.Physics.OverlapResult = null;
+    }
+
     [Scenario("Summon: one weapon at a time, called for by its owner, and nothing struck until it is")]
     private static void SummonAndQuickBar()
     {

@@ -153,7 +153,18 @@ namespace UnityEngine
     public class MeshFilter : Component { public Mesh sharedMesh; }
     public class MeshRenderer : Renderer { }
     public class LineRenderer : Renderer { public int positionCount; public float widthMultiplier; public float startWidth, endWidth; public Color startColor, endColor; public Vector3[] positions = new Vector3[16]; public void SetPosition(int index, Vector3 position) { if (index >= 0 && index < positions.Length) positions[index] = position; } public Vector3 GetPosition(int index) { return index >= 0 && index < positions.Length ? positions[index] : Vector3.zero; } }
-    public class Collider : Component { public bool enabled = true; public bool isTrigger; }
+    public class Collider : Component { public bool enabled = true; public bool isTrigger; public Bounds bounds; }
+    // A box in the world as Unity reports a collider's: its centre and size, and how far a point lies off it (0 within).
+    public struct Bounds
+    {
+        public Vector3 center, size;
+        public float SqrDistance(Vector3 point)
+        {
+            Vector3 half = size * 0.5f, off = point - center;
+            float x = Mathf.Max(Mathf.Abs(off.x) - half.x, 0f), y = Mathf.Max(Mathf.Abs(off.y) - half.y, 0f), z = Mathf.Max(Mathf.Abs(off.z) - half.z, 0f);
+            return x * x + y * y + z * z;
+        }
+    }
     public class ParticleSystem : Component
     {
         public bool isPlaying; public int emitted;
@@ -211,6 +222,16 @@ namespace UnityEngine
             if (laid != null) return laid;
             RaycastHit? value = RaycastResult?.Invoke(origin, direction, maxDistance);
             return value.HasValue ? new[] { value.Value } : new RaycastHit[0];
+        }
+        // What a thin capsule from one point to another lies in, as a test lays it out; one of them may be gone.
+        public static Func<Vector3, Vector3, float, Collider[]> OverlapResult;
+        public static int OverlapCapsuleNonAlloc(Vector3 point0, Vector3 point1, float radius, Collider[] results, int mask, QueryTriggerInteraction trigger)
+        {
+            Collider[] met = OverlapResult?.Invoke(point0, point1, radius);
+            if (met == null) return 0;
+            int count = Math.Min(met.Length, results.Length);
+            for (int i = 0; i < count; i++) results[i] = met[i];
+            return count;
         }
     }
 }
@@ -443,7 +464,7 @@ internal static class HeadlessWorld
         FailNextSerialization = false; Networking.LocalPlayer = null; Networking.IsClogged = false;
         VRC.SDK3.UdonNetworkCalling.NetworkCalling.CallingPlayer = null;
         VRC.SDK3.UdonNetworkCalling.NetworkCalling.InNetworkCall = false;
-        Physics.RaycastResult = null; Physics.RaycastAllResult = null; Physics.LinecastResult = null;
+        Physics.RaycastResult = null; Physics.RaycastAllResult = null; Physics.LinecastResult = null; Physics.OverlapResult = null;
         Input.MouseDownQueued = false; Input.MouseUpQueued = false; Input.RightHeld = false; Input.KeysDown.Clear();
         VRC.SDK3.Persistence.PlayerData.Strings.Clear();
     }

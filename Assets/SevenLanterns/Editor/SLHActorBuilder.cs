@@ -53,6 +53,8 @@ public static partial class SevenLanternsWorldBuilder
         weapon = Proxy<SLHWeapon>(pickupRoot.gameObject); weapon.player = player; weapon.pickup = pickup;
         weapon.bladeTip = Group(pickupRoot, "BladeTip", new Vector3(0, 0, 1.05f));
         weapon.swingSpeed = 1.1f; weapon.swingDistance = .12f;
+        // The speed at which the blade's touch on a thing a blow presses (SLHInteraction.strike) is a blow (SLHWeapon.StrikeFromBlade).
+        weapon.strikeSpeed = .6f;
         // Twenty-two places: the traveller's set, the seven chapter weapons, the twelve crafted pieces, the round shield's
         // id left empty (it rides in the left hand on its own), and the hidden staff.
         GameObject[] models = new GameObject[SLHGame.WeaponCount];

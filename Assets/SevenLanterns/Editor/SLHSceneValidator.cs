@@ -267,6 +267,8 @@ public static class SLHSceneValidator
         // Six puzzle nodes in every chapter (42) and only the guardian stations each fight uses (28).
         Require(nodeInteractions == 70, errors, "Expected 70 node interactions, 42 puzzle and 28 guardian; found " + nodeInteractions + ".");
         Require(shortcutInteractions == 14, errors, "Expected 14 fixed shortcut interactions; found " + shortcutInteractions + ".");
+        // What a held blade strikes in VR, and nothing else (SLHWeapon.StrikeFromBlade; 2026-12-27).
+        ValidateStrikes(interactions, errors);
         // One of each camp control, and the same controls in every chapter.
         int[] campOnce = { 0, 1, 3, 9, 11, 12, 15, 26 };
         foreach (int action in campOnce) Require(campActions[action] == 1, errors, "The camp needs exactly one action " + action + " control; found " + campActions[action] + ".");
@@ -924,6 +926,14 @@ public static class SLHSceneValidator
         BoxCollider weaponGrip = weaponPickup != null ? weaponPickup.GetComponent<BoxCollider>() : null;
         Require(weaponGrip != null && Vector3.Distance(weaponGrip.size, new Vector3(.24f, .3f, .22f)) < .001f,
             errors, "The weapon's grip collider must be enlarged to 0.24 × 0.30 × 0.22 m for a controller to reach.");
+        // A blade to strike with: the line the runtime holds against what it strikes runs from the guard to the tip,
+        // which stands half a metre and more ahead of it; and a speed at which a touch is a blow, neither one a blade
+        // at rest reaches nor one a slow cut falls short of.
+        Require(weapon != null && weapon.bladeTip != null && weapon.bladeTip.IsChildOf(weapon.transform)
+            && Vector3.Distance(weapon.bladeTip.position, weapon.transform.position) >= .5f,
+            errors, "The weapon's bladeTip must be a child of the pickup, half a metre and more ahead of its guard: the blade held against what it strikes runs from the guard to it.");
+        Require(weapon != null && weapon.strikeSpeed >= .2f && weapon.strikeSpeed <= 1.2f,
+            errors, "SLHWeapon.strikeSpeed must be between 0.2 and 1.2 m/s: slower, a blade laid to rest on a thing would press it; faster, a slow cut would not count. It is " + (weapon != null ? weapon.strikeSpeed.ToString("0.00") : "not set") + ".");
         SLHGear[] belt = world.GetComponentsInChildren<SLHGear>(true);
         Require(belt.Length == 4, errors, "Expected four belt items, the potion, the slot buckle, the rescue buckle and the backpack's buckle; found " + belt.Length + ".");
         bool[] beltKinds = new bool[4];
@@ -1899,6 +1909,33 @@ public static class SLHSceneValidator
             return;
         }
         for (int i = 0; i < values.Length; i++) Require(values[i] != null, errors, name + "[" + i + "] is missing.");
+    }
+
+    // The things a held blade strikes in VR, and no others: the mechanism nodes (action 6), the anvil's words (4), the
+    // fire's (5), the boundary lamps (7) and the caches (17), 105 in all. Each stands where the blade's ray looks (the
+    // Default layer: the ray leaves out the layers of the view models, the players and the pickups, as the press of
+    // the eye does) and is wide enough for a tip to find: an invisible trigger box a metre and a half and more across.
+    // What is only words, a seat, a key or a card must not be struck: a swing beside it would press it.
+    private static void ValidateStrikes(SLHInteraction[] interactions, List<string> errors)
+    {
+        int things = 0, marked = 0;
+        foreach (SLHInteraction interaction in interactions)
+        {
+            bool thing = interaction.action == 4 || interaction.action == 5 || interaction.action == 6 || interaction.action == 7 || interaction.action == 17;
+            if (thing) things++;
+            if (thing && !interaction.strike)
+                Fail(errors, Path(interaction.transform) + " is a thing a held blade strikes in VR (action " + interaction.action + "), and is not marked to be struck.");
+            if (!thing && interaction.strike)
+                Fail(errors, Path(interaction.transform) + " is pressed and never struck (action " + interaction.action + "), and is marked to be struck.");
+            if (!interaction.strike) continue;
+            marked++;
+            Require(interaction.gameObject.layer == 0, errors, Path(interaction.transform) + " takes a blade's blow and must stand on the Default layer, where the blade looks; it is on layer " + interaction.gameObject.layer + ".");
+            BoxCollider box = interaction.GetComponent<BoxCollider>();
+            Vector3 size = box != null ? Vector3.Scale(box.size, box.transform.lossyScale) : Vector3.zero;
+            Require(box != null && box.isTrigger && Mathf.Min(size.x, Mathf.Min(size.y, size.z)) >= 1.5f,
+                errors, Path(interaction.transform) + " takes a blade's blow and must be an invisible trigger box a metre and a half and more across; it is " + size.ToString("0.0") + ".");
+        }
+        Require(things == 105 && marked == 105, errors, "105 things take a blade's blow in VR: 70 mechanism nodes, 7 anvils, 7 fires, 7 boundary lamps and 14 caches; " + things + " stand, " + marked + " are marked.");
     }
 
     private static void Require(bool condition, List<string> errors, string message)

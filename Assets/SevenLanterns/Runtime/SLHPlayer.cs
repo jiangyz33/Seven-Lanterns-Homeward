@@ -1179,6 +1179,22 @@ public class SLHPlayer : UdonSharpBehaviour
         Pulse(VRC_Pickup.PickupHand.Right, .1f, .85f);
     }
 
+    // The blade has met one of the things a blow presses (SLHInteraction.strike; found by SLHWeapon in VR). The blow
+    // is the press: it goes by the thing's own Interact, with every check a click has — how far off the traveller
+    // stands, the stage, the quarter second between presses — and it is remembered as a press, so it is not also a
+    // swing. What it feels like: the bite of a hit in the hand that holds the weapon, and a spark where the blade met.
+    public void Struck(SLHInteraction thing, Vector3 at)
+    {
+        if (!accepted || localSlot < 0 || thing == null || !thing.strike) return;
+        if (game.health[localSlot] <= 0 || BackpackOpen() || !game.weaponOut[localSlot]) return;
+        thing.Interact();
+        bool leftHand = weapon != null && Utilities.IsValid(weapon.pickup) && weapon.pickup.currentHand == VRC_Pickup.PickupHand.Left;
+        Play(soundHit, 1f);
+        Pulse(leftHand ? VRC_Pickup.PickupHand.Left : VRC_Pickup.PickupHand.Right, .1f, .85f);
+        if (combatFX != null) combatFX.Strike(weapon != null ? weapon.ShownWeapon() : 0, at);
+        if (weapon != null && weapon.hitEffect != null) { weapon.hitEffect.transform.position = at; weapon.hitEffect.Emit(12); }
+    }
+
     public int FindTarget(bool fromBlade)
     {
         if (!accepted || game.combat == null) return -1;
@@ -1363,10 +1379,11 @@ public class SLHPlayer : UdonSharpBehaviour
             // backpack opened comes first, then the hand controls, and the dash has a line of its own. On desktop the
             // left button does what the trigger does, so it is named first; running is VRChat's own and needs no key
             // of the world's. In VR these lines are the camp's operation board's to show: the HUD itself is hidden.
+            // In VR the blade presses what it strikes, where on desktop the eye points at it.
             VRCPlayerApi me = Networking.LocalPlayer;
             bool vr = Utilities.IsValid(me) && me.IsUserInVR();
             string controls = Soft(vr
-                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　拿着盾的手　扳机格挡（盾在背后左肩后，伸手到肩后握姿拿起）\n右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
+                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　刀刃碰到机关 · 铁砧 · 界灯 · 秘藏就是按下　拿着盾的手　扳机格挡（盾在背后左肩后，伸手到肩后握姿拿起）\n右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
                 : "左键 / J 攻击　右键 / L 格挡　K 技能　H 药　R 扶起　F 召唤\nTab / B 行囊　1 2 3 快捷位　空格 闪避　按住 Shift 跑步");
             partyText.text = party.Length > 0 ? party + "\n" + controls : controls;
         }

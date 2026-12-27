@@ -160,7 +160,8 @@ public static partial class SevenLanternsWorldBuilder
         SLHGeneratedArt.Prop(lit,"PoolQuad",new Vector3(0,.05f,0),Vector3.zero,new Vector3(20f,1f,20f),SLHGeneratedArt.Overlay("GroundLight_Lamp",SLHGeneratedArt.AdditiveShaderName,new Color(.74f,.45f,.17f),"LightPool"),false);
         Part(lamp,"BoundaryLampCrown","Ring",new Vector3(0,3.2f,0),new Vector3(2.1f,1.2f,2.1f),gold);
         Transform lampUse=Group(lamp,"LampUse"); lampUse.gameObject.SetActive(false); LampZones[chapter-1]=lampUse.gameObject;
-        Prompt(lampUse,"RepairBoundaryLamp",new Vector3(0,1.6f,-.4f),new Vector3(3.2f,3.4f,3.8f),new Vector3(0,1.8f,-2.6f),"» 修复界灯",7,0,chapter,6f,2.6f,1,Jade);
+        // The lamp is struck as well as pressed: the blade's blow on it is the repair, in VR.
+        Prompt(lampUse,"RepairBoundaryLamp",new Vector3(0,1.6f,-.4f),new Vector3(3.2f,3.4f,3.8f),new Vector3(0,1.8f,-2.6f),"» 修复界灯",7,0,chapter,6f,2.6f,1,Jade,null,true);
         Prompt(lampUse,"ReturnAfterVictory",new Vector3(3.6f,1.1f,-1.6f),new Vector3(2f,2.2f,2f),new Vector3(3.6f,1.7f,-1.6f),"» 回营地",8,0,chapter,5f,2.2f,1,Slate);
     }
 
@@ -458,9 +459,11 @@ public static partial class SevenLanternsWorldBuilder
         if(boss) { bossNodeOff[visualIndex]=off.gameObject; bossNodeOn[visualIndex]=on.gameObject; }
         else { nodeOff[visualIndex]=off.gameObject; nodeOn[visualIndex]=on.gameObject; }
         // The volume that takes the press belongs to the unsolved look, and goes away with it: a swing at an enemy
-        // standing over the solved node is not swallowed by it. The name hangs under the anchor, and stays.
+        // standing over the solved node is not swallowed by it. The name hangs under the anchor, and stays. The node
+        // is struck as well as pressed: in VR the blade's blow on it is the press, and the volume gone with the
+        // unsolved look takes no second blow.
         return Prompt(off,(boss?"BossNode_":"PuzzleNode_")+n,new Vector3(0,1.1f,0),new Vector3(1.8f,2.2f,1.8f),new Vector3(0,2.05f,0),
-            game.NodeCaption(chapter,n,boss,false),6,n,chapter,5f,2.2f,1,IvoryText,anchor);
+            game.NodeCaption(chapter,n,boss,false),6,n,chapter,5f,2.2f,1,IvoryText,anchor,true);
     }
 
     // What a node shows about itself before it is touched, grown from its stone. The mechanism's riddle points at these cues.
@@ -517,7 +520,7 @@ public static partial class SevenLanternsWorldBuilder
             Box(visual,"AbilityLockLintel",new Vector3(0,2.4f,1.2f),new Vector3(2.9f,.4f,.5f),accent);
         }
         HintNote(visual,returning?"ReturnSecretHint":"SecretHint",new Vector3(0,3.25f,1.3f),returning?17:12,chapter,Violet,NoteReach);
-        Prompt(visual,returning?"CollectReturn":"CollectCurrent",new Vector3(0,1.1f,0f),new Vector3(2.4f,2.4f,2.4f),new Vector3(0,1.7f,-.4f),returning?"» 开启":"» 打开",17,returning?1:0,chapter,6f,2.2f,1,Violet);
+        Prompt(visual,returning?"CollectReturn":"CollectCurrent",new Vector3(0,1.1f,0f),new Vector3(2.4f,2.4f,2.4f),new Vector3(0,1.7f,-.4f),returning?"» 开启":"» 打开",17,returning?1:0,chapter,6f,2.2f,1,Violet,null,true);
     }
 }
 #endif

@@ -20,7 +20,7 @@ using VRC.Udon;
 public static partial class SevenLanternsWorldBuilder
 {
     public const string ScenePath = "Assets/SevenLanterns/Scenes/Generated/SevenLanternsHomeward.unity";
-    public const string GeneratorVersion = "2026.12.27.1";
+    public const string GeneratorVersion = "2026.12.27.2";
     private static GameObject world, persistent;
     private static SLHGame game;
     private static SLHPlayer player;
@@ -763,14 +763,16 @@ public static partial class SevenLanternsWorldBuilder
     // authority may rewrite, and VRChat's own Use prompt.
     // The width a caller gives is for glyphs of 10 em, and grows with the glyphs. The words hang under the volume,
     // unless `wordsParent` is given: for a thing whose volume goes away while its name should stay.
+    // `strike`: a thing of the world that a held blade strikes in VR, and the blow is the press (SLHWeapon): a
+    // mechanism node, an anvil, the fire, a boundary lamp, a cache. What is only words is pressed, never struck.
     private static SLHInteraction Prompt(Transform parent, string name, Vector3 volumeAt, Vector3 volumeSize, Vector3 wordsAt, string caption,
-        int action, int argument, int chapter, float radius, float width, int lines, Color colour, Transform wordsParent = null)
+        int action, int argument, int chapter, float radius, float width, int lines, Color colour, Transform wordsParent = null, bool strike = false)
     {
         GameObject zone = Group(parent, name, volumeAt).gameObject;
         BoxCollider collider = zone.AddComponent<BoxCollider>(); collider.size = volumeSize; collider.isTrigger = true;
         SLHInteraction interaction = Proxy<SLHInteraction>(zone);
         interaction.game = game; interaction.player = player; interaction.action = action; interaction.argument = argument;
-        interaction.chapter = chapter; interaction.clickZone = true; interaction.interactionRadius = radius;
+        interaction.chapter = chapter; interaction.clickZone = true; interaction.interactionRadius = radius; interaction.strike = strike;
         // Both parents are unturned groups, so the words keep their place whichever they hang under: their place is
         // given in the parent's space, as the volume's is.
         Transform words = wordsParent != null ? wordsParent : zone.transform;
