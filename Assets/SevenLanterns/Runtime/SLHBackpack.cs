@@ -43,7 +43,7 @@ public class SLHBackpack : UdonSharpBehaviour
     // The readout in VR: a slate with no button on it that stands over the left hand while the hand is raised
     // before the chest. The bars and their numbers, the flask, and the objective, or for a while a notice.
     public GameObject readout;
-    public Image readoutHealthFill, readoutFocusFill, readoutDashFill;
+    public Image readoutHealthFill, readoutFocusFill, readoutDashFill, readoutXpFill;
     public Text readoutHealthText, readoutFocusText, readoutPotionText, readoutLine;
     // The toast in VR: one line that stands before the body for a few seconds after each notice, and is out of the
     // world the rest of the time.
@@ -471,12 +471,16 @@ public class SLHBackpack : UdonSharpBehaviour
         int s = player.localSlot;
         bool joined = player.accepted && s >= 0;
         if (readoutHealthFill != null) readoutHealthFill.fillAmount = joined ? Mathf.Clamp01(game.health[s] / game.MaxHealth(s)) : 0f;
-        if (readoutFocusFill != null) readoutFocusFill.fillAmount = joined ? Mathf.Clamp01(game.focus[s] / 100f) : 0f;
+        if (readoutFocusFill != null) readoutFocusFill.fillAmount = joined ? Mathf.Clamp01(game.focus[s] / game.MaxFocus(s)) : 0f;
         if (readoutDashFill != null) readoutDashFill.fillAmount = joined ? player.DashReady() : 0f;
+        // The level, and the experience towards the next in a thin rule under the dash's.
+        int level = joined ? game.Level(game.xp[s]) : 1;
+        int floorXp = game.XpForLevel(level), nextXp = game.XpForLevel(level + 1);
+        if (readoutXpFill != null) readoutXpFill.fillAmount = joined ? (level >= SLHGame.MaxLevel ? 1f : Mathf.Clamp01((float)(game.xp[s] - floorXp) / Mathf.Max(1, nextXp - floorXp))) : 0f;
         // Life under a third is named in red: the one number a traveller must not have to look for.
         if (readoutHealthText != null) readoutHealthText.text = joined ? (game.health[s] < game.MaxHealth(s) * .3f ? "<color=#FF7366>" : "") + Mathf.CeilToInt(game.health[s]) + (game.health[s] < game.MaxHealth(s) * .3f ? "</color>" : "") : "";
         if (readoutFocusText != null) readoutFocusText.text = joined ? "" + Mathf.FloorToInt(game.focus[s]) : "";
-        if (readoutPotionText != null) readoutPotionText.text = joined ? "药 " + game.potions[s] + "/2" : "";
+        if (readoutPotionText != null) readoutPotionText.text = joined ? "药 " + game.potions[s] + "　Lv " + level : "";
         if (readoutLine != null) readoutLine.text = player.ReadoutLine();
     }
 

@@ -902,8 +902,8 @@ public static class SLHSceneValidator
         AudioSource feedback = player.feedbackAudio;
         Require(feedback != null && !feedback.playOnAwake && feedback.spatialBlend == 0f, errors, "SLHPlayer.feedbackAudio must be one source that plays in two dimensions and not on awake.");
         AudioClip[] clips = { player.soundSwing, player.soundHit, player.soundSkill, player.soundBlock, player.soundHurt, player.soundDown,
-            player.soundPickup, player.soundCollect, player.soundClick, player.soundLamp, player.soundDash };
-        string[] clipNames = { "soundSwing", "soundHit", "soundSkill", "soundBlock", "soundHurt", "soundDown", "soundPickup", "soundCollect", "soundClick", "soundLamp", "soundDash" };
+            player.soundPickup, player.soundCollect, player.soundClick, player.soundLamp, player.soundDash, player.soundLevel };
+        string[] clipNames = { "soundSwing", "soundHit", "soundSkill", "soundBlock", "soundHurt", "soundDown", "soundPickup", "soundCollect", "soundClick", "soundLamp", "soundDash", "soundLevel" };
         for (int i = 0; i < clips.Length; i++)
         {
             Require(clips[i] != null, errors, "SLHPlayer." + clipNames[i] + " has no clip.");
@@ -912,6 +912,14 @@ public static class SLHSceneValidator
             Require(clips[i].loadType == AudioClipLoadType.DecompressOnLoad && clips[i].channels == 1,
                 errors, "SLHPlayer." + clipNames[i] + " must be a mono clip decompressed on load; found " + clips[i].loadType + " with " + clips[i].channels + " channel(s).");
         }
+
+        // Experience and level: a place for each traveller's experience, a table of levels that climbs to the last, and
+        // the experience bar of the HUD, a filled rule that carries a sprite.
+        Require(game.xp != null && game.xp.Length == 4, errors, "SLHGame.xp must hold the experience of four travellers.");
+        bool climbs = game.Level(0) == 1 && game.XpForLevel(1) == 0 && game.XpForLevel(2) > 0 && game.Level(game.XpForLevel(SLHGame.MaxLevel)) == SLHGame.MaxLevel;
+        for (int l = 3; l <= SLHGame.MaxLevel; l++) climbs &= game.XpForLevel(l) > game.XpForLevel(l - 1) && game.Level(game.XpForLevel(l)) == l && game.Level(game.XpForLevel(l) - 1) == l - 1;
+        Require(climbs, errors, "The table of levels must climb, a step at a time, from the first to the last (" + SLHGame.MaxLevel + "), each level read off the experience it asks for.");
+        Require(player.xpFill != null && player.xpFill.type == Image.Type.Filled && player.xpFill.sprite != null, errors, "The HUD's experience bar (SLHPlayer.xpFill) must be a filled Image that carries a sprite.");
 
         // Controller scheme: the weapon is grabbed once and stays; three one-shot items hang on the belt.
         VRCPickup weaponPickup = weapon != null ? weapon.GetComponent<VRCPickup>() : null;
@@ -1602,9 +1610,9 @@ public static class SLHSceneValidator
         Require(bag.readout != null && !bag.readout.activeSelf && bag.readout.transform.IsChildOf(bag.transform), errors, "The backpack's readout must be built under it and out of the world to begin with: the runtime shows it in VR, over the raised hand.");
         if (bag.readout != null)
         {
-            Require(bag.readoutHealthFill != null && bag.readoutFocusFill != null && bag.readoutDashFill != null && bag.readoutHealthText != null && bag.readoutFocusText != null
+            Require(bag.readoutHealthFill != null && bag.readoutFocusFill != null && bag.readoutDashFill != null && bag.readoutXpFill != null && bag.readoutHealthText != null && bag.readoutFocusText != null
                 && bag.readoutPotionText != null && bag.readoutLine != null, errors, "The readout's bars, their numbers and its line are not wired.");
-            Image[] readoutBars = { bag.readoutHealthFill, bag.readoutFocusFill, bag.readoutDashFill };
+            Image[] readoutBars = { bag.readoutHealthFill, bag.readoutFocusFill, bag.readoutDashFill, bag.readoutXpFill };
             for (int b = 0; b < readoutBars.Length; b++)
                 Require(readoutBars[b] != null && readoutBars[b].type == Image.Type.Filled && readoutBars[b].sprite != null, errors, "Readout bar " + b + " must be a filled Image that carries a sprite.");
             Require(bag.readout.GetComponentsInChildren<Collider>(true).Length == 0 && bag.readout.GetComponentsInChildren<Button>(true).Length == 0 && bag.readout.GetComponent<VRCUiShape>() == null,

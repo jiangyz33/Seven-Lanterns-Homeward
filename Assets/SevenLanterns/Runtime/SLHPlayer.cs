@@ -22,6 +22,9 @@ public class SLHPlayer : UdonSharpBehaviour
     public Image focusFill;
     // The gold bar that fills again while the dash recovers; full means the next dash is ready.
     public Image dashFill;
+    // The experience towards the next level, a thin gold rule under the focus row of the HUD; and the sound of a level won.
+    public Image xpFill;
+    public AudioClip soundLevel;
     // The dark plate with the bars. It only shows once the player has joined; before that the camp menus stay unobstructed.
     public GameObject hudPlate;
     public Transform hudRoot;
@@ -129,6 +132,10 @@ public class SLHPlayer : UdonSharpBehaviour
     private Color partyLifeFull = new Color(.86f, .27f, .3f), partyLifeLow = new Color(1f, .45f, .4f);
     private int seenLoot = -1;
     private bool seenLamp;
+    // The experience as it was last looked at, and for a while after a win, what was won: said on the HUD for 2.5 s.
+    private int seenXp = -1;
+    private int xpFlash;
+    private float xpFlashUntil;
     // A world button reports its use here, so that the same click is not also read as a swing on desktop.
     public float lastInteract;
     private string[] slotNames = { "一", "二", "三" };
@@ -166,12 +173,13 @@ public class SLHPlayer : UdonSharpBehaviour
     }
 
     // Version 3 added the left-hand shield after the echo crystals; version 4 adds whether the hidden staff was
-    // redeemed after that. Every traveller starts with the round shield and without the staff.
+    // redeemed after that; version 5 the traveller's experience. Every traveller starts with the round shield, without
+    // the staff and with no experience.
     public string DefaultRecord()
     {
-        string value = "4";
+        string value = "5";
         for (int i = 0; i < 27; i++) value += "|0";
-        return value + "|" + SLHGame.RoundShield + "|0";
+        return value + "|" + SLHGame.RoundShield + "|0|0";
     }
 
     public bool ValidRecord(string value)
@@ -179,15 +187,15 @@ public class SLHPlayer : UdonSharpBehaviour
         return ReadRecord(value) != null;
     }
 
-    // Mirrors the authority's reader: 26 fields of version 1, 28 of version 2, 29 of version 3 or 30 of version 4,
-    // every slotted weapon and the left-hand shield owned.
+    // Mirrors the authority's reader: 26 fields of version 1, 28 of version 2, 29 of version 3, 30 of version 4 or
+    // 31 of version 5, every slotted weapon and the left-hand shield owned.
     private int[] ReadRecord(string value)
     {
         if (value == null || value.Length > 600) return null;
         string[] parts = value.Split(new char[] { '|' });
         int count = parts.Length;
-        if (count != 26 && count != 28 && count != 29 && count != 30) return null;
-        int[] numbers = new int[30];
+        if (count != 26 && count != 28 && count != 29 && count != 30 && count != 31) return null;
+        int[] numbers = new int[31];
         for (int i = 0; i < count; i++)
         {
             int parsed;
@@ -197,7 +205,8 @@ public class SLHPlayer : UdonSharpBehaviour
         if (count == 26) { if (numbers[0] != 1) return null; }
         else if (count == 28) { if (numbers[0] != 2) return null; }
         else if (count == 29) { if (numbers[0] != 3) return null; }
-        else if (numbers[0] != 4) return null;
+        else if (count == 30) { if (numbers[0] != 4) return null; }
+        else if (numbers[0] != 5) return null;
         if (numbers[1] > 127 || numbers[2] > 127 || numbers[3] > 127 || numbers[4] > 127 || numbers[5] > 16383 || numbers[6] > 127 || numbers[7] > 21) return null;
         if (numbers[26] > 4095) return null;
         if ((numbers[3] & ~numbers[2]) != 0) return null;
@@ -205,7 +214,7 @@ public class SLHPlayer : UdonSharpBehaviour
         {
             int w = numbers[i];
             bool owned = w == 0 || (w >= 1 && w <= 7 && (numbers[2] & (1 << (w - 1))) != 0) || (w >= 8 && w <= 19 && (numbers[26] & (1 << (w - 8))) != 0)
-                || (w == SLHGame.Staff && count == 30 && numbers[29] == 1);
+                || (w == SLHGame.Staff && count >= 30 && numbers[29] == 1);
             if (!owned) return null;
         }
         for (int i = 19; i < 26; i++) if (numbers[i] > 511) return null;
@@ -216,7 +225,8 @@ public class SLHPlayer : UdonSharpBehaviour
                 || ((item == 10 || item == 11 || item == 12 || item == 17 || item == 18 || item == 19) && (numbers[26] & (1 << (item - 8))) != 0);
             if (!owned) return null;
         }
-        if (count == 30 && numbers[29] > 1) return null;
+        if (count >= 30 && numbers[29] > 1) return null;
+        if (count != 31) numbers[30] = 0;
         return numbers;
     }
 
@@ -557,6 +567,22 @@ public class SLHPlayer : UdonSharpBehaviour
             if (combatFX != null && game.lampZones != null && lamp < game.lampZones.Length && game.lampZones[lamp] != null) combatFX.LampLit(game.lampZones[lamp].transform.position);
         }
         seenLamp = game.lampLit;
+        // Experience won: said on the HUD for a moment. A level won besides: a chime, a shake of both hands, and a
+        // pillar of gold about the traveller, with the four attributes it raised.
+        int experience = game.xp[localSlot];
+        if (seenXp >= 0 && experience > seenXp)
+        {
+            int before = game.Level(seenXp), after = game.Level(experience);
+            xpFlash = experience - seenXp; xpFlashUntil = Time.time + 2.5f;
+            if (after > before)
+            {
+                Play(soundLevel, 1f);
+                Pulse(VRC_Pickup.PickupHand.Left, .4f, 1f); Pulse(VRC_Pickup.PickupHand.Right, .4f, 1f);
+                if (combatFX != null) combatFX.LevelUp(Feet());
+                LocalNotice("升级了！Lv " + after + "：生命 +6　伤害 +4%　受伤 −3%　专注 +5");
+            }
+        }
+        seenXp = experience;
     }
 
     // Where the traveller stands, for whatever is drawn about them.
@@ -1403,6 +1429,7 @@ public class SLHPlayer : UdonSharpBehaviour
             if (healthFill != null) healthFill.fillAmount = 0f;
             if (focusFill != null) focusFill.fillAmount = 0f;
             if (dashFill != null) dashFill.fillAmount = 0f;
+            if (xpFill != null) xpFill.fillAmount = 0f;
             if (slotText != null) slotText.text = "";
             if (weaponText != null) weaponText.text = "";
             if (lootText != null) lootText.text = "";
@@ -1414,11 +1441,18 @@ public class SLHPlayer : UdonSharpBehaviour
         int s = localSlot;
         float max = game.MaxHealth(s);
         if (healthFill != null) healthFill.fillAmount = Mathf.Clamp01(game.health[s] / max);
-        if (focusFill != null) focusFill.fillAmount = Mathf.Clamp01(game.focus[s] / 100f);
+        if (focusFill != null) focusFill.fillAmount = Mathf.Clamp01(game.focus[s] / game.MaxFocus(s));
         if (dashFill != null) dashFill.fillAmount = DashReady();
+        // The level, and the experience towards the next; for a moment after a win, what was won.
+        int level = game.Level(game.xp[s]);
+        int floorXp = game.XpForLevel(level), nextXp = game.XpForLevel(level + 1);
+        float towards = level >= SLHGame.MaxLevel ? 1f : Mathf.Clamp01((float)(game.xp[s] - floorXp) / Mathf.Max(1, nextXp - floorXp));
+        if (xpFill != null) xpFill.fillAmount = towards;
+        string experience = level >= SLHGame.MaxLevel ? "　Lv " + level + "（满）" : "　Lv " + level + "　经验 " + (game.xp[s] - floorXp) + " / " + (nextXp - floorXp);
+        if (Time.time < xpFlashUntil) experience = "　Lv " + level + "　<color=#7FD9A6>经验 +" + xpFlash + "</color>";
         if (hudText != null)
             hudText.text = "<color=#FF7366>生命</color> " + Mathf.CeilToInt(game.health[s]) + "/" + (int)max
-                + "　<color=#74D6EA>专注</color> " + Mathf.FloorToInt(game.focus[s]) + "　<color=#7FD9A6>药</color> " + game.potions[s] + "/2";
+                + "　<color=#74D6EA>专注</color> " + Mathf.FloorToInt(game.focus[s]) + "　<color=#7FD9A6>药</color> " + game.potions[s] + "/2" + experience;
         int held = game.EquippedWeapon(s);
         if (weaponText != null)
         {

@@ -223,10 +223,11 @@ public static partial class SevenLanternsWorldBuilder
         Required(player, "soundBlock", clips[3]); Required(player, "soundHurt", clips[4]); Required(player, "soundDown", clips[5]);
         Required(player, "soundPickup", clips[6]); Required(player, "soundCollect", clips[7]); Required(player, "soundClick", clips[8]);
         Required(player, "soundLamp", clips[9]); Required(player, "soundDash", clips[10]);
+        Required(player, "soundLevel", clips[21]);
     }
 
-    // The synthesised clips, built once per generation in the order of SLHGeneratedAudio.Names: the first eleven are
-    // the player's own feedback, the rest what an enemy's attack sounds like from where it stands.
+    // The synthesised clips, built once per generation in the order of SLHGeneratedAudio.Names: the first eleven and
+    // the last are the player's own feedback, the rest what an enemy's attack sounds like from where it stands.
     private static AudioClip[] sounds;
     private static AudioClip[] Sounds()
     {
@@ -330,7 +331,10 @@ public static partial class SevenLanternsWorldBuilder
         HudImage(face, "DashIcon", 322, 169, 30, 30, GoldText, false, SLHGeneratedIcons.Icon("Dash"));
         HudImage(face, "DashBack", 436, 169, 180, 18, new Color(.17f, .14f, .06f, .92f), false, bar);
         player.dashFill = HudImage(face, "DashFill", 436, 169, 180, 18, GoldText, true, bar);
-        HudImage(face, "Divider", 0, 152, 1060, 2, new Color(.96f, .79f, .36f, .34f));
+        // Experience runs in a thin gold rule under the focus and dash row, where a divider stood: full when the next
+        // level is won. The level itself is read on the vitals line.
+        HudImage(face, "XpBack", 0, 152, 1060, 8, new Color(.17f, .14f, .06f, .92f), false, bar);
+        player.xpFill = HudImage(face, "XpFill", 0, 152, 1060, 8, GoldText, true, bar);
         HudImage(face, "Divider2", 0, -61, 1060, 2, new Color(.96f, .79f, .36f, .34f));
         player.hudText = HudText(hud, "Vitals", 0, 272, 1060, 57, 36, IvoryText, TextAnchor.MiddleLeft);
         // What is in hand: the weapon in gold, then what the left hand carries. Its colour comes from rich text.
@@ -916,7 +920,7 @@ public static partial class SevenLanternsWorldBuilder
     // focus, and the flask counted), and under them the objective, or for a while a notice. Every line is 11 or 12 em:
     // at the third of a metre the hand is raised at, that is a degree and a half before the eye, where the strip that
     // stood at the waist had one.
-    private const float ReadoutWidth = 150f, ReadoutHeight = 66f;
+    private const float ReadoutWidth = 150f, ReadoutHeight = 70f;
     private static void BuildReadout(SLHBackpack bag, Transform root)
     {
         GameObject readoutObject = new GameObject("Readout", typeof(RectTransform));
@@ -941,10 +945,13 @@ public static partial class SevenLanternsWorldBuilder
         bag.readoutFocusFill = PanelImage(readout, "FocusFill", -51f, 12f, 66f, 6f, new Color(.45f, .84f, .92f), bar, true);
         PanelImage(readout, "DashBack", -51f, 5f, 66f, 2.5f, new Color(.17f, .14f, .06f, .92f), bar);
         bag.readoutDashFill = PanelImage(readout, "DashFill", -51f, 5f, 66f, 2.5f, GoldText, bar, true);
+        // The experience towards the next level in a finer rule under the dash's.
+        PanelImage(readout, "XpBack", -51f, .5f, 66f, 2.5f, new Color(.17f, .14f, .06f, .92f), bar);
+        bag.readoutXpFill = PanelImage(readout, "XpFill", -51f, .5f, 66f, 2.5f, GoldText, bar, true);
         bag.readoutFocusText = PanelText(readout, "Focus", -15f, 15f, 22f, 20f, 12, IvoryText, "·", 1);
-        bag.readoutPotionText = PanelText(readout, "Potion", 9f, 15f, 62f, 20f, 12, new Color(.7f, .89f, .69f), "·", 1);
+        bag.readoutPotionText = PanelText(readout, "Potion", 9f, 15f, 66f, 20f, 12, new Color(.7f, .89f, .69f), "·", 1);
         // The objective in two lines, or for a while a notice.
-        bag.readoutLine = PanelText(readout, "Line", -71f, 2f, 142f, 35f, 11, IvoryText, "·", 2);
+        bag.readoutLine = PanelText(readout, "Line", -71f, -2f, 142f, 35f, 11, IvoryText, "·", 2);
     }
 
     // The toast, in millimetres: one line of 13 em on an ink strip 340 wide, out of the world as it is built. In VR

@@ -1223,6 +1223,8 @@ public class SLHCombat : UdonSharpBehaviour
         VRCPlayerApi player = VRCPlayerApi.GetPlayerById(game.rosterIds[s]); if (!Utilities.IsValid(player)) return;
         int weapon = game.EquippedWeapon(s);
         if (weapon < 0 || weapon >= SLHGame.WeaponCount) weapon = 0;
+        // 力量: each point is four percent more of every blow, a skill's as a swing's.
+        amount *= 1f + 0.04f * game.Attr(s);
         bool broken = game.enemyBreakUntil[e] > now;
         Vector3 side = player.GetPosition() - game.enemyPositions[e]; side.y = 0;
         bool behind = side.sqrMagnitude > 0.1f && Vector3.Dot(game.enemyForwards[e], side.normalized) < -0.2f;

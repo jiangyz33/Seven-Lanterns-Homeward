@@ -23,7 +23,7 @@ internal static class ScenarioSuite
         Check.Equal(0, f.Slot(f.Owner), "Deferred join executes after restore");
         Check.True(f.Clients[1].accepted, "Authority token acknowledges local actor");
         Check.True(f.Clients[1].ValidRecord(f.Clients[1].DefaultRecord()), "Default record is valid");
-        Check.Equal(30, f.Game.PackSlot(0).Split('|').Length, "Persisted record has version 4 and 29 values");
+        Check.Equal(31, f.Game.PackSlot(0).Split('|').Length, "Persisted record has version 5 and 30 values");
         Check.Equal(0, f.Game.clearMasks[0], "New player clear mask starts empty");
         Check.Equal(0, f.Game.unlockMasks[0], "New player starts with traveller weapon only");
         Check.Near(100, f.Game.health[0], "New player max health");
@@ -242,7 +242,7 @@ internal static class ScenarioSuite
             Check.Equal(9, f.Game.materials[p], "Refine only charges once");
             f.Action(f.Owner, 19, chapter * 10 + 1);
             Check.True((f.Game.traitMasks[0] & (1 << p)) != 0, "Refined trait switches at safety");
-            Check.Near(100 + 10 * Math.Min(chapter, 6), f.Game.MaxHealth(0), "First six clears increase max health");
+            Check.Near(100 + 10 * Math.Min(chapter, 6) + 6 * f.Game.Attr(0), f.Game.MaxHealth(0), "First six clears increase max health, and the level's 体魄 by six a point");
             f.Action(f.Owner, 8);
             Check.Equal(0, f.Game.stage, "Return to camp after repair");
         }
@@ -600,6 +600,7 @@ internal static class ScenarioSuite
         bag.readoutHealthFill = new GameObject("ReadoutHealthFill").AddComponent<UnityEngine.UI.Image>();
         bag.readoutFocusFill = new GameObject("ReadoutFocusFill").AddComponent<UnityEngine.UI.Image>();
         bag.readoutDashFill = new GameObject("ReadoutDashFill").AddComponent<UnityEngine.UI.Image>();
+        bag.readoutXpFill = new GameObject("ReadoutXpFill").AddComponent<UnityEngine.UI.Image>();
         bag.readoutHealthText = HudLine(); bag.readoutFocusText = HudLine(); bag.readoutPotionText = HudLine(); bag.readoutLine = HudLine();
         bag.toast = new GameObject("Toast"); bag.toast.SetActive(false); bag.toastText = HudLine();
         return bag;
@@ -1032,7 +1033,7 @@ internal static class ScenarioSuite
         // The record carries the choice, older records start with the round shield, and a record naming a shield
         // its owner never crafted is refused.
         string packed = f.Game.PackSlot(0);
-        Check.Equal(30, packed.Split('|').Length, "Record keeps version 4 with 30 fields");
+        Check.Equal(31, packed.Split('|').Length, "Record keeps version 5 with 31 fields");
         Check.Equal("20", packed.Split('|')[28], "The left-hand shield is the last field");
         Check.True(f.Clients[1].ValidRecord(packed), "Own packed record validates locally");
         Check.True(!f.Clients[1].ValidRecord(Record3((28, 18))), "A record naming a shield its owner never crafted is refused");
@@ -1338,8 +1339,8 @@ internal static class ScenarioSuite
         f.AddActor(2);
         SLHPlayer me = f.Clients[1];
         UnityEngine.AudioSource audio = Feedback(me);
-        Check.Equal("4|", me.DefaultRecord().Substring(0, 2), "A fresh record is version 4");
-        Check.Equal(30, me.DefaultRecord().Split('|').Length, "A fresh record has 30 fields");
+        Check.Equal("5|", me.DefaultRecord().Substring(0, 2), "A fresh record is version 5");
+        Check.Equal(31, me.DefaultRecord().Split('|').Length, "A fresh record has 31 fields");
         // The shield, a pickup of its own now: worn the moment its owner is in the party, it ticks the left hand itself.
         var shieldObject = new GameObject("Shield and its pickup");
         shieldObject.AddComponent<VRC.SDK3.Components.VRCPickup>(); shieldObject.AddComponent<UnityEngine.Collider>();
@@ -2608,17 +2609,19 @@ internal static class ScenarioSuite
         // A guard only covers the front, and earlier attacks turned the actor around: face the blow again.
         f.Owner.Rotation = Quaternion.identity;
         f.Use(f.Owner); f.Game.Hurt(0, 100, f.Owner.Position + new Vector3(0, 0, 3), -1);
-        Check.Near(110 - 12, f.Game.health[0], "Heavy shield guard leaves 12 percent of a blocked hit");
+        // 坚韧 takes three percent off every blow a point, a guarded one too.
+        int tough = f.Game.Attr(0);
+        Check.Near(110 + 6 * tough - 12 * (1 - 0.03 * tough), f.Game.health[0], "Heavy shield guard leaves 12 percent of a blocked hit, less 坚韧's share");
         f.Step(0.6);
         f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -3), -1);
-        Check.Near(110 - 12 - 40, f.Game.health[0], "A blow from behind is not guarded by a shield");
+        Check.Near(110 + 6 * tough - (12 + 40) * (1 - 0.03 * tough), f.Game.health[0], "A blow from behind is not guarded by a shield");
         f.Rpc(f.Owner, "RequestBlock", false);
 
         // A floating shield stops a hit regardless of facing; three charges, then nothing.
         f.Game.weaponSlots[2] = 12; f.Game.shieldCharges[0] = 3;
         f.Step(0.6);
         f.Use(f.Owner); f.Game.Hurt(0, 40, f.Owner.Position + new Vector3(0, 0, -3), -1);
-        Check.Near(110 - 12 - 40, f.Game.health[0], "Floating shield negates a hit from behind");
+        Check.Near(110 + 6 * tough - (12 + 40) * (1 - 0.03 * tough), f.Game.health[0], "Floating shield negates a hit from behind");
         Check.Equal(2, f.Game.shieldCharges[0], "One charge spent");
         f.Game.weaponSlots[2] = 10; f.Game.shieldCharges[0] = 0;
 
@@ -2643,7 +2646,7 @@ internal static class ScenarioSuite
         f.Step(3.5);
         f.Game.invulnerableUntil[0] = 0; float beforeHard = f.Game.health[0];
         f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
-        Check.Near(beforeHard - 26, f.Game.health[0], "Hard scales damage taken by 1.3");
+        Check.Near(beforeHard - 26 * (1 - 0.03 * f.Game.Attr(0)), f.Game.health[0], "Hard scales damage taken by 1.3");
         f.FightUntilStage(4);
         Check.Equal(5 + 16, f.Game.materials[0], "Replay route drops 2 per already-credited enemy on hard");
         Check.Equal(3, f.Game.essence[0], "Replay elite drops 2 essence on hard");
@@ -2671,7 +2674,7 @@ internal static class ScenarioSuite
         // The chapter's creatures may have reached the traveller where they stand; what is measured is the one blow below.
         f.Game.invulnerableUntil[0] = 0; float beforeEasy = f.Game.health[0];
         f.Use(f.Owner); f.Game.Hurt(0, 20, f.Owner.Position + new Vector3(0, 0, -4), -1);
-        Check.Near(beforeEasy - 13, f.Game.health[0], "Easy scales damage taken by 0.65");
+        Check.Near(beforeEasy - 13 * (1 - 0.03 * f.Game.Attr(0)), f.Game.health[0], "Easy scales damage taken by 0.65");
         int before = f.Game.materials[1];
         f.FightUntilStage(4);
         Check.Equal(before + 8, f.Game.materials[1], "Replay route drops 1 per enemy on easy");
@@ -2680,7 +2683,7 @@ internal static class ScenarioSuite
         // Records carry the new fields, version 1 records still join, and a crafted piece survives the round trip.
         f.Action(f.Owner, 8);
         string packed = f.Game.PackSlot(0);
-        Check.Equal(30, packed.Split('|').Length, "Record keeps version 4 with 30 fields");
+        Check.Equal(31, packed.Split('|').Length, "Record keeps version 5 with 31 fields");
         Check.True(f.Clients[1].ValidRecord(packed), "Own packed record validates locally");
         VRCPlayerApi friend = f.AddActor(2, restore: false, join: false);
         PlayerData.Strings[(2, f.Clients[2].saveKey)] = packed;
@@ -3220,6 +3223,157 @@ internal static class ScenarioSuite
         Check.Equal(gClicks, Heard(audioG, "Click"), "And the thing beside it is not pressed");
         Check.Equal(0, g.Game.puzzleStep, "Nor brought on");
         UnityEngine.Physics.RaycastAllResult = null;
+    }
+
+    [Scenario("Experience and levels: experience is won by the whole party at each kill, by the guardian's fall and by the lamp's first mending, saved in the record; the level raises the four attributes a point each, and is seen and heard")]
+    private static void ExperienceAndLevels()
+    {
+        // The traveller who plays it asked for a way to grow with the road: experience, and a level that raises the
+        // character's attributes (2026-12-27). The growth is automatic: no point is placed by hand.
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        UnityEngine.AudioSource audio = Feedback(me);
+        SLHCombatFX fx = SignatureKit(f); me.combatFX = fx;
+        SLHBackpack bag = Backpack(f, me); me.backpack = bag;
+        me.hudText = HudLine(); me.xpFill = new GameObject("HudXpFill").AddComponent<UnityEngine.UI.Image>();
+        me.partyText = HudLine();
+        // The table: a level at a time, the first at nought and the last at its entry, and no level past it.
+        Check.Equal(1, f.Game.Level(0), "A traveller begins at the first level");
+        Check.Equal(2, f.Game.Level(100), "The second at a hundred");
+        Check.Equal(2, f.Game.Level(239), "And not before the third's two hundred and forty");
+        Check.Equal(3, f.Game.Level(240), "The third at two hundred and forty");
+        Check.Equal(15, f.Game.Level(5400), "The last at five thousand four hundred");
+        Check.Equal(15, f.Game.Level(999999), "And no level past the last, however much is won");
+        Check.Equal(5400, f.Game.XpForLevel(16), "A level past the last asks what the last asks");
+        Check.Equal(0, f.Game.Attr(0), "So a new traveller's attributes stand at nought");
+        Check.Near(100, f.Game.MaxHealth(0), "Life 100 to begin with");
+        Check.Near(100, f.Game.MaxFocus(0), "Focus 100 to begin with");
+        Check.Equal("5|", f.Game.PackSlot(0).Substring(0, 2), "The record is version 5");
+        Check.Equal(31, f.Game.PackSlot(0).Split('|').Length, "Of 31 fields");
+        Check.Equal("0", f.Game.PackSlot(0).Split('|')[30], "With experience as its last field, nought to begin with");
+
+        // The road: a guard's fall is worth 8 to every member of the party, downed or standing; to one who has left, nothing.
+        VRCPlayerApi mate = f.AddActor(2);
+        VRCPlayerApi gone = f.AddActor(3);
+        int mateSlot = f.Slot(mate), goneSlot = f.Slot(gone);
+        // One leaves while the party still stands in camp: mid-fight, leaving is refused.
+        f.Action(gone, 1); f.Step(0.2);
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        f.Game.health[mateSlot] = 0;
+        int first = Array.FindIndex(f.Game.enemyActive, active => active);
+        f.Game.enemyHealth[first] = 1f; f.Attack(f.Owner, first);
+        Check.Equal(8, f.Game.xp[0], "A guard's fall is worth 8 to the striker");
+        Check.Equal(8, f.Game.xp[mateSlot], "And 8 to a mate who is down");
+        Check.Equal(0, f.Game.xp[goneSlot], "And nothing to one who has left the party");
+        f.Game.health[mateSlot] = f.Game.MaxHealth(mateSlot);
+        f.FightUntilStage(4);
+        Check.Equal(94, f.Game.xp[0], "Eight guards and the elite (30) are 94 on the road");
+        Check.Equal(94, f.Game.xp[mateSlot], "To the mate as much");
+
+        // The guardian's fall: 120 the first time that traveller's chapter is won, to those in at its beginning.
+        f.Action(f.Owner, 4, 1); f.Action(mate, 4, 1); f.Step(0.5); f.Node(f.Owner, 0); f.Node(f.Owner, 1); f.Action(f.Owner, 3); f.Step(0.3);
+        f.Game.enemyHealth[6] = 1f; f.Attack(f.Owner, 6);
+        Check.Equal(8, f.Game.stage, "The guardian is quiet");
+        Check.Equal(214, f.Game.xp[0], "Its fall is worth 120 the first time: 214");
+        Check.Equal(214, f.Game.xp[mateSlot], "To the mate who was in at its beginning");
+        // The lamp's first mending: 40.
+        int levels = Heard(audio, "Level");
+        f.Step(0.3);
+        Check.Equal(levels + 1, Heard(audio, "Level"), "The second level was won at the guardian's fall: the chime is heard once");
+        f.Action(f.Owner, 7);
+        Check.Equal(254, f.Game.xp[0], "The lamp's first mending is worth 40: 254 for a chapter won");
+        Check.Equal(1, f.Game.clearMasks[0] & 1, "With the chapter marked as won");
+        // The third level at 240: seen and heard.
+        f.Step(0.3);
+        Check.Equal(levels + 2, Heard(audio, "Level"), "And the third at the lamp's: twice in a chapter");
+        Check.Equal(2, f.Game.Attr(0), "The third level is two points of every attribute");
+        Check.Near(100 + 10 + 12, f.Game.MaxHealth(0), "体魄: life 100, 10 for the chapter, and 6 a point");
+        Check.Near(110, f.Game.MaxFocus(0), "专精: focus 100 and 5 a point");
+        bag.RefreshReadout();
+        Check.Equal("药 2　Lv 3", bag.readoutPotionText.text, "The readout names the level by the flask");
+        Check.Near(14f / 180f, bag.readoutXpFill.fillAmount, "And its experience rule: 14 of the 180 the fourth level asks");
+        f.Step(0.25);
+        Check.True(me.hudText.text.Contains("Lv 3") && me.hudText.text.Contains("经验 +40"), "The HUD shows the level, and for a moment what was won: " + me.hudText.text);
+        Check.Near(14f / 180f, me.xpFill.fillAmount, "And its experience rule");
+        f.Step(2.6);
+        Check.True(me.hudText.text.Contains("Lv 3") && me.hudText.text.Contains("经验 14 / 180"), "Then the experience towards the next: " + me.hudText.text);
+        Check.True(me.hudText.text.Contains("</color> 122/122"), "With the life grown: " + me.hudText.text);
+        // 专精 again: focus returns six percent faster a point.
+        f.Game.focus[0] = 100; f.Game.lastSkill[0] = f.Game.Now() - 5; f.Step(0.5);
+        Check.Near(100 + 5 * 1.12f, f.Game.focus[0], "Focus returns at 10 a second and six percent a point");
+        // 坚韧: three percent off every blow a point.
+        f.Game.invulnerableUntil[0] = 0; float before = f.Game.health[0];
+        f.Use(f.Owner); f.Game.Hurt(0, 100, f.Owner.Position + new Vector3(0, 0, 3), -1);
+        Check.Near(before - 94, f.Game.health[0], "坚韧: a blow of 100 lands 94 at two points");
+
+        // The record: experience is the last field, saved with the rest.
+        f.Action(f.Owner, 8); f.Accept(f.Owner); me.FlushSave();
+        string saved = PlayerData.Strings[(1, me.saveKey)];
+        Check.Equal("254", saved.Split('|')[30], "The record carries the experience");
+        Check.Equal("5", saved.Split('|')[0], "In its fifth version");
+        // The last level: no attribute rises past fourteen points, and the HUD says the level is full.
+        f.Game.xp[0] = 6000; f.Step(0.3);
+        Check.Equal(14, f.Game.Attr(0), "At the last level every attribute stands at fourteen points");
+        Check.Near(100 + 10 + 84, f.Game.MaxHealth(0), "Life 194");
+        Check.Near(170, f.Game.MaxFocus(0), "Focus 170");
+        // The chime of the last level, and what was won said for a moment; then the level itself.
+        f.Step(0.25);
+        Check.True(me.hudText.text.Contains("Lv 15") && me.hudText.text.Contains("经验 +"), "On the way to the last level the win is said: " + me.hudText.text);
+        f.Step(2.6);
+        Check.True(me.hudText.text.Contains("Lv 15（满）"), "The HUD says the last level is won: " + me.hudText.text);
+        Check.Near(1f, me.xpFill.fillAmount, "And its rule is full");
+        f.Game.invulnerableUntil[0] = 0; before = f.Game.health[0];
+        f.Use(f.Owner); f.Game.Hurt(0, 100, f.Owner.Position + new Vector3(0, 0, 3), -1);
+        Check.Near(before - 58, f.Game.health[0], "坚韧 at fourteen points: a blow of 100 lands 58");
+
+        // A chapter won again: the road and the elite again, the guardian 60, the lamp nothing.
+        f.Game.xp[0] = 254; f.Step(0.3);
+        f.Action(f.Owner, 2, 1); f.Action(f.Owner, 3); f.Step(0.2);
+        f.FightUntilStage(4); f.Action(f.Owner, 4, 1); f.Action(mate, 4, 1); f.Step(0.5); f.Node(f.Owner, 0); f.Node(f.Owner, 1); f.Action(f.Owner, 3); f.Step(0.3);
+        f.Game.enemyHealth[6] = 1f; f.Attack(f.Owner, 6); f.Step(0.3);
+        Check.Equal(254 + 94 + 60, f.Game.xp[0], "A chapter won again is worth the road, the elite and 60 for the guardian");
+        f.Action(f.Owner, 7);
+        Check.Equal(254 + 94 + 60, f.Game.xp[0], "And nothing for a lamp mended before");
+
+        // 力量: four percent more of every blow a point, read off the same blow struck twice.
+        var g = new RuntimeFixture(); g.StartSolo();
+        g.Action(g.Owner, 2, 1); g.Action(g.Owner, 3); g.Step(0.2);
+        g.Creature(0, 4, g.Game.ArenaPosition() + new Vector3(20f, 0f, 20f));
+        float life = g.Game.enemyHealth[0];
+        g.Strike(g.Owner, 0, true);
+        float bare = life - g.Game.enemyHealth[0];
+        g.Creature(0, 4, g.Game.ArenaPosition() + new Vector3(20f, 0f, 20f));
+        g.Game.xp[0] = 254;
+        life = g.Game.enemyHealth[0];
+        g.Strike(g.Owner, 0, true);
+        Check.Near(bare * 1.08f, life - g.Game.enemyHealth[0], "力量: the same blow at two points lands eight percent more");
+        // The difficulty: easy is worth seven tenths of a win and hard half again, at the kill's credit.
+        g.Game.difficulty = 2; g.Game.CreditKill(0, 1);
+        Check.Equal(254 + 12, g.Game.xp[0], "On hard a guard's fall is worth 12");
+        g.Game.difficulty = 0; g.Game.CreditKill(0, 1);
+        Check.Equal(254 + 12 + 6, g.Game.xp[0], "And on easy 6");
+        g.Game.difficulty = 1; g.Game.CreditKill(0, 256);
+        Check.Equal(254 + 12 + 6 + 30, g.Game.xp[0], "And on normal the elite's 30");
+
+        // A returning traveller comes back with it.
+        var h = new RuntimeFixture();
+        PlayerData.Strings[(1, h.Clients[1].saveKey)] = saved;
+        h.Restore(h.Owner); h.Join(h.Owner); h.Step(0.3);
+        Check.Equal(254, h.Game.xp[0], "A returning traveller comes back with the experience");
+        Check.Equal(2, h.Game.Attr(0), "And the level read off it");
+        Check.Near(122, h.Game.MaxHealth(0), "With the life it raised");
+        Check.Equal(110, (int)h.Game.MaxFocus(0), "And the focus");
+        // Older records still join, with no experience; one that claims more than a number holds is refused.
+        Check.True(h.Clients[1].ValidRecord(Record4()), "A version 4 record is still valid");
+        Check.True(h.Clients[1].ValidRecord(Record()), "And a version 1 record");
+        Check.True(h.Clients[1].ValidRecord(Record5((30, 5400))), "A version 5 record with its experience");
+        Check.True(!h.Clients[1].ValidRecord(Record5((30, 1000000))), "But not with more experience than a field holds");
+        Check.Equal("5|", h.Clients[1].DefaultRecord().Substring(0, 2), "A fresh record is version 5");
+        Check.Equal("0", h.Clients[1].DefaultRecord().Split('|')[30], "With no experience");
+        VRCPlayerApi old = h.AddActor(2, restore: false, join: false);
+        PlayerData.Strings[(2, h.Clients[2].saveKey)] = Record4();
+        h.Restore(old); h.Join(old); h.Step(0.3);
+        Check.Equal(0, h.Game.xp[h.Slot(old)], "One who returns from a version 4 record begins with no experience");
     }
 
     [Scenario("Summon: one weapon at a time, called for by its owner, and nothing struck until it is")]
@@ -5191,7 +5345,7 @@ internal static class ScenarioSuite
         f.Accept(f.Owner); me.FlushSave();
         string saved = PlayerData.Strings[(1, me.saveKey)];
         Check.Equal("1", saved.Split('|')[29], "The record says the staff was redeemed");
-        Check.Equal("4", saved.Split('|')[0], "In the record's fourth version");
+        Check.Equal("5", saved.Split('|')[0], "In the record's fifth version");
         Check.True(me.ValidRecord(saved), "Which this build reads back");
         // Once given, it is not given again.
         f.Step(4.1);
@@ -5589,6 +5743,13 @@ internal static class ScenarioSuite
         foreach (var value in values) data[value.index] = value.value;
         return string.Join("|", data);
     }
+    // Version 5: experience is the last field.
+    private static string Record5(params (int index, int value)[] values)
+    {
+        int[] data = new int[31]; data[0] = 5; data[28] = SLHGame.RoundShield;
+        foreach (var pair in values) data[pair.index] = pair.value;
+        return string.Join("|", data);
+    }
     private static string Record(params (int index, int value)[] values)
     {
         int[] data = new int[26]; data[0] = 1;
@@ -5615,6 +5776,7 @@ internal static class ScenarioSuite
         reader.soundHurt = new UnityEngine.AudioClip("Hurt"); reader.soundDown = new UnityEngine.AudioClip("Down");
         reader.soundPickup = new UnityEngine.AudioClip("Pickup"); reader.soundCollect = new UnityEngine.AudioClip("Collect");
         reader.soundClick = new UnityEngine.AudioClip("Click"); reader.soundLamp = new UnityEngine.AudioClip("Lamp");
+        reader.soundLevel = new UnityEngine.AudioClip("Level");
         return reader.feedbackAudio;
     }
     private static int Heard(UnityEngine.AudioSource audio, string clip)

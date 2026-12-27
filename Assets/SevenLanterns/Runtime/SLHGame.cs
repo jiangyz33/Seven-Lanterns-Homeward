@@ -146,6 +146,7 @@ public class SLHGame : UdonSharpBehaviour
     [UdonSynced] public float[] health = new float[4];
     [UdonSynced] public float[] focus = new float[4];
     [UdonSynced] public int[] potions = new int[4];
+[UdonSynced] public int[] xp = new int[4];
     [UdonSynced] public double[] downUntil = new double[4];
     [UdonSynced] public double[] invulnerableUntil = new double[4];
     [UdonSynced] public double[] blockUntil = new double[4];
@@ -568,7 +569,37 @@ public class SLHGame : UdonSharpBehaviour
     {
         int count = 0;
         for (int c = 0; c < 6; c++) if ((clearMasks[s] & (1 << c)) != 0) count++;
-        return 100f + 10f * count;
+        return 100f + 10f * count + 6f * Attr(s);
+    }
+
+    // ---------------------------------------------------------------- experience and level
+    // Experience is kept for each traveller by the authority and saved in their record (version 5). It is won as
+    // materials are: every ordinary guard 8 and the elite 30, at the kill, by every member of the party (CreditKill);
+    // the guardian 120 the first time that traveller's chapter is won and 60 after, to those who were in at its
+    // beginning; the first mending of a chapter's lamp 40. Easy is worth seven tenths of it and hard half again.
+    // The level is read off the total by the table below, and stops at MaxLevel; experience won past it is kept and
+    // changes nothing. At each level above the first every one of the four attributes stands one point higher, and no
+    // point is ever placed by hand: 体魄 is 6 of life a point, 力量 4 percent of the damage dealt, 专精 5 of focus and
+    // 6 percent of its return, 坚韧 3 percent less of the damage taken (2026-12-27, as the traveller who plays it asked).
+    public const int MaxLevel = 15;
+    private int[] levelXp = { 100, 240, 420, 640, 900, 1200, 1550, 1950, 2400, 2900, 3450, 4050, 4700, 5400 };
+    public int Level(int total)
+    {
+        int level = 1;
+        for (int l = 2; l <= MaxLevel; l++) if (total >= levelXp[l - 2]) level = l;
+        return level;
+    }
+    // The experience a level asks for: nought for the first, the last table entry for any level past the last.
+    public int XpForLevel(int level) { return level < 2 ? 0 : level > MaxLevel ? levelXp[MaxLevel - 2] : levelXp[level - 2]; }
+    // The points of each of the four attributes: the level above the first.
+    public int Attr(int s) { return s >= 0 && s < 4 ? Level(xp[s]) - 1 : 0; }
+    public float MaxFocus(int s) { return 100f + 5f * Attr(s); }
+    public float XpScale() { return difficulty == 0 ? 0.7f : difficulty == 2 ? 1.5f : 1f; }
+    public void GainXp(int s, int amount)
+    {
+        if (s < 0 || s > 3 || rosterIds[s] < 0) return;
+        xp[s] = Mathf.Min(999999, xp[s] + Mathf.RoundToInt(amount * XpScale()));
+        Dirty();
     }
 
     public float DifficultyScale()
@@ -773,15 +804,16 @@ public class SLHGame : UdonSharpBehaviour
         else if (action == 31) localPlayer.SteleKey(argument);
     }
 
-    // Version 3 added the left-hand shield; version 4 adds whether the hidden staff was redeemed. Version 1, 2 and 3
-    // records are still accepted, and start with the round shield and no staff.
+    // Version 3 added the left-hand shield; version 4 adds whether the hidden staff was redeemed; version 5 adds the
+    // traveller's experience. Version 1, 2, 3 and 4 records are still accepted, and start with the round shield, no
+    // staff and no experience.
     private int[] ReadRecord(string record)
     {
         if (record == null || record.Length > 600) return null;
         string[] parts = record.Split(new char[] { '|' });
         int count = parts.Length;
-        if (count != 26 && count != 28 && count != 29 && count != 30) return null;
-        int[] values = new int[30];
+        if (count != 26 && count != 28 && count != 29 && count != 30 && count != 31) return null;
+        int[] values = new int[31];
         for (int i = 0; i < count; i++)
         {
             int parsed;
@@ -791,7 +823,8 @@ public class SLHGame : UdonSharpBehaviour
         if (count == 26) { if (values[0] != 1) return null; }
         else if (count == 28) { if (values[0] != 2) return null; }
         else if (count == 29) { if (values[0] != 3) return null; }
-        else if (values[0] != 4) return null;
+        else if (count == 30) { if (values[0] != 4) return null; }
+        else if (values[0] != 5) return null;
         if (values[1] > 127 || values[2] > 127 || values[3] > 127 || values[4] > 127 || values[5] > 16383 || values[6] > 127 || values[7] > 21) return null;
         if (values[26] > 4095) return null;
         if ((values[3] & ~values[2]) != 0) return null;
@@ -806,6 +839,11 @@ public class SLHGame : UdonSharpBehaviour
         {
             if (values[29] > 1) return null;
         }
+        if (count == 31)
+        {
+            if (values[29] > 1) return null;
+        }
+        else values[30] = 0;
         return values;
     }
 
@@ -845,10 +883,10 @@ public class SLHGame : UdonSharpBehaviour
         savedCheckpoints[s] = values[7]; essence[s] = values[8];
         for (int i = 0; i < 3; i++) weaponSlots[s * 3 + i] = values[9 + i];
         for (int i = 0; i < 7; i++) { materials[s * 7 + i] = values[12 + i]; receipts[s * 7 + i] = values[19 + i]; }
-        gearMasks[s] = values[26]; crystals[s] = values[27]; offHands[s] = values[28]; staffOwned[s] = values[29];
+        gearMasks[s] = values[26]; crystals[s] = values[27]; offHands[s] = values[28]; staffOwned[s] = values[29]; xp[s] = values[30];
         redeemSerial[s] = 0; redeemAnswer[s] = 0; redeemAgain[s] = 0; redeemMisses[s] = 0;
         rosterIds[s] = caller.playerId; saveTokens[s] = token; selectedSlots[s] = 0;
-        health[s] = MaxHealth(s); focus[s] = 100f; potions[s] = 2;
+        health[s] = MaxHealth(s); focus[s] = MaxFocus(s); potions[s] = 2;
         downUntil[s] = 0; invulnerableUntil[s] = Now() + 3;
         blockUntil[s] = 0; blockStarted[s] = 0; reviveBy[s] = 0; reviveUntil[s] = 0;
         dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
@@ -982,6 +1020,11 @@ public class SLHGame : UdonSharpBehaviour
         else if (stage == 7 && index == 6)
         {
             StopEnemies(); stage = 8; lampLit = false;
+            // The guardian's fall is worth 120 to a traveller whose chapter this is to win, and 60 after; to those who
+            // were in at its beginning and are still here, as the lamp's loot is.
+            for (int i = 0; i < 4; i++)
+                if (rosterIds[i] >= 0 && bossRosterIds[i] == rosterIds[i] && Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i])))
+                    GainXp(i, (clearMasks[i] & (1 << (chapter - 1))) == 0 ? 120 : 60);
             notice = "守护者平静了。修复界灯。";
         }
         Dirty();
@@ -1029,6 +1072,8 @@ public class SLHGame : UdonSharpBehaviour
     public void CreditKill(int s, int mask)
     {
         if (chapter < 1 || s < 0 || s > 3) return;
+        // Experience, by the kill and not by the first time: every ordinary guard 8, the elite 30.
+        GainXp(s, (mask & 256) != 0 ? 30 : 8);
         int p = s * 7 + chapter - 1;
         int fresh = mask & ~receipts[p] & 511;
         if ((mask & 256) != 0) essence[s] = Mathf.Min(999999, essence[s] + ((fresh & 256) != 0 ? 3 : EliteDrop()));
@@ -1262,7 +1307,7 @@ public class SLHGame : UdonSharpBehaviour
                 || !Utilities.IsValid(VRCPlayerApi.GetPlayerById(rosterIds[i]))) continue;
             int p = i * 7 + chapter - 1;
             bool first = (clearMasks[i] & bit) == 0;
-            if (first) { clearMasks[i] |= bit; materials[p] = Mathf.Min(999999, materials[p] + 8); }
+            if (first) { clearMasks[i] |= bit; materials[p] = Mathf.Min(999999, materials[p] + 8); GainXp(i, 40); }
             // Every clear pays the guardian's tribute for the current difficulty.
             materials[p] = Mathf.Min(999999, materials[p] + BossDrop());
             essence[i] = Mathf.Min(999999, essence[i] + BossEssenceDrop());
@@ -1429,7 +1474,8 @@ public class SLHGame : UdonSharpBehaviour
         // A dodge in progress: the blow passes the traveller by.
         if (now < dodgeUntil[s]) { dodgeStops[s]++; Dirty(); return; }
         VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]); if (!Utilities.IsValid(p)) return;
-        float damage = amount * DamageScale();
+        // 坚韧: each point takes three percent off the blow.
+        float damage = amount * DamageScale() * (1f - 0.03f * Attr(s));
         // The guard is the left-hand shield when there is one, else the weapon itself.
         int guard = GuardItem(s);
         // Floating shields stop one hit each, from any direction.
@@ -1452,7 +1498,7 @@ public class SLHGame : UdonSharpBehaviour
             {
                 damage = 0;
                 if (attacker >= 0 && combat != null) combat.AddPosture(attacker, guard == 18 ? 58f : 28f, now);
-                if ((refineMasks[s] & 1) != 0 && (traitMasks[s] & 1) != 0) focus[s] = Mathf.Min(100, focus[s] + 12);
+                if ((refineMasks[s] & 1) != 0 && (traitMasks[s] & 1) != 0) focus[s] = Mathf.Min(MaxFocus(s), focus[s] + 12);
             }
             else damage *= quality == 3 ? 0.12f : quality == 2 ? 0.3f : 0.55f;
             guardStops[s]++;
@@ -1478,7 +1524,8 @@ public class SLHGame : UdonSharpBehaviour
             if (health[s] > 0)
             {
                 alive = true;
-                if (focus[s] < 100 && now - lastSkill[s] > 2) { focus[s] = Mathf.Min(100, focus[s] + dt * 10); dirty = true; }
+                // 专精: five of focus and six percent of its return a point.
+                if (focus[s] < MaxFocus(s) && now - lastSkill[s] > 2) { focus[s] = Mathf.Min(MaxFocus(s), focus[s] + dt * 10 * (1f + 0.06f * Attr(s))); dirty = true; }
             }
             if (reviveBy[s] > 0)
             {
@@ -1530,7 +1577,7 @@ public class SLHGame : UdonSharpBehaviour
     private void SaveCheckpoint(int s) { if (chapter > 0) savedCheckpoints[s] = (chapter - 1) * 3 + checkpoint + 1; }
     public void Rest(int s)
     {
-        health[s] = MaxHealth(s); focus[s] = 100; potions[s] = 2; shieldCharges[s] = 3;
+        health[s] = MaxHealth(s); focus[s] = MaxFocus(s); potions[s] = 2; shieldCharges[s] = 3;
         downUntil[s] = 0; reviveBy[s] = 0; blockUntil[s] = 0;
         dodgeUntil[s] = 0; dodgeReadyAt[s] = 0;
         invulnerableUntil[s] = Now() + 3;
@@ -1591,12 +1638,12 @@ public class SLHGame : UdonSharpBehaviour
 
     public string PackSlot(int s)
     {
-        // Version 4: whether the hidden staff was redeemed follows the left-hand shield.
-        string record = "4|" + clearMasks[s] + "|" + unlockMasks[s] + "|" + refineMasks[s] + "|" + traitMasks[s] + "|" + collectibleMasks[s] + "|" + giftMasks[s] + "|" + savedCheckpoints[s] + "|" + essence[s];
+        // Version 5: experience follows whether the hidden staff was redeemed, which follows the left-hand shield.
+        string record = "5|" + clearMasks[s] + "|" + unlockMasks[s] + "|" + refineMasks[s] + "|" + traitMasks[s] + "|" + collectibleMasks[s] + "|" + giftMasks[s] + "|" + savedCheckpoints[s] + "|" + essence[s];
         for (int i = 0; i < 3; i++) record += "|" + weaponSlots[s * 3 + i];
         for (int i = 0; i < 7; i++) record += "|" + materials[s * 7 + i];
         for (int i = 0; i < 7; i++) record += "|" + receipts[s * 7 + i];
-        return record + "|" + gearMasks[s] + "|" + crystals[s] + "|" + offHands[s] + "|" + staffOwned[s];
+        return record + "|" + gearMasks[s] + "|" + crystals[s] + "|" + offHands[s] + "|" + staffOwned[s] + "|" + xp[s];
     }
 
     public string ChapterName(int c)

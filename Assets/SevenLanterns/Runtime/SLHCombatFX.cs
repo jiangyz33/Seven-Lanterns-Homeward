@@ -704,6 +704,20 @@ public class SLHCombatFX : UdonSharpBehaviour
         Shake(at, 32f, .5f, .8f);
     }
 
+    // A level won: a pillar of gold about the traveller, a ring running out from their feet, a white breath, a burst
+    // of sparks and motes, a light, and a shake of the ground under them. Smaller than a lamp's mending.
+    public void LevelUp(Vector3 at)
+    {
+        Vector3 ground = at; ground.y += .04f;
+        Color gold = new Color(1f, .84f, .46f), white = new Color(1f, .97f, .9f);
+        Pillar(ground, 7f, 1.8f, 1.4f, gold, 1.6f);
+        Flash(Disc, ground, .2f, 4f, .5f, white, 1.4f, at, false);
+        Flash(Ring, ground, .3f, 6f, .8f, gold, 1.6f, at, false);
+        Burst(0, at + Vector3.up, 40, 20, 36);
+        Glow(at + Vector3.up, gold, 7f, 2f, .8f);
+        Shake(at, 12f, .3f, .5f);
+    }
+
     // ---------------------------------------------------------------- particles, light, feel
 
     // A burst in a hue, in its three weights. In VR the count is cut by two fifths: the same look, fewer sparks.

@@ -16,9 +16,10 @@ internal static class SLHGeneratedAudio
     private const int Rate = 22050;
 
     // The order SLHActorBuilder wires into SLHPlayer (the first eleven) and into each enemy view (the rest).
-    // After the enemy's five come the staff's burst, the stele's key, its two answers, and a part knocked off an enemy.
+    // After the enemy's five come the staff's burst, the stele's key, its two answers, a part knocked off an enemy,
+    // and a level won.
     internal static readonly string[] Names = { "Swing", "Hit", "Skill", "Block", "Hurt", "Down", "Pickup", "Collect", "Click", "Lamp", "Dash", "Rush", "Sweep", "Slam", "Blast", "Burn",
-        "Burst", "Key", "Denied", "Given", "Shatter" };
+        "Burst", "Key", "Denied", "Given", "Shatter", "Level" };
 
     // Same random run on every generation, so the files do not churn under version control.
     private static uint seed = 0x5E71A11u;
@@ -313,12 +314,32 @@ internal static class SLHGeneratedAudio
         });
     }
 
+    // A level won: four bells rising, C, E, G and the C above, a fifth apart at the last, each rung a moment after the
+    // one before it and left ringing.
+    private static float[] Level()
+    {
+        return Render(1.2f, t =>
+        {
+            float all = 0f;
+            float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
+            for (int n = 0; n < notes.Length; n++)
+            {
+                float since = t - n * .13f;
+                if (since < 0f) continue;
+                float k = Mathf.Clamp01(since / .9f);
+                float bell = Mathf.Sin(since * 6.2832f * notes[n]) + .4f * Mathf.Sin(since * 6.2832f * notes[n] * 2.01f) + .2f * Mathf.Sin(since * 6.2832f * notes[n] * 3.02f);
+                all += bell * Mathf.Min(1f, since / .012f) * (1f - k) * (1f - k);
+            }
+            return all;
+        });
+    }
+
     internal static AudioClip[] Build()
     {
         SLHGeneratedArt.Folder(Folder);
         seed = 0x5E71A11u;
         // Each voice draws its own run of noise: rendered in this order, every clip is the same on every generation.
-        float[][] signals = { Swing(), Hit(), Skill(), Block(), Hurt(), Down(), Pickup(), Collect(), Click(), Lamp(), Dash(), Rush(), Sweep(), Slam(), Blast(), Burn(), Burst(), Key(), Denied(), Given(), Shatter() };
+        float[][] signals = { Swing(), Hit(), Skill(), Block(), Hurt(), Down(), Pickup(), Collect(), Click(), Lamp(), Dash(), Rush(), Sweep(), Slam(), Blast(), Burn(), Burst(), Key(), Denied(), Given(), Shatter(), Level() };
         AudioClip[] clips = new AudioClip[Names.Length];
         for (int i = 0; i < Names.Length; i++)
         {
