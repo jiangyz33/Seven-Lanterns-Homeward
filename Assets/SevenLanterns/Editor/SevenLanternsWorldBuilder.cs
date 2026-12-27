@@ -20,7 +20,7 @@ using VRC.Udon;
 public static partial class SevenLanternsWorldBuilder
 {
     public const string ScenePath = "Assets/SevenLanterns/Scenes/Generated/SevenLanternsHomeward.unity";
-    public const string GeneratorVersion = "2026.12.26.6";
+    public const string GeneratorVersion = "2026.12.27.1";
     private static GameObject world, persistent;
     private static SLHGame game;
     private static SLHPlayer player;
@@ -38,6 +38,10 @@ public static partial class SevenLanternsWorldBuilder
     // Each chapter's lamp and its way home as things to press, brought into the arena by the authority when the
     // guardian is quiet.
     private static readonly GameObject[] LampZones = new GameObject[7];
+    // Each chapter's lamp as it stands lit: a flame, its halo, its embers and its pool of light, shown by the local
+    // mood for as long as someone in the party has lit that lamp (SLHRegionMood); and its cold crystal, shown the rest
+    // of the time.
+    private static readonly GameObject[] LitLamps = new GameObject[7], UnlitLamps = new GameObject[7];
     private static readonly List<Text> HintTexts = new List<Text>();
     private static readonly List<int> HintKinds = new List<int>();
     private static readonly List<int> HintChapters = new List<int>();
@@ -281,7 +285,7 @@ public static partial class SevenLanternsWorldBuilder
             font = SLHGeneratedArt.ChineseFont();
             Proxies.Clear(); CampBoard = null; PromptTexts.Clear(); PromptReach.Clear(); serial = 0;
             HintTexts.Clear(); HintKinds.Clear(); HintChapters.Clear(); PanelMaterials.Clear();
-            Array.Clear(LampZones, 0, LampZones.Length); Array.Clear(NodeCaptions, 0, NodeCaptions.Length); Array.Clear(BossNodeCaptions, 0, BossNodeCaptions.Length); DifficultyCaptions.Clear(); DifficultyLamps.Clear();
+            Array.Clear(LampZones, 0, LampZones.Length); Array.Clear(LitLamps, 0, LitLamps.Length); Array.Clear(UnlitLamps, 0, UnlitLamps.Length); Array.Clear(NodeCaptions, 0, NodeCaptions.Length); Array.Clear(BossNodeCaptions, 0, BossNodeCaptions.Length); DifficultyCaptions.Clear(); DifficultyLamps.Clear();
             generated = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(generated);
             // Only replace this generator's saved scene, never an arbitrary active scene. The world ID VRChat assigned
@@ -351,6 +355,7 @@ public static partial class SevenLanternsWorldBuilder
             Required(game, "bossNodeSolvedVisuals", bossNodeOn);
             Required(game, "collectibleVisuals", collectibles);
             Required(game, "lampZones", LampZones);
+            Required(mood, "litLamps", LitLamps); Required(mood, "unlitLamps", UnlitLamps);
             Required(game, "worldBoard", CampBoard);
             Required(game, "forgeCaptions", ForgeCaptions); Required(game, "refineCaptions", RefineCaptions);
             Required(game, "shortcutCaptions", ShortcutCaptions); Required(game, "shortcutBackCaptions", ShortcutBackCaptions);
@@ -613,11 +618,12 @@ public static partial class SevenLanternsWorldBuilder
         return go;
     }
 
-    // Floors are a slab without a top face plus a surface mesh whose stone tiles every four metres.
+    // Floors are a slab without a top face plus a surface mesh whose stone tiles every four metres; the slab's own
+    // sides are the flat colour of the joints between the tiles (its mesh lays no texture out).
     private static GameObject Box(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool collider = true)
     {
         bool floor = name.StartsWith("Floor_", StringComparison.Ordinal) && material != null && material.name.Contains("Floor_C");
-        GameObject block = Part(parent, name, floor ? "Slab" : "Block", position, size, material, collider);
+        GameObject block = Part(parent, name, floor ? "Slab" : "Block", position, size, floor ? FloorSide(material) : material, collider);
         if (!floor) return block;
         GameObject surface = Group(block.transform, "FloorTop").gameObject;
         // The slab is a unit cube grown to its size, and the surface's mesh is already in metres: it lies on the top

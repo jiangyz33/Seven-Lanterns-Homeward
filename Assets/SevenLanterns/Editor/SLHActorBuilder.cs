@@ -63,7 +63,7 @@ public static partial class SevenLanternsWorldBuilder
             SetLayer(m, 2); models[w] = m.gameObject; models[w].SetActive(w == 0);
         }
         Required(weapon, "weaponModels", models);
-        Required(weapon, "attackBeam", MakeTrail(pickupRoot, "AttackBeam", gold, .035f));
+        // What strikes at a distance flies as a shot (SLHCombatFX.Loose); no line is drawn from the weapon any more.
         // Slash trail: a ribbon that follows the blade tip for a moment after every swing. Its colour is the weapon's
         // element, set by the runtime.
         LineRenderer slash = Group(pickupRoot, "SlashTrail").gameObject.AddComponent<LineRenderer>();
@@ -557,6 +557,58 @@ public static partial class SevenLanternsWorldBuilder
         Required(fx, "hazardSkins", hazardSkins); Required(fx, "hazardDomes", hazardDomes); Required(fx, "hazardFire", hazardFire);
         fx.hazardWaterSkin = waterSkin; fx.hazardHeatSkin = heatSkin;
         player.combatFX = fx;
+        BuildShots(fx);
+    }
+
+    // What flies from the weapons that strike at a distance (SLHCombatFX.Loose): twelve shots under the persistent
+    // root, out of the world until one is loosed. Each is an arrow, a bolt and a thrown shield, one shown at a time; a
+    // ribbon of ten points behind it, hanging in the world; sparks it drops as it goes; a halo about it that turns to
+    // the eye. The bolt's skin and the halo have a material of their own for each shot, so that each takes the colour
+    // of the shot it flies. Before, the normal attack of a bow or a staff was a line drawn from the weapon to its mark
+    // and left there (2026-12-26).
+    private static void BuildShots(SLHCombatFX fx)
+    {
+        int count = SLHCombatFX.ShotCount;
+        Transform root = Group(persistent.transform, "Shots", new Vector3(0f, -30f, 0f));
+        Mesh arrow = SLHGeneratedArt.Mesh("ShotArrow"), bolt = SLHGeneratedArt.Mesh("ShotBolt"), shield = Stored("Shield", -1, false, -1, -1);
+        Material ribbonSkin = SLHGeneratedArt.Ribbon("ShotRibbon_Additive");
+        Material sparkSkin = SLHGeneratedArt.Particles("ShotSparks_Additive", Color.white, "LightPool");
+        Transform[] shots = new Transform[count], halos = new Transform[count];
+        GameObject[] arrows = new GameObject[count], bolts = new GameObject[count], discs = new GameObject[count];
+        LineRenderer[] ribbons = new LineRenderer[count];
+        ParticleSystem[] sparks = new ParticleSystem[count];
+        Material[] skins = new Material[count], glows = new Material[count];
+        for (int i = 0; i < count; i++)
+        {
+            Transform shot = Group(root, "Shot_" + i); shots[i] = shot;
+            // The arrow is a thing of wood and steel, lit as a weapon is; the bolt is light, and the halo light about it.
+            Transform shaft = Group(shot, "Arrow"); Skinned(shaft, arrow, weaponSkin); shaft.gameObject.SetActive(false); arrows[i] = shaft.gameObject;
+            Transform light = Group(shot, "Bolt"); Skinned(light, bolt, skins[i] = SLHGeneratedArt.Fx("ShotBolt_" + i));
+            light.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; light.GetComponent<MeshRenderer>().receiveShadows = false;
+            light.gameObject.SetActive(false); bolts[i] = light.gameObject;
+            // The thrown shield is the traveller's round shield at half its size, its face forward as the shield's is.
+            Transform disc = Group(shot, "Disc"); disc.localRotation = Quaternion.Euler(90f, 0f, 0f); disc.localScale = Vector3.one * .5f;
+            Skinned(disc, shield, weaponSkin); disc.gameObject.SetActive(false); discs[i] = disc.gameObject;
+            halos[i] = SLHGeneratedArt.Prop(shot, "HaloQuad", Vector3.zero, Vector3.zero, Vector3.one * 1.5f, glows[i] = SLHGeneratedArt.Halo("ShotHalo_" + i, new Color(1f, 1f, 1f, .55f)), false);
+            halos[i].gameObject.SetActive(false);
+            LineRenderer ribbon = MakeTrail(shot, "Ribbon", ribbonSkin, .13f); ribbon.positionCount = 10; ribbons[i] = ribbon;
+            // The sparks it drops: loosed by hand along the way, so none while the shot stands still.
+            ParticleSystem system = Group(shot, "Sparks").gameObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main; main.playOnAwake = false; main.loop = false; main.duration = .5f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.3f, .6f); main.startSpeed = new ParticleSystem.MinMaxCurve(.15f, .6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.05f, .1f); main.maxParticles = 200; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new ParticleSystem.MinMaxGradient(Color.white); main.gravityModifier = .2f;
+            ParticleSystem.EmissionModule emission = system.emission; emission.rateOverTime = 0;
+            ParticleSystemRenderer renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = sparkSkin; renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); sparks[i] = system;
+            SetLayer(shot, 2);
+            shot.gameObject.SetActive(false);
+        }
+        Required(fx, "shots", shots);
+        Required(fx, "shotArrows", arrows); Required(fx, "shotBolts", bolts); Required(fx, "shotDiscs", discs);
+        Required(fx, "shotRibbons", ribbons); Required(fx, "shotSparks", sparks);
+        Required(fx, "shotHalos", halos); Required(fx, "shotSkins", skins); Required(fx, "shotGlows", glows);
     }
 
     // What an enemy's attack looks like when it lands (SLHEnemyView): a flash on the ground, a burst of dust or fire, a
@@ -1034,9 +1086,10 @@ public static partial class SevenLanternsWorldBuilder
         bool guardian = e == 6;
         Sprite panel = SLHGeneratedIcons.Icon("Panel"), bar = SLHGeneratedIcons.Icon("Bar"), timer = SLHGeneratedIcons.Icon("Timer");
         // The plate hangs just over the model's head: high enough to clear a guardian's halo, low enough to stay in
-        // view at arm's length in the narrow field of the desktop client.
-        Transform plate = Group(view.transform, "EnemyPlate", new Vector3(0, guardian ? 4.6f : 2.6f, 0));
-        plate.localScale = Vector3.one * PlateUnit * (guardian ? 1.5f : 1f);
+        // view at arm's length in the narrow field of the desktop client. A guardian's hangs and is drawn in proportion
+        // to its model, which stands a guardian's own size larger than a creature's (SLHEnemyView.GuardianScale).
+        Transform plate = Group(view.transform, "EnemyPlate", new Vector3(0, guardian ? 4.6f * SLHEnemyView.GuardianScale : 2.6f, 0));
+        plate.localScale = Vector3.one * PlateUnit * (guardian ? 1.5f * SLHEnemyView.GuardianScale : 1f);
         view.plate = plate;
         // A gold panel showing all round a smaller ink one: a plate with a thin gold outline.
         Transform face = PlateCanvas(plate, "Plate", 0f, 0f, 2400f, 280f);
@@ -1224,10 +1277,12 @@ public static partial class SevenLanternsWorldBuilder
             }
             Required(view, "chapterModels", models); Required(view, "limbs", limbs); Required(view, "limbRest", rest);
             Required(view, "limbTurn", turn); Required(view, "limbGait", gait); Required(view, "kits", kits);
-            view.solidMarker = Part(visuals, "TrueSolidFootprint", "Ring", new Vector3(0, .045f, 0), new Vector3(e == 6 ? 2.8f : 1.5f, .2f, e == 6 ? 2.8f : 1.5f), gold);
-            view.brokenMarker = Part(visuals, "FalseBrokenFootprint", "BrokenRing", new Vector3(0, .05f, 0), new Vector3(e == 6 ? 2.8f : 1.5f, .2f, e == 6 ? 2.8f : 1.5f), white);
-            CapsuleCollider target = root.gameObject.AddComponent<CapsuleCollider>(); target.center = Vector3.up * (e == 6 ? 1.3f : .9f);
-            target.height = e == 6 ? 2.6f : 1.8f; target.radius = e == 6 ? .8f : .4f; target.isTrigger = true;
+            view.solidMarker = Part(visuals, "TrueSolidFootprint", "Ring", new Vector3(0, .045f, 0), new Vector3(e == 6 ? 2.8f * SLHEnemyView.GuardianScale : 1.5f, .2f, e == 6 ? 2.8f * SLHEnemyView.GuardianScale : 1.5f), gold);
+            view.brokenMarker = Part(visuals, "FalseBrokenFootprint", "BrokenRing", new Vector3(0, .05f, 0), new Vector3(e == 6 ? 2.8f * SLHEnemyView.GuardianScale : 1.5f, .2f, e == 6 ? 2.8f * SLHEnemyView.GuardianScale : 1.5f), white);
+            // What may be clicked and struck: a capsule over the body, as tall and as wide as the model it stands for, a
+            // guardian's grown with its model (SLHEnemyView.GuardianScale).
+            CapsuleCollider target = root.gameObject.AddComponent<CapsuleCollider>(); target.center = Vector3.up * (e == 6 ? 1.3f * SLHEnemyView.GuardianScale : .9f);
+            target.height = e == 6 ? 2.6f * SLHEnemyView.GuardianScale : 1.8f; target.radius = e == 6 ? .8f * SLHEnemyView.GuardianScale : .4f; target.isTrigger = true;
             Transform telegraph = Group(persistent.transform, "Telegraph_" + e); view.telegraph = telegraph;
             view.telegraphLine = Box(telegraph, "Line_MinusHalfTo14", new Vector3(0, 0, 6.75f), new Vector3(2.7f, .035f, 14.5f), warning, false);
             view.telegraphFan = Part(telegraph, "Fan_Radius7_120deg", "Fan", Vector3.zero, new Vector3(7, .035f, 7), warning);
@@ -1246,7 +1301,8 @@ public static partial class SevenLanternsWorldBuilder
             // A storm orb's shell: a flat ring as far as its reach, six metres out.
             view.auraRing = Part(visuals, "AuraRing", "Ring", new Vector3(0, .05f, 0), new Vector3(12, .2f, 12), SLHGeneratedArt.Material("OrbShell", new Color(.6f, .86f, 1f), 1.4f));
             view.auraRing.SetActive(false);
-            view.rangedTrail = MakeTrail(root, "RangedAttackTrail", warning, .06f);
+            // A shot of an enemy's flies as a shot (SLHCombatFX.LooseShot) with its own plain body in flight (strikeShot);
+            // the line that was drawn from it to its mark for a moment is gone.
             // The name, the life bar and the posture bar float above the model on a plate that turns to the reader.
             BuildEnemyPlate(view, e);
             // What its attack looks like when it lands, and what it sounds like.

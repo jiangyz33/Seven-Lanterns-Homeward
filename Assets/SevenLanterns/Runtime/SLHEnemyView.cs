@@ -36,6 +36,10 @@ public class SLHEnemyView : UdonSharpBehaviour
     public Graphic[] plateGraphics;
     public Material overMaterial;
     public const float PlateReach = 15f;
+    // How much larger a guardian stands than its mesh was built: a guardian was two metres and a half tall, the height of
+    // the trees in the arena's beds, and read as one more creature (2026-12-26). Its plate, its footprint rings and its
+    // click capsule are grown with it.
+    public const float GuardianScale = 1.6f;
     private bool drawnOver;
     // The colours of the plate: life in red, a posture about to give way in gold, a cast running in ember. UdonSharp
     // has no static fields on a behaviour, so every view carries its own set.
@@ -79,7 +83,6 @@ public class SLHEnemyView : UdonSharpBehaviour
     public GameObject telegraphCircle;
     public GameObject telegraphRing;
     public GameObject telegraphCross;
-    public LineRenderer rangedTrail;
     // What an attack looks like when it lands: a flash on the ground in the shape of the attack, a burst of dust or
     // fire, the shot a ranged guard throws, a line for the cross, the vines of the bud sword, and a voice.
     public Transform strikeFlash;
@@ -104,7 +107,6 @@ public class SLHEnemyView : UdonSharpBehaviour
     private float fallSince;
     private bool wasActive;
     private bool wasCasting;
-    private int lastCastSerial;
     // How many of the enemy's casts the authority has called off, as this view last read it: one more, and whatever the
     // view was drawing of that cast, the wind-up or the rush, stops without a strike.
     private int seenCancels;
@@ -123,7 +125,9 @@ public class SLHEnemyView : UdonSharpBehaviour
     private int fireTick;
     private float lineUntil;
     private float lastHealth;
-    private float trailUntil;
+    // A blow the authority has counted while the shot that struck is still on its way: shown when the shot gets there.
+    private float pendingBlowAt;
+    private int pendingBlowCount;
     private float strikeUntil;
     private float flinchUntil;
     private float deathUntil;
@@ -165,7 +169,6 @@ public class SLHEnemyView : UdonSharpBehaviour
         if (brokenMarker != null) brokenMarker.SetActive(false);
         if (telegraphLanes != null) telegraphLanes.SetActive(false);
         if (auraRing != null) auraRing.SetActive(false);
-        if (rangedTrail != null) rangedTrail.enabled = false;
         if (strikeFlash != null) strikeFlash.gameObject.SetActive(false);
         if (strikeShot != null) strikeShot.gameObject.SetActive(false);
         if (strikeLine != null) strikeLine.enabled = false;
@@ -227,7 +230,7 @@ public class SLHEnemyView : UdonSharpBehaviour
         SLHCombatFX marks = Marks();
         if (marks != null)
         {
-            marks.Word(game.enemyPositions[e] + Vector3.up * (e == 6 ? 2.6f : 1.55f), "部位破坏", 2);
+            marks.Word(game.enemyPositions[e] + Vector3.up * (e == 6 ? 2.6f * GuardianScale : 1.55f), "部位破坏", 2);
             marks.Glow(at, new Color(1f, .8f, .5f), 5f, 2.5f, .3f);
         }
     }
@@ -257,11 +260,11 @@ public class SLHEnemyView : UdonSharpBehaviour
         hitFlashUntil = t + 0.09f;
         if (hurtSparks != null)
         {
-            hurtSparks.transform.position = transform.position + Vector3.up * 1.1f;
+            hurtSparks.transform.position = transform.position + Vector3.up * 1.1f * (e == 6 ? GuardianScale : 1f);
             hurtSparks.Emit((game.enemyHitKind[e] & 1) != 0 ? 22 : 9);
         }
         SLHCombatFX marks = Marks();
-        if (marks != null) marks.Number(e, game.enemyPositions[e] + Vector3.up * (e == 6 ? 2.2f : 1f), game.enemyHitAmount[e], game.enemyHitKind[e], count);
+        if (marks != null) marks.Number(e, game.enemyPositions[e] + Vector3.up * (e == 6 ? 2.2f * GuardianScale : 1f), game.enemyHitAmount[e], game.enemyHitKind[e], count);
     }
 
     // Beaten: a shower of shards and a cloud of light, and the body goes white-hot before it folds.
@@ -277,14 +280,19 @@ public class SLHEnemyView : UdonSharpBehaviour
     // ---------------------------------------------------------------- the strike
 
     // A cast begins. A ranged guard's shot is on its way from the first moment: a lump of light lobbed from its hand
-    // to the mark, landing as the cast runs out.
+    // to the mark, landing as the cast runs out, with a ribbon of light and a trail of sparks behind it
+    // (SLHCombatFX.LooseShot). Before, a line was drawn from its hand to the mark for a moment instead (2026-12-26).
     private void Began(int shape, double now, float t)
     {
         castShape = shape;
-        if (shape != 3 || strikeShot == null) return;
+        if (shape != 3) return;
         shotFrom = game.enemyOrigins[enemyIndex] + Vector3.up * 1.4f;
         shotTo = game.enemyAims[enemyIndex] + Vector3.up * .1f;
-        shotSince = t; shotUntil = t + Mathf.Max(.2f, (float)(game.enemyCastEnds[enemyIndex] - now));
+        float seconds = Mathf.Max(.2f, (float)(game.enemyCastEnds[enemyIndex] - now));
+        SLHCombatFX marks = Marks();
+        if (marks != null) marks.LooseShot(SLHCombatFX.ShotBolt, 4, shotFrom, shotTo, seconds, 2.2f);
+        if (strikeShot == null) return;
+        shotSince = t; shotUntil = t + seconds;
         strikeShot.position = shotFrom; strikeShot.gameObject.SetActive(true);
     }
 
@@ -481,6 +489,10 @@ public class SLHEnemyView : UdonSharpBehaviour
         float t = Time.time, dt = Time.deltaTime;
         int chapter = game.chapter;
         if (chapter < 1 || chapter > 7) return;
+        SLHCombatFX marks = Marks();
+        // Killed by a shot still on its way: the authority has counted the blow, and the enemy stands until the shot
+        // gets there, then falls as the arrow lands on it (2026-12-26).
+        if (!active && wasActive && game.enemyHealth[e] <= 0f && marks != null && marks.ShotArrival(e) > t) active = true;
         // Which model: a guardian by its chapter, any other by its species; where a species has no model of its own,
         // the chapter's first creature stands in.
         SLHCombat combat = game.combat;
@@ -494,7 +506,7 @@ public class SLHEnemyView : UdonSharpBehaviour
         {
             spawnAt = t; lastHealth = game.enemyMaxHealth[e];
             // Whole again: whatever damage was shown is forgotten with the enemy that took it.
-            shownLost = 0; seenHit = game.enemyHitSerial[e]; seenPart = game.enemyPartSerial[e]; seenCancels = game.enemyCancels[e]; hurtStage = 0f; hitFlashUntil = 0f; EndFall();
+            shownLost = 0; seenHit = game.enemyHitSerial[e]; seenPart = game.enemyPartSerial[e]; seenCancels = game.enemyCancels[e]; hurtStage = 0f; hitFlashUntil = 0f; pendingBlowAt = 0f; pendingBlowCount = 0; EndFall();
         }
         if (!active && wasActive) { deathUntil = t + 0.42f; Shatter(t); }
         bool dying = !active && t < deathUntil;
@@ -542,7 +554,7 @@ public class SLHEnemyView : UdonSharpBehaviour
         // A perched bird stands above the ground its place is named by, until its dive brings it down; its plate goes with it.
         float perch = (trait == SLHCombat.TraitPerched || trait == SLHCombat.TraitStormBird) && game.enemyStance[e] != 6 ? 2.6f : 0f;
         if (model != null) model.transform.localPosition = Vector3.up * perch;
-        if (plate != null) plate.localPosition = new Vector3(0f, (e == 6 ? 4.6f : 2.6f) + perch, 0f);
+        if (plate != null) plate.localPosition = new Vector3(0f, (e == 6 ? 4.6f * GuardianScale : 2.6f) + perch, 0f);
         wasActive = true;
         double now = game.Now();
         bool broken = game.enemyBreakUntil[e] > now;
@@ -573,7 +585,7 @@ public class SLHEnemyView : UdonSharpBehaviour
             swing = k < 0.3f ? Mathf.Lerp(1f, -1f, k / 0.3f) : Mathf.Lerp(-1f, 0f, (k - 0.3f) / 0.7f);
         }
         float through = swing < 0f ? -swing : 0f;
-        if (game.enemyHealth[e] < lastHealth - 0.01f) flinchUntil = t + 0.22f;
+        if (game.enemyHealth[e] < lastHealth - 0.01f && pendingBlowAt <= t) flinchUntil = t + 0.22f;
         lastHealth = game.enemyHealth[e];
         // The authority's record of the damage done: a new blow is a flash and a number; a new part lost is a part
         // flying off. How worn down the enemy is eases from look to look, so that nothing snaps.
@@ -585,7 +597,20 @@ public class SLHEnemyView : UdonSharpBehaviour
         hurtStage += (wear - hurtStage) * Mathf.Clamp01(dt * 3f);
         if (seenHit < 0) seenHit = game.enemyHitSerial[e];
         if (seenPart < 0) seenPart = game.enemyPartSerial[e];
-        if (game.enemyHitSerial[e] != seenHit) { int count = game.enemyHitSerial[e] - seenHit; seenHit = game.enemyHitSerial[e]; flinchUntil = t + 0.22f; TookBlow(e, t, count); }
+        if (game.enemyHitSerial[e] != seenHit)
+        {
+            int count = game.enemyHitSerial[e] - seenHit; seenHit = game.enemyHitSerial[e];
+            // A shot on its way to this enemy brings its blow with it: the flash and the number wait for it to arrive,
+            // and not the body's flinch alone. Several blows between two snapshots are one number, as ever.
+            float arrival = marks != null ? marks.ShotArrival(e) : 0f;
+            if (arrival > t) { pendingBlowCount = (pendingBlowAt > t ? pendingBlowCount : 0) + count; pendingBlowAt = arrival; }
+            else { flinchUntil = t + 0.22f; TookBlow(e, t, count); }
+        }
+        if (pendingBlowAt > 0f && t >= pendingBlowAt)
+        {
+            int count = pendingBlowCount; pendingBlowAt = 0f; pendingBlowCount = 0;
+            flinchUntil = t + 0.22f; TookBlow(e, t, count);
+        }
         if (game.enemyPartSerial[e] != seenPart) { seenPart = game.enemyPartSerial[e]; KnockOff(e, index, chapter, t); }
         float flinch = t < flinchUntil ? (flinchUntil - t) / 0.22f : 0f;
         brokenMix += ((broken ? 1f : 0f) - brokenMix) * Mathf.Clamp01(dt * 6f);
@@ -690,8 +715,9 @@ public class SLHEnemyView : UdonSharpBehaviour
             skin.SetFloat("_Flash", flash);
         }
         float grow = Mathf.Clamp01((t - spawnAt) / 0.35f);
-        // A blow puffs the body up for the length of its flash; a bomber swells to half again its size as it winds up to burst.
-        current.transform.localScale = Vector3.one * (0.3f + 0.7f * grow) * (kind == 3 ? 1.25f : 1f) * (1f + 0.05f * flash) * (1f + .5f * swell);
+        // A blow puffs the body up for the length of its flash; a bomber swells to half again its size as it winds up to burst;
+        // and a guardian stands a guardian's own size larger than a creature.
+        current.transform.localScale = Vector3.one * (0.3f + 0.7f * grow) * (kind == 3 ? 1.25f : 1f) * (e == 6 ? GuardianScale : 1f) * (1f + 0.05f * flash) * (1f + .5f * swell);
         // What it still carries: a kit knocked off stays off until the enemy is next spawned, and a part in flight is
         // left to its own fall.
         int lost = game.enemyPartLost[e];
@@ -852,17 +878,6 @@ public class SLHEnemyView : UdonSharpBehaviour
         // The builder may put both ring and cross under the fan if optional refs
         // are unavailable, but distinct prebuilt shapes are strongly preferred.
         if (telegraphCross != null) telegraphCross.SetActive(casting && shape == 5);
-        if (rangedTrail != null)
-        {
-            if (lastCastSerial != game.enemyCastSerials[e])
-            {
-                lastCastSerial = game.enemyCastSerials[e]; trailUntil = Time.time + 0.4f;
-                rangedTrail.positionCount = 2;
-                rangedTrail.SetPosition(0, game.enemyOrigins[e] + Vector3.up * 1.4f);
-                rangedTrail.SetPosition(1, game.enemyAims[e] + Vector3.up * 0.1f);
-            }
-            rangedTrail.enabled = Time.time < trailUntil && game.enemyKinds[e] == 2;
-        }
         AnimateStrike(shape, casting, now, t);
         if (plate != null)
         {

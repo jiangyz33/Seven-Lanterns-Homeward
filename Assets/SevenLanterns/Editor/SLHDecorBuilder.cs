@@ -59,7 +59,7 @@ public static partial class SevenLanternsWorldBuilder
     internal static readonly float[] MoodSunIntensity = { 1.25f, .95f, 1.45f, .8f, 1f, 1f, .9f, 1.35f };
     internal static readonly float[] MoodFogDensity = { .0038f, .008f, .006f, .009f, .0075f, .0055f, .0075f, .0038f };
 
-    private static Material detail, poolWarm, poolFire, poolCool, poolGold, poolTide, mossSkin, mote, mirror, tideWater, campWater, hudGlass;
+    private static Material detail, poolWarm, poolFire, poolCool, poolGold, poolTide, mossSkin, mote, mirror, tideWater, campWater, hudGlass, lanternHalo;
     private static Light sun;
 
     // Grass and moss requests for the region being built, all in region-local coordinates.
@@ -83,14 +83,26 @@ public static partial class SevenLanternsWorldBuilder
             case 7: tone = new Color(.72f, .66f, .54f); grout = new Color(.47f, .41f, .32f); break;
             default: tone = new Color(.45f, .53f, .43f); grout = new Color(.26f, .32f, .25f); break;
         }
-        return SLHGeneratedArt.FloorMaterial(chapter, tone, grout);
+        Material floor = SLHGeneratedArt.FloorMaterial(chapter, tone, grout);
+        floorSides[floor] = SLHGeneratedArt.FloorSideMaterial(chapter, tone, grout);
+        return floor;
+    }
+
+    // The slab under a floor's surface: the flat colour of the joints between the tiles, never the tiles themselves.
+    private static readonly Dictionary<Material, Material> floorSides = new Dictionary<Material, Material>();
+    private static Material FloorSide(Material floor)
+    {
+        Material side;
+        return floor != null && floorSides.TryGetValue(floor, out side) ? side : floor;
     }
 
     private static void PrepareDecorMaterials()
     {
         detail = SLHGeneratedArt.DetailMaterial();
-        // One additive material per light family: instances of a family share a single draw call.
-        poolWarm = SLHGeneratedArt.Overlay("GroundLight_Additive", SLHGeneratedArt.AdditiveShaderName, new Color(.40f, .25f, .10f), "LightPool");
+        // One additive material per light family: instances of a family share a single draw call. These were set on the
+        // day no pool could be seen at all (the quad had no texture coordinates, 2026-12-19 to 2026-12-27) and are
+        // set now to what the photographs show: a lamp's pool a warm breath, not a fire.
+        poolWarm = SLHGeneratedArt.Overlay("GroundLight_Additive", SLHGeneratedArt.AdditiveShaderName, new Color(.46f, .3f, .12f), "LightPool");
         poolFire = SLHGeneratedArt.Overlay("GroundLight_Fire", SLHGeneratedArt.AdditiveShaderName, new Color(.62f, .27f, .07f), "LightPool");
         poolCool = SLHGeneratedArt.Overlay("GroundLight_Cool", SLHGeneratedArt.AdditiveShaderName, new Color(.20f, .34f, .60f), "LightPool");
         poolGold = SLHGeneratedArt.Overlay("GroundLight_Gold", SLHGeneratedArt.AdditiveShaderName, new Color(.72f, .56f, .24f), "LightPool");
@@ -101,6 +113,8 @@ public static partial class SevenLanternsWorldBuilder
         tideWater = SLHGeneratedArt.Water("Tide", new Color(.12f, .52f, .62f, .72f), new Color(.02f, .14f, .24f));
         campWater = SLHGeneratedArt.Water("Camp", new Color(.13f, .56f, .64f, .7f), new Color(.03f, .18f, .26f));
         hudGlass = SLHGeneratedArt.Glass("HudGlass", new Color(.03f, .08f, .09f), .62f);
+        // The light of every lamp box: a soft halo that turns to the eye and breathes a little, one material for them all.
+        lanternHalo = SLHGeneratedArt.Halo("LanternHalo", new Color(1f, .68f, .32f, .8f));
     }
 
     private static float Roll(System.Random rng, float min, float max) { return min + (float)rng.NextDouble() * (max - min); }
@@ -133,6 +147,10 @@ public static partial class SevenLanternsWorldBuilder
         // The pool of light on the ground lies a finger's width above it: in the floor's own plane it would shimmer.
         Vector3 lamp = position + Quaternion.Euler(angles) * new Vector3(.56f * scale, 0f, 0f) + Vector3.up * .04f;
         SLHGeneratedArt.Prop(parent, "PoolQuad", lamp, Vector3.zero, new Vector3(7.2f * scale, 1f, 7.2f * scale), poolWarm, false);
+        // The light of the lamp itself, a soft halo about the paper box. The lamps of a world about lanterns were white
+        // boxes with nothing about them (2026-12-26).
+        SLHGeneratedArt.Prop(parent, "HaloQuad", position + Quaternion.Euler(angles) * new Vector3(.56f * scale, 2.22f * scale, 0f), Vector3.zero,
+            Vector3.one * 2.6f * scale, lanternHalo, false);
     }
 
     private static void Gate(Transform parent, Vector3 position, float yaw, int chapter)

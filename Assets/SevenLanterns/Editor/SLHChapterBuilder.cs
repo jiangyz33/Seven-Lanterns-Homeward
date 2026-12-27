@@ -139,7 +139,25 @@ public static partial class SevenLanternsWorldBuilder
         HintNote(rooms[7],"BossRiddle",BySide(EntrySide(7, p), size7, 9f, 3.4f, 0f),6,chapter,Tint(spine),TitleReach);
         Transform lamp=Group(rooms[7],"BoundaryLamp_Repair",new Vector3(0,0,10));
         Part(lamp,"LampPedestal","HexColumn",new Vector3(0,.4f,0),new Vector3(2.4f,.8f,2.4f),stone,true);
-        Part(lamp,"BoundaryLampCore","Crystal",new Vector3(0,2,0),new Vector3(1.2f,2.3f,1.2f),accent);
+        // The core of the lamp is two, one shown at a time. Unlit, the crystal is cold: a dull shadow of the chapter's own
+        // colour. Lit, a flame of gold stands in the crown with a halo about it, embers rising and a wide pool of warm light
+        // on the ground, for as long as someone in the party has lit this lamp (SLHRegionMood). Before, the lit lamp looked
+        // exactly the unlit one, a green top that nothing told was burning (2026-12-26).
+        Color own = RegionColors[chapter];
+        Transform unlit=Group(lamp,"LampUnlit"); UnlitLamps[chapter-1]=unlit.gameObject;
+        Part(unlit,"BoundaryLampCore","Crystal",new Vector3(0,2,0),new Vector3(1.2f,2.3f,1.2f),SLHGeneratedArt.Material("LampCold_C"+chapter,new Color(own.r*.38f+.1f,own.g*.38f+.1f,own.b*.38f+.12f),.12f));
+        Transform lit=Group(lamp,"LampLit"); lit.gameObject.SetActive(false); LitLamps[chapter-1]=lit.gameObject;
+        // The flame burns gold and no whiter: at two and a half times its light it burned out to white in the
+        // photograph (2026-12-26), with a paler core standing in it. Two halos about it: a close bright one, wide
+        // enough to show beyond the flame (one of five metres and a half was hidden behind the flame), and a wide
+        // soft one; and a pool of gold light on the ground, in a material of its own, for the braziers' red-orange was
+        // too dim to be seen on the tiles.
+        Part(lit,"BoundaryLampFlame","Crystal",new Vector3(0,2.25f,0),new Vector3(1.6f,3.1f,1.6f),SLHGeneratedArt.Material("LampFlame_Glow",new Color(1f,.62f,.24f),1.2f,0f,.3f));
+        Part(lit,"BoundaryLampCore","Crystal",new Vector3(0,2.2f,0),new Vector3(.9f,2f,.9f),SLHGeneratedArt.Material("LampCore_Glow",new Color(1f,.9f,.6f),1.7f,0f,.3f));
+        SLHGeneratedArt.Prop(lit,"HaloQuad",new Vector3(0,2.3f,0),Vector3.zero,Vector3.one*9.5f,SLHGeneratedArt.Halo("LampHalo",new Color(1f,.72f,.36f,1f)),false);
+        SLHGeneratedArt.Prop(lit,"HaloQuad",new Vector3(0,2.3f,0),Vector3.zero,Vector3.one*20f,SLHGeneratedArt.Halo("LampHaloWide",new Color(1f,.6f,.26f,.36f)),false);
+        Embers(lit,new Vector3(0,1.5f,0),2.6f);
+        SLHGeneratedArt.Prop(lit,"PoolQuad",new Vector3(0,.05f,0),Vector3.zero,new Vector3(20f,1f,20f),SLHGeneratedArt.Overlay("GroundLight_Lamp",SLHGeneratedArt.AdditiveShaderName,new Color(.74f,.45f,.17f),"LightPool"),false);
         Part(lamp,"BoundaryLampCrown","Ring",new Vector3(0,3.2f,0),new Vector3(2.1f,1.2f,2.1f),gold);
         Transform lampUse=Group(lamp,"LampUse"); lampUse.gameObject.SetActive(false); LampZones[chapter-1]=lampUse.gameObject;
         Prompt(lampUse,"RepairBoundaryLamp",new Vector3(0,1.6f,-.4f),new Vector3(3.2f,3.4f,3.8f),new Vector3(0,1.8f,-2.6f),"» 修复界灯",7,0,chapter,6f,2.6f,1,Jade);

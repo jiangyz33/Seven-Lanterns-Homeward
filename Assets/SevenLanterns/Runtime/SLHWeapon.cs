@@ -15,9 +15,10 @@ public class SLHWeapon : UdonSharpBehaviour
     public float swingDistance = 0.12f;
     // One model for every weapon id (the round shield's id among them, empty); only the equipped one is shown.
     public GameObject[] weaponModels = new GameObject[SLHGame.WeaponCount];
-    public LineRenderer attackBeam;
     public ParticleSystem skillEffect;
-    // Local-only effects: a ribbon that follows the blade tip, sparks where a hit lands, a ring for skills.
+    // Local-only effects: a ribbon that follows the blade tip, sparks where a hit lands, a ring for skills. What
+    // strikes at a distance is drawn by SLHCombatFX as a shot that flies (Loose), not from here as a line: the line
+    // that was drawn from the tip to the mark, and left there, is gone (2026-12-26).
     public LineRenderer slashTrail;
     public ParticleSystem hitEffect;
     public GameObject skillRing;
@@ -69,7 +70,6 @@ public class SLHWeapon : UdonSharpBehaviour
         for (int i = 0; i < weaponModels.Length && i < SLHGame.WeaponCount; i++)
             if (weaponModels[i] != null) modelRotations[i] = weaponModels[i].transform.localRotation;
         if (bladeTip != null) { previousTip = bladeTip.position; swingStart = previousTip; }
-        if (attackBeam != null) attackBeam.enabled = false;
         if (slashTrail != null) slashTrail.enabled = false;
         if (skillRing != null) skillRing.SetActive(false);
     }
@@ -121,7 +121,6 @@ public class SLHWeapon : UdonSharpBehaviour
             if (glowing != aura.isPlaying) { if (glowing) aura.Play(); else aura.Stop(); }
         }
         if (firstPerson) FollowHead(local);
-        if (attackBeam != null && Time.time > attackUntil) attackBeam.enabled = false;
         // In VR the hand is the animation: the model never turns inside the fist. On desktop the swing is posed
         // by FollowHead, so the model is only put back to rest.
         if (shownWeapon < weaponModels.Length && weaponModels[shownWeapon] != null && !firstPerson)
@@ -320,15 +319,29 @@ public class SLHWeapon : UdonSharpBehaviour
             ParticleSystem.MainModule sparksMain = hitEffect.main;
             sparksMain.startColor = new ParticleSystem.MinMaxGradient(element);
         }
-        if (slashTrail != null && bladeTip != null)
+        // Every weapon that strikes at a distance looses a shot: it flies from the tip to the mark and breaks there, in
+        // its own time (SLHCombatFX). Nothing is drawn from the weapon, no ribbon follows a tip that only kicks back,
+        // and the sparks at the mark rise when the shot arrives and not before.
+        bool ranged = player != null && player.game != null && player.game.combat != null && player.game.combat.IsRanged(shownWeapon);
+        if (slashTrail != null && bladeTip != null && !ranged)
         {
             for (int i = 0; i < slashTrail.positionCount; i++) slashTrail.SetPosition(i, bladeTip.position);
             slashTrail.enabled = true; trailUntil = Time.time + 0.46f;
         }
         if (skill && skillEffect != null) skillEffect.Play();
-        if (target >= 0 && target < 7 && hitEffect != null && player != null && player.game != null)
+        if (ranged)
         {
-            hitEffect.transform.position = player.game.enemyPositions[target] + Vector3.up * (target == 6 ? 1.5f : 1f);
+            if (!skill && player.combatFX != null)
+            {
+                Vector3 origin = bladeTip != null ? bladeTip.position : transform.position;
+                Vector3 end = origin + transform.forward * 4;
+                if (target >= 0 && target < 7) end = player.game.enemyPositions[target] + Vector3.up * (target == 6 ? 2.2f * SLHEnemyView.GuardianScale : 1f);
+                player.combatFX.LooseAt(shownWeapon, origin, end, target);
+            }
+        }
+        else if (player != null && player.game != null && target >= 0 && target < 7 && hitEffect != null)
+        {
+            hitEffect.transform.position = player.game.enemyPositions[target] + Vector3.up * (target == 6 ? 1.5f * SLHEnemyView.GuardianScale : 1f);
             hitEffect.Emit(skill ? 26 : 12);
             if (player.combatFX != null) player.combatFX.Strike(shownWeapon, player.game.enemyPositions[target] + Vector3.up);
         }
@@ -338,22 +351,6 @@ public class SLHWeapon : UdonSharpBehaviour
             skillRing.transform.position = (Utilities.IsValid(local) ? local.GetPosition() : transform.position) + Vector3.up * 0.06f;
             ringUntil = Time.time + 0.5f;
             skillRing.SetActive(true);
-        }
-        if (attackBeam == null || player == null || player.game == null) return;
-        // Every weapon that strikes at a distance draws its line to the target.
-        bool ranged = player.game.combat != null ? player.game.combat.IsRanged(shownWeapon)
-            : (shownWeapon == 2 || shownWeapon == 3 || shownWeapon == 5 || shownWeapon == 6 || shownWeapon == 7);
-        if (ranged)
-        {
-            Vector3 origin = bladeTip != null ? bladeTip.position : transform.position;
-            Vector3 end = origin + transform.forward * 4;
-            if (target >= 0 && target < 7) end = player.game.enemyPositions[target] + Vector3.up;
-            attackBeam.positionCount = 2; attackBeam.SetPosition(0, origin); attackBeam.SetPosition(1, end);
-            Color color = shownWeapon == 3 ? Color.cyan : shownWeapon == 6 ? Color.yellow : shownWeapon == 5 ? Color.white
-                : shownWeapon == 13 ? new Color(0.72f, 1f, 0.55f) : shownWeapon == 16 ? new Color(1f, 0.88f, 0.5f)
-                : shownWeapon == 19 ? new Color(0.6f, 1f, 0.9f) : shownWeapon == 12 ? new Color(0.6f, 0.9f, 1f)
-                : shownWeapon == SLHGame.Staff ? new Color(1f, 0.25f, 0.2f) : Color.green;
-            attackBeam.startColor = color; attackBeam.endColor = color; attackBeam.enabled = true;
         }
     }
 }

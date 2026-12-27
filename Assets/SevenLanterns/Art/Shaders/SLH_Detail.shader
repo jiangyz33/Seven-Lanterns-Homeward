@@ -22,6 +22,7 @@ Shader "SLH/Detail"
         {
             float4 tint;
             float2 surface;
+            float3 worldPos;
         };
 
         fixed4 _Color;
@@ -42,10 +43,14 @@ Shader "SLH/Detail"
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
             fixed4 c = IN.tint * _Color;
+            // What glows breathes a little, each part after its own place, so that no two lamps flick together: a flame
+            // in a lantern box is never quite still (2026-12-26). Only what glows at all breathes.
+            float still = sin (_Time.y * 2.3 + IN.worldPos.x * 1.9 + IN.worldPos.z * 2.7) * sin (_Time.y * 5.1 + IN.worldPos.x * 3.1);
+            float breath = lerp (1.0, 0.93 + 0.07 * still, saturate (IN.surface.x * 2.0));
             o.Albedo = c.rgb;
             o.Metallic = IN.surface.y * 0.6;
             o.Smoothness = IN.surface.y;
-            o.Emission = c.rgb * IN.surface.x * _Emission;
+            o.Emission = c.rgb * IN.surface.x * _Emission * breath;
             o.Alpha = 1;
         }
         ENDCG

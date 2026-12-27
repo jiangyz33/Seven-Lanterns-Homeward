@@ -57,6 +57,27 @@ Shader "SLH/TwilightSky"
                     0.05 * sin (x * 53 + s * 3.3 + 4.0));
             }
 
+            // Stars: one point in each cell of the sky that holds one, the cells taken from the view direction itself, so
+            // that they never smear near the horizon. Each is a round dot with a breath of halo about it; most are small
+            // and a few, one in eight, are large; each twinkles at its own pace and has its own brightness. (The whole
+            // cell used to be lit, which made every star a square the eye could count the corners of: 2026-12-26.)
+            float Stars (float3 d, float y)
+            {
+                const float cells = 96.0;
+                float3 cell = floor (d * cells);
+                if (hash31 (cell + 17.3) < 0.968) return 0;
+                float3 jitter = float3 (hash31 (cell + 1.1), hash31 (cell + 2.7), hash31 (cell + 4.3)) - 0.5;
+                float3 at = normalize ((cell + 0.5 + jitter * 0.6) / cells);
+                // The angle between the way the eye looks and the star, in radians: the star's own size is an angle too.
+                float r = acos (saturate (dot (d, at)));
+                float size = lerp (0.0011, 0.0030, pow (hash31 (cell + 9.1), 8.0));
+                float core = 1.0 - smoothstep (0.0, size, r);
+                float halo = exp (-r * r / (size * size * 7.0)) * 0.30;
+                float twinkle = 0.78 + 0.22 * sin (_Time.y * (0.9 + hash31 (cell + 5.9) * 2.2) + hash31 (cell + 3.3) * 6.2832);
+                float bright = 0.5 + 0.5 * hash31 (cell + 12.7);
+                return (core * core + halo) * twinkle * bright * smoothstep (0.03, 0.30, y) * 0.9;
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float3 d = normalize (i.dir);
@@ -67,9 +88,7 @@ Shader "SLH/TwilightSky"
                 float disc = smoothstep (0.9984, 0.9993, sd);
                 float halo = pow (sd, 22) * _SunGlow + pow (sd, 5) * _SunGlow * 0.18;
                 sky += _SunColor.rgb * (halo + disc * 1.6);
-                // Stars are round dots: cells are taken from the view direction itself, so they never smear near the horizon.
-                float star = step (0.9935, hash31 (floor (d * 260))) * smoothstep (0.05, 0.4, y) * _Stars;
-                sky += star * 0.8;
+                sky += Stars (d, y) * _Stars;
                 float azimuth = atan2 (d.x, d.z) / 6.2831853;
                 float far = 0.028 + 0.11 * ridge (azimuth + 0.37, 7.0);
                 float near = 0.004 + 0.052 * ridge (azimuth, 1.0);

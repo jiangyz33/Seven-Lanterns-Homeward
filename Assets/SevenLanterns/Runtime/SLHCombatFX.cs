@@ -53,6 +53,26 @@ public class SLHCombatFX : UdonSharpBehaviour
     // The staff's burst is heard wherever it lands.
     public AudioSource voice;
     public AudioClip soundBurst;
+    // What flies from the weapons that strike at a distance, for every traveller's and every enemy's shot (Loose): twelve
+    // shots, each a thing that flies, an arrow, a bolt of light or a thrown shield, one of the three shown; a ribbon of
+    // ten points behind it; sparks dropped along the way; a halo about it. Each shot has a skin for its bolt and a
+    // glow for its halo of its own, so that each takes the colour of the shot it flies. Before, the normal attack of a
+    // bow or a staff was a straight line drawn from the weapon to its mark and left there, and the sparks rose at the
+    // mark the moment the shot was loosed (2026-12-26).
+    public const int ShotCount = 12;
+    public const int ShotArrow = 0, ShotBolt = 1, ShotDisc = 2;
+    public Transform[] shots = new Transform[ShotCount];
+    public GameObject[] shotArrows = new GameObject[ShotCount], shotBolts = new GameObject[ShotCount], shotDiscs = new GameObject[ShotCount];
+    public LineRenderer[] shotRibbons = new LineRenderer[ShotCount];
+    public ParticleSystem[] shotSparks = new ParticleSystem[ShotCount];
+    public Transform[] shotHalos = new Transform[ShotCount];
+    public Material[] shotSkins = new Material[ShotCount], shotGlows = new Material[ShotCount];
+    // How fast a shot flies, and the least and most time it may take however near or far its mark: near, it is seen
+    // to leave the hand; far, it is not long on the way. An arrow rises this high at most. The authority counts a blow
+    // the moment the shot is loosed, and the enemy's own show of it waits for the shot (ShotArrival, and the view's
+    // waiting blow): so a shot is quick, and never long on the way. Public, to be tuned.
+    public float shotSpeed = 64f, shotLeast = .05f, shotMost = .32f, shotRise = 1.1f;
+    private const int RibbonPoints = 10;
 
     // The shapes of a flash, as discShapes lists them.
     private const int Disc = 0, Ring = 1, ThinRing = 2, Cracks = 3, Vines = 4, Arc = 5;
@@ -72,6 +92,10 @@ public class SLHCombatFX : UdonSharpBehaviour
     private int[] travelArrival = new int[6], travelHue = new int[6];
     private Vector3[] travelFrom = new Vector3[6], travelTo = new Vector3[6];
     private int travelNext;
+    private float[] shotSince = new float[ShotCount], shotUntil = new float[ShotCount], shotFade = new float[ShotCount], shotArc = new float[ShotCount];
+    private int[] shotKind = new int[ShotCount], shotHue = new int[ShotCount], shotTarget = new int[ShotCount];
+    private Vector3[] shotFrom = new Vector3[ShotCount], shotTo = new Vector3[ShotCount];
+    private int shotNext;
     private float[] glowUntil = new float[2], glowSince = new float[2], glowPeak = new float[2];
     private int glowNext;
     private float burstUntil, burstSince, burstPeak;
@@ -134,6 +158,7 @@ public class SLHCombatFX : UdonSharpBehaviour
         AnimatePillars(t);
         AnimateLines(t);
         AnimateTravels(t);
+        AnimateShots(t);
         AnimateLights(t);
         AnimateNumbers(t);
         PlaceHuntMark(t);
@@ -471,6 +496,193 @@ public class SLHCombatFX : UdonSharpBehaviour
             Burst(hue, at, 50, 16, 16);
             Glow(at, colour, 7f, 2f, .3f);
         }
+    }
+
+    // ---------------------------------------------------------------- shots
+
+    // A shot from a weapon that strikes at a distance, in the colour of the weapon's element: an arrow from the bows and
+    // the thrown spear, a thrown ring or shield from those that strike so, and a bolt of light from the staff, the tide
+    // staff and the lantern.
+    public void Loose(int weapon, Vector3 from, Vector3 to) { LooseAt(weapon, from, to, -1); }
+
+    // The same, aimed at an enemy by its place in the pool: the enemy's show of the blow waits for this shot.
+    public void LooseAt(int weapon, Vector3 from, Vector3 to, int target)
+    {
+        bool thrown = weapon == 2 || weapon == 12 || weapon == 19, arrow = weapon == 5 || weapon == 13 || weapon == 16;
+        int place = LooseShot(thrown ? ShotDisc : arrow ? ShotArrow : ShotBolt, Hue(Family(weapon)), from, to, 0f, 0f);
+        if (place >= 0) shotTarget[place] = target;
+    }
+
+    // When the shot on its way to an enemy gets there, if one is on its way: the sooner the better, and nought when
+    // none is.
+    public float ShotArrival(int enemy)
+    {
+        float soonest = 0f, t = Time.time;
+        for (int i = 0; i < ShotCount; i++)
+            if (shotUntil[i] > t && shotTarget[i] == enemy && (soonest <= 0f || shotUntil[i] < soonest)) soonest = shotUntil[i];
+        return soonest;
+    }
+
+    // A shot as it is: of a kind, in a hue, from where to where. `seconds` nought lets it take its own time by its
+    // distance; `arc` lifts the middle of its way that high, an arrow's own lift when it is nought and the shot an arrow.
+    // It tells the place the shot took in the pool, for whoever would name its mark.
+    public int LooseShot(int kind, int hue, Vector3 from, Vector3 to, float seconds, float arc)
+    {
+        if (shots == null || shots.Length == 0) return -1;
+        int i = shotNext; shotNext = (shotNext + 1) % shots.Length;
+        Transform shot = shots[i];
+        if (shot == null) return -1;
+        shotTarget[i] = -1;
+        if (hue < 0 || hue >= Hues.Length) hue = 0;
+        float distance = Vector3.Distance(from, to);
+        if (seconds <= 0f) seconds = Mathf.Clamp(distance / Mathf.Max(1f, shotSpeed), shotLeast, shotMost);
+        shotKind[i] = kind; shotHue[i] = hue; shotFrom[i] = from; shotTo[i] = to;
+        shotSince[i] = Time.time; shotUntil[i] = Time.time + seconds; shotFade[i] = 0f;
+        shotArc[i] = arc > 0f ? arc : kind == ShotArrow ? Mathf.Min(shotRise, distance * .07f) : 0f;
+        // One of the three things that fly, by the kind of the shot.
+        if (i < shotArrows.Length && shotArrows[i] != null) shotArrows[i].SetActive(kind == ShotArrow);
+        if (i < shotBolts.Length && shotBolts[i] != null) shotBolts[i].SetActive(kind == ShotBolt);
+        if (i < shotDiscs.Length && shotDiscs[i] != null) shotDiscs[i].SetActive(kind == ShotDisc);
+        Color colour = Hues[hue], white = new Color(1f, .97f, .9f);
+        if (i < shotSkins.Length && shotSkins[i] != null)
+        {
+            shotSkins[i].color = new Color(colour.r, colour.g, colour.b, 1f); shotSkins[i].SetFloat("_Mode", 2f); shotSkins[i].SetFloat("_Power", 2.4f);
+        }
+        if (i < shotGlows.Length && shotGlows[i] != null) shotGlows[i].color = new Color(colour.r, colour.g, colour.b, kind == ShotArrow ? .34f : .55f);
+        if (i < shotHalos.Length && shotHalos[i] != null)
+        {
+            shotHalos[i].localScale = Vector3.one * (kind == ShotArrow ? .9f : kind == ShotDisc ? 1.2f : 1.5f);
+            if (!shotHalos[i].gameObject.activeSelf) shotHalos[i].gameObject.SetActive(true);
+        }
+        if (i < shotSparks.Length && shotSparks[i] != null)
+        {
+            ParticleSystem.MainModule sparksMain = shotSparks[i].main;
+            sparksMain.startColor = new ParticleSystem.MinMaxGradient(kind == ShotArrow ? white : colour);
+        }
+        LineRenderer ribbon = i < shotRibbons.Length ? shotRibbons[i] : null;
+        if (ribbon != null)
+        {
+            // The ribbon starts gathered at the hand and is drawn out behind the shot as it goes.
+            ribbon.positionCount = RibbonPoints;
+            for (int p = 0; p < RibbonPoints; p++) ribbon.SetPosition(p, from);
+            ribbon.startColor = kind == ShotArrow ? white : colour;
+            ribbon.endColor = new Color(colour.r * .2f, colour.g * .2f, colour.b * .2f, 1f);
+            ribbon.startWidth = kind == ShotArrow ? .05f : .13f; ribbon.endWidth = .01f;
+            ribbon.enabled = true;
+        }
+        Vector3 way = to - from;
+        shot.position = from;
+        if (way.sqrMagnitude > .0001f) shot.rotation = Quaternion.LookRotation(way.normalized);
+        shot.gameObject.SetActive(true);
+        return i;
+    }
+
+    // The shots on their way: where each has got to, the ribbon behind it, the sparks it drops, and what happens where
+    // it arrives.
+    private void AnimateShots(float t)
+    {
+        if (shots == null) return;
+        for (int i = 0; i < shots.Length && i < ShotCount; i++)
+        {
+            Transform shot = shots[i];
+            if (shot == null) continue;
+            LineRenderer ribbon = i < shotRibbons.Length ? shotRibbons[i] : null;
+            float until = shotUntil[i];
+            if (until <= 0f || t >= until)
+            {
+                // The shot has arrived: it breaks where it lands, and its ribbon lingers a moment and goes.
+                if (until > 0f) ArriveShot(i, t);
+                if (ribbon != null && ribbon.enabled && t >= shotFade[i]) ribbon.enabled = false;
+                continue;
+            }
+            float k = Mathf.Clamp01((t - shotSince[i]) / Mathf.Max(.001f, until - shotSince[i]));
+            float arc = shotArc[i];
+            Vector3 at = Vector3.Lerp(shotFrom[i], shotTo[i], k) + Vector3.up * (arc * 4f * k * (1f - k));
+            // The way it goes now: along its path, and up the rise or down the far side of it.
+            Vector3 way = (shotTo[i] - shotFrom[i]) + Vector3.up * (arc * 4f * (1f - 2f * k));
+            shot.position = at;
+            if (way.sqrMagnitude > .0001f)
+                // A thrown shield spins about its own axis as it flies.
+                shot.rotation = Quaternion.LookRotation(way.normalized) * (shotKind[i] == ShotDisc ? Quaternion.Euler(0f, 0f, t * 540f) : Quaternion.identity);
+            if (ribbon != null && ribbon.enabled && ribbon.positionCount == RibbonPoints)
+            {
+                for (int p = RibbonPoints - 1; p > 0; p--) ribbon.SetPosition(p, ribbon.GetPosition(p - 1));
+                ribbon.SetPosition(0, at - way.normalized * .22f);
+            }
+            if (i < shotSparks.Length && shotSparks[i] != null) shotSparks[i].Emit(shotKind[i] == ShotArrow ? 1 : 2);
+        }
+    }
+
+    // Where a shot arrives: an arrow a breath of sparks, a bolt a white core, a burst of its colour and a light;
+    // a thrown shield only its clatter of sparks. The number over the enemy comes with the authority's record. What
+    // flew goes at once; the ribbon, which hangs in the world, lingers its moment under the same root.
+    private void ArriveShot(int i, float t)
+    {
+        shotUntil[i] = 0f; shotFade[i] = t + .2f;
+        if (i < shotArrows.Length && shotArrows[i] != null) shotArrows[i].SetActive(false);
+        if (i < shotBolts.Length && shotBolts[i] != null) shotBolts[i].SetActive(false);
+        if (i < shotDiscs.Length && shotDiscs[i] != null) shotDiscs[i].SetActive(false);
+        if (i < shotHalos.Length && shotHalos[i] != null) shotHalos[i].gameObject.SetActive(false);
+        int hue = shotHue[i], kind = shotKind[i];
+        Color colour = Hues[hue], white = new Color(1f, .97f, .9f);
+        Vector3 at = shotTo[i];
+        if (kind == ShotArrow) { Burst(hue, at, 12, 0, 4); Glow(at, white, 4.5f, 1f, .2f); }
+        else if (kind == ShotDisc) { Burst(hue, at, 14, 4, 4); Glow(at, colour, 5f, 1.3f, .22f); }
+        else
+        {
+            Flash(Disc, at, .12f, 1.1f, .2f, white, 2.4f, at - shotFrom[i], true);
+            Burst(hue, at, 26, 10, 12);
+            Glow(at, colour, 6.5f, 1.8f, .3f);
+        }
+    }
+
+    // Whether the shot of a place is on its way, and of what kind and hue: for whoever looks.
+    public bool ShotFlying(int i) { return i >= 0 && i < ShotCount && shotUntil[i] > 0f && Time.time < shotUntil[i]; }
+    public int ShotKindOf(int i) { return i >= 0 && i < ShotCount ? shotKind[i] : -1; }
+    public int ShotHueOf(int i) { return i >= 0 && i < ShotCount ? shotHue[i] : -1; }
+
+    // ---------------------------------------------------------------- what the traveller feels of it
+
+    // The traveller's own wound, for their eye as well as their hands: a breath of red about them, wider and longer
+    // when it is the blow that brings them down. In VR nothing follows the head, and before there was no sign of a
+    // wound but the sound and the tick (2026-12-26).
+    public void Wound(Vector3 at, bool down)
+    {
+        Dome(at, down ? 4.2f : 3f, down ? 2.6f : 2f, down ? .8f : .42f, new Color(1f, .2f, .14f), down ? 1.2f : .7f);
+        if (down) Burst(6, at + Vector3.up, 30, 10, 20);
+    }
+
+    // A wound closed: the potion, or a hand that raised them. Green motes rise about the traveller and a soft light
+    // stands over them a moment.
+    public void Healed(Vector3 at)
+    {
+        Vector3 mid = at + Vector3.up * 1f;
+        Burst(1, mid, 16, 12, 26);
+        Dome(at, 2.6f, 1.8f, .5f, new Color(.62f, 1f, .56f), .45f);
+        Glow(mid, Hues[1], 5.5f, 1.4f, .45f);
+    }
+
+    // A blow stopped: white sparks fly from before the traveller, where the guard stood.
+    public void Stopped(Vector3 at)
+    {
+        Vector3 before = at + Vector3.up * 1.1f;
+        Burst(-1, before, 22, 0, 0);
+        Burst(0, before, 10, 0, 4);
+        Glow(before, new Color(1f, .97f, .9f), 4.5f, 1.6f, .2f);
+    }
+
+    // The boundary lamp relit: a pillar of gold stands up from it, a ring runs out across the arena, embers rise, and
+    // the whole arena is lit for a moment.
+    public void LampLit(Vector3 at)
+    {
+        Vector3 ground = at; ground.y += .04f;
+        Color gold = new Color(1f, .74f, .34f);
+        Pillar(ground, 15f, 3.2f, 1.3f, gold, 2.2f);
+        Flash(Disc, ground, 1f, 9f, .7f, new Color(1f, .97f, .9f), 2.6f, at, false);
+        Flash(Ring, ground, 1f, 22f, 1.2f, gold, 1.8f, at, false);
+        Burst(0, at + Vector3.up * 2.4f, 140, 90, 120);
+        BurstLight(at + Vector3.up, gold, 28f, 7f, 1.1f);
+        Shake(at, 32f, .5f, .8f);
     }
 
     // ---------------------------------------------------------------- particles, light, feel

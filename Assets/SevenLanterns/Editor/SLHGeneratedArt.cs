@@ -27,6 +27,7 @@ internal static class SLHGeneratedArt
     internal const string SkyShaderName = "SLH/TwilightSky";
     internal const string ActorShaderName = "SLH/Actor";
     internal const string InterfaceShaderName = "SLH/Interface";
+    internal const string HaloShaderName = "SLH/Halo";
     internal const string MeshFolder = Root + "/Meshes", GroundFolder = Root + "/Ground",
         ActorFolder = Root + "/Actors", WeaponFolder = Root + "/Weapons", PropFolder = Root + "/Props";
     private const float Tau = Mathf.PI * 2f;
@@ -349,6 +350,15 @@ internal static class SLHGeneratedArt
         return material;
     }
 
+    // The sides and underside of a floor's slab: the colour of the joints between its tiles, flat. The slab carried
+    // the floor's own material too, but its mesh lays no texture out (every corner takes one texel) and that texel was
+    // a joint: the sides have always been this colour, by accident. Said plainly since 2026-12-27, when a check was
+    // put on every drawn thing that takes a texture.
+    internal static Material FloorSideMaterial(int chapter, Color tone, Color grout)
+    {
+        return Material("FloorSide_C" + chapter, Color.Lerp(tone, grout, .85f), 0f, .02f, .14f);
+    }
+
     private static Material Custom(string name, string shaderName, Color color)
     {
         Material material;
@@ -409,6 +419,23 @@ internal static class SLHGeneratedArt
 
     // An additive glow with no texture of its own: for the shapes of strikes and skills, which are their own light.
     internal static Material Glow(string name) { return Custom(name, AdditiveShaderName, Color.white); }
+
+    // A glow that faces the eye wherever it stands: the light about a lamp, a flame or a flying bolt, from the
+    // light-pool texture. Its colour is the light and its alpha scales it.
+    internal static Material Halo(string name, Color color)
+    {
+        Material material = Instanced(Custom(name, HaloShaderName, color));
+        if (Textured.Add(name)) material.SetTexture("_MainTex", Texture("LightPool"));
+        return material;
+    }
+
+    // A ribbon of light behind something that flies: additive, tinted by the line's own colours, from the light-pool texture.
+    internal static Material Ribbon(string name)
+    {
+        Material material = Custom(name, AdditiveShaderName, Color.white);
+        if (Textured.Add(name)) material.SetTexture("_MainTex", Texture("LightPool"));
+        return material;
+    }
 
     // The light of skills, strikes and marks of damage: soft by its own measure, strong enough to bloom. Every shape
     // has a material of its own, so that it can take any colour and power without touching its neighbours.
@@ -685,6 +712,7 @@ internal static class SLHGeneratedArt
         EnsureShader("SLH_Water", WaterShaderName);
         EnsureShader("SLH_Actor", ActorShaderName);
         EnsureShader("SLH_Interface", InterfaceShaderName);
+        EnsureShader("SLH_Halo", HaloShaderName);
     }
 
     // ---------------------------------------------------------------- props
@@ -727,8 +755,16 @@ internal static class SLHGeneratedArt
             case "Block": builder.Box(); break;
             case "Slab": builder.Box(false); break;
             case "Quad": builder.Quad(new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f)); break;
-            // Opaque white: light pools take their colour from the material, so vertex alpha must stay 1.
-            case "PoolQuad": builder.Paint(new Color(1f, 1f, 1f, 1f)); builder.Quad(new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f)); break;
+            // Opaque white: light pools take their colour from the material, so vertex alpha must stay 1. And textured:
+            // the pool is the light-pool texture itself. Without Textured() every corner of the quad carried the same
+            // material-data coordinate instead, (0, .22), where the texture is clear, and no pool of light on the ground
+            // was ever drawn, from the day they were made (2026-12-19) to the day the lamp's was looked for (2026-12-27).
+            case "PoolQuad": builder.Textured(); builder.Paint(new Color(1f, 1f, 1f, 1f)); builder.Quad(new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f)); break;
+            // Upright and opaque white: the halo shader stands it across the eye's way about its object's origin.
+            case "HaloQuad": builder.Textured(); builder.Paint(new Color(1f, 1f, 1f, 1f)); builder.Quad(new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(.5f, .5f, 0), new Vector3(-.5f, .5f, 0)); break;
+            // What flies from a weapon that strikes at a distance: an arrow, and a bolt of light; both lie along +Z, their points forward.
+            case "ShotArrow": builder.ShotArrow(); break;
+            case "ShotBolt": builder.ShotBolt(); break;
             case "Column": builder.Prism(16, .5f, .5f, -.5f, .5f, 0f, .04f); break;
             case "HexColumn": builder.Prism(12, .5f, .5f, -.5f, .5f, 0f, .055f); break;
             case "Cone": builder.Prism(16, .55f, 0f, -.5f, .5f, 0f, .04f); break;
@@ -1451,7 +1487,10 @@ internal static class SLHGeneratedArt
         public void LanternPost()
         {
             Color stone = new Color(.52f, .54f, .50f, 0f), timber = new Color(.21f, .15f, .11f, 0f), brass = new Color(.85f, .64f, .27f, 0f);
-            Color paper = new Color(1f, .8f, .44f, 0f);
+            // The paper is a deep lamplight and glows at four fifths: at full strength in a paler yellow it burned out to
+            // white, and the lamps of a world about lanterns read as white boxes (2026-12-26). A halo about each lamp is
+            // set by the builder that places the post.
+            Color paper = new Color(1f, .6f, .28f, 0f);
             Paint(stone); Prism(10, 0.3f, 0.25f, 0f, 0.18f, 0f, 0.03f);
             Paint(timber); Segment(new Vector3(0, 0.18f, 0), new Vector3(0, 2.5f, 0), 0.095f, 0.07f, 8, 0f, 0.2f);
             Push(new Vector3(0, 1.95f, 0), Vector3.zero, Vector3.one * 0.2f); Paint(brass, 0f, .6f, .45f); Torus(0.46f, 0.09f, 12, 6); Reset();
@@ -1467,11 +1506,38 @@ internal static class SLHGeneratedArt
             Push(lamp + new Vector3(0, 0.21f, 0), Vector3.zero, new Vector3(0.42f, 0.03f, 0.42f)); Box(); Reset();
             Push(lamp + new Vector3(0, -0.21f, 0), Vector3.zero, new Vector3(0.42f, 0.03f, 0.42f)); Box(); Reset();
             // The paper box glows; every part of the lamp lives in one instanced mesh.
-            Paint(paper, 1f, 0f, .3f);
+            Paint(paper, .8f, 0f, .3f);
             Push(lamp, Vector3.zero, new Vector3(0.36f, 0.4f, 0.36f)); Box(); Reset();
             Paint(timber);
             Push(lamp + new Vector3(0, 0.225f, 0), Vector3.up * 45f, Vector3.one * 0.62f); Prism(4, 0.5f, 0f, 0f, 0.16f, 0f, 0f); Reset();
             Push(lamp + new Vector3(0, 0.39f, 0), Vector3.zero, Vector3.one * 0.075f); Paint(brass, 0f, .6f, .45f); Icosphere(0, Vector3.zero, Vector3.one, 0f, null, false); Reset();
+        }
+
+        // An arrow a metre long along +Z with its point at +0.5: a wooden shaft, a steel head on a brass collar, and three
+        // feathers set round the tail. Its own colours are its own; the element it flies for is the halo and trail behind it.
+        public void ShotArrow()
+        {
+            // A finger thick, with feathers a hand long: seen from the side at six metres it read for a twig at first (2026-12-26).
+            Color wood = new Color(.46f, .3f, .16f, 0f), steel = new Color(.86f, .9f, .96f, 0f), brass = new Color(.9f, .7f, .3f, 0f), feather = new Color(1f, .98f, .92f, 0f);
+            Paint(wood); Segment(new Vector3(0, 0, -.5f), new Vector3(0, 0, .36f), .019f, .016f, 6, 0f, 0f);
+            Paint(brass, 0f, .6f, .45f); Segment(new Vector3(0, 0, .33f), new Vector3(0, 0, .37f), .024f, .024f, 6, 0f, 0f);
+            Paint(steel, 0f, .7f, .55f); Segment(new Vector3(0, 0, .37f), new Vector3(0, 0, .5f), .038f, 0f, 4, 0f, 0f);
+            Paint(feather);
+            for (int f = 0; f < 3; f++)
+            {
+                // Each feather stands out from the shaft and sweeps back a little.
+                Vector3 turn = Quaternion.Euler(0f, 0f, f * 120f) * Vector3.up;
+                Push(new Vector3(0, 0, -.4f) + turn * .062f, new Vector3(-14f, 0f, f * 120f), new Vector3(.006f, .12f, .14f)); Box(); Reset();
+            }
+        }
+
+        // A bolt of light along +Z, its point forward: a slim four-sided crystal, broad at its middle and fine at both ends,
+        // just over half a metre long. It is drawn as light, in the colour of whatever loosed it.
+        public void ShotBolt()
+        {
+            Paint(new Color(1f, 1f, 1f, 0f));
+            Segment(new Vector3(0, 0, -.3f), new Vector3(0, 0, 0f), .012f, .065f, 4, 0f, 0f);
+            Segment(new Vector3(0, 0, 0f), new Vector3(0, 0, .3f), .065f, 0f, 4, 0f, 0f);
         }
 
         public void Torii(Color tint)

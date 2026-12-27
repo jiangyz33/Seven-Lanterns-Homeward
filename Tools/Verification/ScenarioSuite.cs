@@ -1979,6 +1979,12 @@ internal static class ScenarioSuite
         Check.Equal("8秒", keeper.tellTime.text, "And its seconds");
         Check.Near(1, keeper.castFill.fillAmount, "The ring is whole when the charge begins");
         Check.Equal("0/120", keeper.postureText.text, "A guardian's posture is read out of a hundred and twenty");
+        // Grown in a moment from the third of its size it comes in at: half again as large as it was built, with its
+        // plate as much the higher (2026-12-26).
+        Check.Near(SLHEnemyView.GuardianScale * .3f, keeper.chapterModels[34].transform.localScale.x, "A guardian comes in from a third of its size", .001f);
+        HeadlessWorld.Advance(.6f); HeadlessWorld.Invoke(keeper, "Update");
+        Check.Near(SLHEnemyView.GuardianScale, keeper.chapterModels[34].transform.localScale.x, "And stands half again as large as it was built: the height of a boss, not of the trees in the beds", .001f);
+        Check.Near(4.6f * SLHEnemyView.GuardianScale, keeper.plate.localPosition.y, "With its plate as much the higher", .001f);
         f.Game.enemyActive[6] = false; f.Game.chapter = 1; f.Game.bossPhase = 1; f.Game.bossChargeUntil = 0;
 
         // A beaten enemy takes its plate with it.
@@ -4000,9 +4006,15 @@ internal static class ScenarioSuite
 
         // A shot: a lump of light leaves the guard's hand the moment the cast begins, and lands on the mark as it ends.
         view.strikeFlash.gameObject.SetActive(false);
+        SLHCombatFX fx = SignatureKit(f); f.Clients[f.Owner.playerId].combatFX = fx;
         f.Game.enemyShapes[e] = 3; f.Game.enemyCastEnds[e] = f.Game.Now() + 1; HeadlessWorld.Invoke(view, "Update");
         Check.True(view.strikeShot.gameObject.activeSelf, "The shot is in flight from the first moment of the cast");
         Check.Position(f.Game.enemyOrigins[e] + Vector3.up * 1.4f, view.strikeShot.position, "It leaves from the guard's hand");
+        // Behind it, for every client alike, a bolt of light with its ribbon and its sparks (2026-12-26: a line stood
+        // from the hand to the mark for a moment instead).
+        Check.True(ShotsFlying(fx) == 1 && fx.ShotKindOf(ShotAt(fx)) == SLHCombatFX.ShotBolt, "A ribbon of light and a trail of sparks follow it");
+        Check.Position(f.Game.enemyOrigins[e] + Vector3.up * 1.4f, fx.shots[ShotAt(fx)].position, "The bolt sets out from the same hand");
+        Check.True(fx.shotRibbons[ShotAt(fx)].enabled, "With its ribbon begun");
         HeadlessWorld.Advance(.5); f.Game.enemyCastEnds[e] = f.Game.Now() + .5; HeadlessWorld.Invoke(view, "Update");
         Check.True(view.strikeShot.position.y > f.Game.enemyOrigins[e].y + 1.5f, "Halfway, it is at the top of its lob");
         f.Game.enemyShapes[e] = 0; f.Game.enemyCastEnds[e] = 0; HeadlessWorld.Invoke(view, "Update");
@@ -4126,6 +4138,18 @@ internal static class ScenarioSuite
         fx.huntMark.gameObject.AddComponent<UnityEngine.MeshFilter>(); fx.huntMark.gameObject.AddComponent<UnityEngine.MeshRenderer>();
         fx.huntMark.gameObject.SetActive(false);
         fx.voice = new GameObject("Voice").AddComponent<UnityEngine.AudioSource>(); fx.soundBurst = new UnityEngine.AudioClip("Burst");
+        // What flies from the weapons that strike at a distance, twelve shots as the generator builds them.
+        for (int i = 0; i < SLHCombatFX.ShotCount; i++)
+        {
+            fx.shots[i] = new GameObject("Shot " + i).transform; fx.shots[i].gameObject.SetActive(false);
+            fx.shotArrows[i] = new GameObject("Arrow"); fx.shotArrows[i].transform.parent = fx.shots[i]; fx.shotArrows[i].SetActive(false);
+            fx.shotBolts[i] = new GameObject("Bolt"); fx.shotBolts[i].transform.parent = fx.shots[i]; fx.shotBolts[i].SetActive(false);
+            fx.shotDiscs[i] = new GameObject("Disc"); fx.shotDiscs[i].transform.parent = fx.shots[i]; fx.shotDiscs[i].SetActive(false);
+            fx.shotRibbons[i] = new GameObject("Ribbon").AddComponent<UnityEngine.LineRenderer>(); fx.shotRibbons[i].transform.parent = fx.shots[i];
+            fx.shotSparks[i] = new GameObject("Sparks").AddComponent<ParticleSystem>(); fx.shotSparks[i].transform.parent = fx.shots[i];
+            fx.shotHalos[i] = new GameObject("Halo").transform; fx.shotHalos[i].transform.parent = fx.shots[i]; fx.shotHalos[i].gameObject.SetActive(false);
+            fx.shotSkins[i] = new UnityEngine.Material(); fx.shotGlows[i] = new UnityEngine.Material();
+        }
         return fx;
     }
     private static int Showing(Transform[] shapes) { return shapes.Count(shape => shape.gameObject.activeSelf); }
@@ -4141,6 +4165,188 @@ internal static class ScenarioSuite
     private static float Power(SLHCombatFX fx) { return fx.flashes.Where(shape => shape.gameObject.activeSelf).Select(shape => shape.sharedMaterial.GetFloat("_Power")).Concat(new[] { 0f }).Max(); }
     // Long enough for everything showing to have faded, so that each signature is read on its own.
     private static void Settle(SLHCombatFX fx) { for (int i = 0; i < 9; i++) { HeadlessWorld.Advance(.2); HeadlessWorld.Invoke(fx, "Update"); } }
+    private static int ShotsFlying(SLHCombatFX fx) { return Enumerable.Range(0, SLHCombatFX.ShotCount).Count(i => fx.ShotFlying(i)); }
+    // The one shot on its way, by its place: the next shot takes the next place round, never the first.
+    private static int ShotAt(SLHCombatFX fx) { return Enumerable.Range(0, SLHCombatFX.ShotCount).First(i => fx.ShotFlying(i)); }
+
+    [Scenario("Shots: a bow's arrow, a staff's bolt and a thrown shield fly from the tip to the mark as things, with a ribbon and sparks behind them, and break where they land; others' and enemies' shots too; the traveller's own wound, healing, guard and lamp are seen as well as heard")]
+    private static void Shots()
+    {
+        var f = new RuntimeFixture(); f.StartSolo(); f.Step(0.5);
+        SLHCombatFX fx = SignatureKit(f);
+        Vector3 from = new Vector3(2f, 1.4f, 3f), to = new Vector3(2f, 1f, 13f);
+        // A bow's shot is an arrow in the bow's own green; it is the only thing of the three that shows.
+        fx.Loose(13, from, to);
+        Check.Equal(SLHCombatFX.ShotArrow, fx.ShotKindOf(0), "A bow looses an arrow");
+        Check.Equal(5, fx.ShotHueOf(0), "In the bow's own hue, violet");
+        Check.True(fx.shotArrows[0].activeSelf && !fx.shotBolts[0].activeSelf && !fx.shotDiscs[0].activeSelf, "The arrow is shown, and neither bolt nor shield");
+        Check.True(fx.shots[0].gameObject.activeSelf && fx.ShotFlying(0) && ShotsFlying(fx) == 1, "The shot is in the world and on its way");
+        Check.True(fx.shotRibbons[0].enabled && fx.shotRibbons[0].positionCount == 10, "With a ribbon of ten points behind it, begun at the hand");
+        Check.Position(from, fx.shotRibbons[0].GetPosition(9), "The ribbon's far end gathers where the shot was loosed");
+        Check.True(fx.shotHalos[0].gameObject.activeSelf, "And a halo about it");
+        Check.Position(from, fx.shots[0].position, "It starts where it was loosed from");
+        // Ten metres at the speed the script holds: on its way a sixth of a second, and no line standing from the tip.
+        float flight = 10.2f / fx.shotSpeed;
+        HeadlessWorld.Advance(flight * .5f); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.ShotFlying(0), "Half of that time later it is still on its way");
+        Check.Near(8f, fx.shots[0].position.z, "Halfway", .2f);
+        Check.True(fx.shots[0].position.y > from.y, "An arrow rises on its way");
+        Check.True(fx.shots[0].forward.z > .95f, "And points the way it goes");
+        Check.True(fx.shotSparks[0].emitted > 0, "It drops sparks as it goes");
+        Check.True(Vector3.Distance(fx.shotRibbons[0].GetPosition(0), fx.shotRibbons[0].GetPosition(9)) > 2f, "Its ribbon is drawn out behind it");
+        int before = Light(fx);
+        HeadlessWorld.Advance(flight * .7f); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(!fx.ShotFlying(0) && !fx.shotArrows[0].activeSelf && !fx.shotHalos[0].gameObject.activeSelf, "Arrived, the arrow goes");
+        Check.True(Light(fx) > before && Glowing(fx) > 0f, "And breaks where it landed: sparks and a light, not where it was loosed");
+        Check.True(fx.sparks[5].emitted > 0, "In its own hue");
+        Check.True(flight < .2f, "A shot is quick: ten metres in " + flight.ToString("F2") + " s");
+        Check.True(fx.shotRibbons[0].enabled, "Its ribbon lingers a moment");
+        HeadlessWorld.Advance(.3f); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(!fx.shotRibbons[0].enabled, "And then goes");
+        // A staff's shot is a bolt of crimson that flies straight; a near shot is still seen to leave the hand, and a
+        // far one is not long on the way.
+        fx.Loose(SLHGame.Staff, from, to);
+        Check.Equal(SLHCombatFX.ShotBolt, fx.ShotKindOf(1), "A staff looses a bolt");
+        Check.Equal(6, fx.ShotHueOf(1), "In crimson");
+        Check.True(fx.shotBolts[1].activeSelf && !fx.shotArrows[1].activeSelf, "The bolt is shown, and no arrow");
+        Check.True(SameColour(new UnityEngine.Color(1f, .24f, .16f), fx.shotSkins[1].color), "The bolt's skin takes the hue of the shot");
+        HeadlessWorld.Advance(flight * .5f); HeadlessWorld.Invoke(fx, "Update");
+        Check.Near((from.y + to.y) * .5f, fx.shots[1].position.y, "A bolt flies straight: no rise", .01f);
+        Settle(fx);
+        fx.LooseShot(SLHCombatFX.ShotBolt, 0, from, from + Vector3.forward, 0f, 0f);
+        int near = ShotAt(fx);
+        HeadlessWorld.Advance((float)fx.shotLeast * .8); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.ShotFlying(near), "A shot at a mark a metre off is still seen to leave the hand");
+        HeadlessWorld.Advance((float)fx.shotLeast * .4); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(!fx.ShotFlying(near), "And is there in the least time a shot may take");
+        Settle(fx);
+        fx.LooseShot(SLHCombatFX.ShotBolt, 0, from, from + Vector3.forward * 60f, 0f, 0f);
+        int far = ShotAt(fx);
+        HeadlessWorld.Advance((float)fx.shotMost * .9); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.ShotFlying(far), "A shot at a mark far off is still on its way at nine tenths of the most");
+        HeadlessWorld.Advance((float)fx.shotMost * .3); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(!fx.ShotFlying(far), "And is there in the most, however far");
+        Settle(fx);
+        // The floating shields' strike is the traveller's shield thrown, spinning; an enemy's shot is a bolt loosed
+        // over the time of its cast, lobbed.
+        fx.Loose(12, from, to);
+        int thrown = ShotAt(fx);
+        Check.Equal(SLHCombatFX.ShotDisc, fx.ShotKindOf(thrown), "The floating shields throw a shield");
+        Check.True(fx.shotDiscs[thrown].activeSelf, "The shield is shown");
+        HeadlessWorld.Advance(.05f); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(Vector3.Angle(fx.shots[thrown].rotation * Vector3.up, Vector3.up) > 10f, "It spins as it flies: its own upright is turned off the world's");
+        Settle(fx);
+        fx.Loose(16, from, from + Vector3.forward * 9f);
+        Check.Equal(SLHCombatFX.ShotArrow, fx.ShotKindOf(ShotAt(fx)), "The thrown spear flies as an arrow does");
+        Settle(fx);
+        fx.Loose(2, from, from + Vector3.forward * 9f);
+        Check.Equal(SLHCombatFX.ShotDisc, fx.ShotKindOf(ShotAt(fx)), "The returning ring flies as a shield does, spinning");
+        Settle(fx);
+        fx.LooseShot(SLHCombatFX.ShotBolt, 4, from, to, 1.2f, 2.2f);
+        int lobbed = ShotAt(fx);
+        Check.Equal(4, fx.ShotHueOf(lobbed), "An enemy's shot is loosed in the hue given it");
+        HeadlessWorld.Advance(.6f); HeadlessWorld.Invoke(fx, "Update");
+        Check.Near(2.2f + (from.y + to.y) * .5f, fx.shots[lobbed].position.y, "Halfway over its cast, it is at the top of its lob", .01f);
+        Settle(fx);
+        // A shot aimed at an enemy names it, until it gets there.
+        fx.LooseAt(13, from, to, 3);
+        Check.True(fx.ShotArrival(3) > 0f && fx.ShotArrival(2) == 0f, "A shot aimed at an enemy tells when it gets there, and says nothing of any other");
+        Settle(fx);
+        Check.Near(0f, fx.ShotArrival(3), "And nothing once it has arrived");
+        // Twelve shots, and the thirteenth takes the first's place.
+        for (int i = 0; i < SLHCombatFX.ShotCount; i++) fx.Loose(3, from, to);
+        Check.Equal(SLHCombatFX.ShotCount, ShotsFlying(fx), "Twelve shots may be in the air at once");
+        fx.Loose(3, from, to);
+        Check.Equal(SLHCombatFX.ShotCount, ShotsFlying(fx), "A thirteenth takes the first's place, and no more");
+        Settle(fx);
+        // The traveller's own weapon: a bow's normal attack looses a shot from its tip to the enemy and draws no
+        // ribbon from a tip that only kicks back; a sword's swings its ribbon and strikes its sparks at once.
+        SLHPlayer me = f.Clients[f.Owner.playerId]; me.combatFX = fx;
+        var weaponObject = new GameObject("Weapon"); SLHWeapon weapon = weaponObject.AddComponent<SLHWeapon>();
+        weapon.player = me;
+        Transform tip = new GameObject("Tip").transform; tip.parent = weaponObject.transform; tip.position = from; weapon.bladeTip = tip;
+        var trail = new GameObject("Slash").AddComponent<UnityEngine.LineRenderer>(); trail.transform.parent = weaponObject.transform; weapon.slashTrail = trail;
+        weapon.weaponModels = new GameObject[SLHGame.WeaponCount];
+        typeof(SLHWeapon).GetField("summoned", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, true);
+        typeof(SLHWeapon).GetField("shownWeapon", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, 13);
+        f.Game.enemyPositions[0] = to; f.Game.enemyActive[0] = true;
+        HeadlessWorld.Invoke(weapon, "PlayAttack", false, 0);
+        Check.True(ShotsFlying(fx) == 1, "A bow's normal attack looses a shot");
+        int loosed = Enumerable.Range(0, SLHCombatFX.ShotCount).First(i => fx.ShotFlying(i));
+        Check.True(fx.ShotKindOf(loosed) == SLHCombatFX.ShotArrow && fx.ShotHueOf(loosed) == 5, "An arrow, in the bow's own hue");
+        Check.Position(from, fx.shots[loosed].position, "From the tip");
+        Check.Near(10f, Vector3.Distance(fx.shots[loosed].position, to), "On its way to the enemy", 2f);
+        Check.True(!trail.enabled, "No ribbon follows a tip that only kicks back");
+        int sparksBefore = Light(fx);
+        HeadlessWorld.Invoke(weapon, "PlayAttack", false, 0);
+        Check.Equal(sparksBefore, Light(fx), "And no sparks rise at the mark before the shot is there");
+        Settle(fx);
+        typeof(SLHWeapon).GetField("shownWeapon", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, 0);
+        var hit = new GameObject("Hit").AddComponent<ParticleSystem>(); weapon.hitEffect = hit;
+        HeadlessWorld.Invoke(weapon, "PlayAttack", false, 0);
+        Check.True(ShotsFlying(fx) == 0 && trail.enabled, "A sword's attack is a swing: no shot, its ribbon follows the tip");
+        Check.True(hit.emitted == 12, "And its sparks rise at the mark at once");
+        // Another's shot: a bow held in a VR hand, loosed as the authority timed their attack; a skill sets the time of
+        // its last skill to the same moment and looses nothing.
+        VRCPlayerApi mate = f.AddActor(2); int slot = f.Slot(mate);
+        me.remoteWeaponRoots[slot] = new GameObject("Remote weapon").transform;
+        me.remoteWeaponModels = new GameObject[4 * SLHGame.WeaponCount];
+        f.Game.weaponOut[slot] = true; f.Game.weaponHeld[slot] = true; f.Game.weaponSlots[slot * 3] = 13;
+        // Their body faces back the way; their hand points on along the way to the enemy: the hand's way is the shot's.
+        mate.Position = new Vector3(4f, 0f, 2f); mate.Rotation = Quaternion.Euler(0f, 180f, 0f); mate.inVR = true;
+        mate.SetTrackingData(VRCPlayerApi.TrackingDataType.RightHand, new Vector3(4f, 1.3f, 2f), Quaternion.Euler(90f, 0f, 0f));
+        f.Game.enemyPositions[1] = new Vector3(4f, 0f, 14f); f.Game.enemyActive[1] = true; f.Game.enemyKinds[1] = 0;
+        f.Use(f.Owner);
+        double now = f.Game.Now();
+        f.Game.lastSkill[slot] = now; f.Game.lastAttack[slot] = now;
+        HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
+        Check.Equal(0, ShotsFlying(fx), "A skill looses no shot: the authority's record of casts draws it");
+        f.Game.lastAttack[slot] = now + 1;
+        HeadlessWorld.Invoke(me, "UpdateRemoteWeapons");
+        Check.True(ShotsFlying(fx) == 1, "A normal attack with a bow looses a shot");
+        int flying = Enumerable.Range(0, SLHCombatFX.ShotCount).First(i => fx.ShotFlying(i));
+        Check.True(fx.ShotKindOf(flying) == SLHCombatFX.ShotArrow, "An arrow");
+        Check.Position(new Vector3(4f, 1.3f, 2f), fx.shots[flying].position, "From the weapon in their hand");
+        Check.Near(12f, Vector3.Distance(fx.shots[flying].position, new Vector3(4f, 1f, 14f)), "Towards the enemy their hand points at", .5f);
+        Settle(fx);
+        // What the traveller feels is drawn about them too: a wound a breath of red, a healing green motes and light, a
+        // blow stopped white sparks, the lamp relit a pillar of gold.
+        HeadlessWorld.Invoke(me, "SenseFeedback");
+        f.Game.health[0] = 80f; HeadlessWorld.Invoke(me, "SenseFeedback");
+        Check.True(fx.dome.gameObject.activeSelf, "A wound is a breath of red about the traveller");
+        Settle(fx);
+        f.Game.health[0] = 90f; HeadlessWorld.Invoke(me, "SenseFeedback");
+        Check.True(fx.motes[1].emitted > 0 && fx.dome.gameObject.activeSelf, "A wound closed is green motes about them and a soft light");
+        Settle(fx);
+        int white = fx.whiteSparks.emitted;
+        f.Game.guardStops[0]++; HeadlessWorld.Invoke(me, "SenseFeedback");
+        Check.True(fx.whiteSparks.emitted > white, "A blow stopped is white sparks from before them");
+        f.Game.chapter = 1; f.Game.lampLit = true; f.Game.lampZones = new GameObject[7]; f.Game.lampZones[0] = new GameObject("Lamp");
+        f.Game.lampZones[0].transform.position = new Vector3(9f, 0f, 40f);
+        HeadlessWorld.Invoke(me, "SenseFeedback");
+        Check.True(fx.pillars.Any(pillar => pillar.gameObject.activeSelf) && Glowing(fx) >= 7f, "The lamp relit is a pillar of gold and a light over the arena");
+        f.Game.chapter = 0; f.Game.lampLit = false; f.Game.lampZones = null;
+        Settle(fx);
+        // The lamp itself burns for whoever has lit it: each stands cold until someone in the party has lit that chapter,
+        // and the one lit in the chapter the party stands in burns from the moment it is repaired.
+        SLHRegionMood mood = new GameObject("Mood").AddComponent<SLHRegionMood>(); mood.game = f.Game;
+        mood.litLamps = new GameObject[7]; mood.unlitLamps = new GameObject[7];
+        for (int c = 0; c < 7; c++)
+        {
+            mood.litLamps[c] = new GameObject("Lamp lit " + c); mood.litLamps[c].SetActive(false);
+            mood.unlitLamps[c] = new GameObject("Lamp cold " + c);
+        }
+        HeadlessWorld.Invoke(mood, "LightLamps");
+        Check.True(mood.unlitLamps.All(lamp => lamp.activeSelf) && mood.litLamps.All(lamp => !lamp.activeSelf), "With nobody having lit a lamp, all seven stand cold");
+        f.Game.clearMasks[0] = 1 | (1 << 3);
+        HeadlessWorld.Advance(.3f); HeadlessWorld.Invoke(mood, "LightLamps");
+        Check.True(mood.litLamps[0].activeSelf && mood.litLamps[3].activeSelf && !mood.unlitLamps[0].activeSelf && mood.unlitLamps[1].activeSelf, "The chapters someone has lit burn, their cold crystals go, and the others stand cold still");
+        f.Game.lampLit = true; f.Game.chapter = 2;
+        HeadlessWorld.Advance(.3f); HeadlessWorld.Invoke(mood, "LightLamps");
+        Check.True(mood.litLamps[1].activeSelf && !mood.unlitLamps[1].activeSelf, "The lamp of the chapter the party stands in burns from the moment it is repaired");
+        Check.True(mood.LampLit(2) && mood.LampLit(4) && !mood.LampLit(3) && !mood.LampLit(0) && !mood.LampLit(8), "And only those");
+    }
+
 
     [Scenario("Skill signatures: every client draws the cast the authority recorded, each weapon in its own layers of light")]
     private static void SkillSignatures()
@@ -4727,6 +4933,36 @@ internal static class ScenarioSuite
         Check.Near(1f, view.chapterModels[0].transform.localScale.x, "At its own size", .001f);
         float droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
         Check.True(droop < .01f, "Standing as the whole one stands: " + droop.ToString("0.000"));
+        // A blow struck by a shot on its way: the authority counts it the moment the shot is loosed, and the enemy shows
+        // it when the shot arrives (2026-12-26: before, the body flashed and the number rose while the arrow was still
+        // in the air).
+        {
+            int shown = fx.numbers.Count(number => number.gameObject.activeSelf), sparksBefore = view.hurtSparks.emitted;
+            fx.LooseAt(13, f.Game.enemyPositions[e] + new UnityEngine.Vector3(0f, 1f, 6f), f.Game.enemyPositions[e] + UnityEngine.Vector3.up, e);
+            f.Game.enemyHitSerial[e]++; f.Game.enemyHitAmount[e] = 8f; f.Game.enemyHealth[e] = 992;
+            HeadlessWorld.Invoke(view, "Update");
+            Check.True(view.hurtSparks.emitted == sparksBefore && fx.numbers.Count(number => number.gameObject.activeSelf) == shown && view.skin.GetFloat("_Flash") == 0f, "The blow is counted at once, and nothing shows of it while the arrow is on its way");
+            HeadlessWorld.Advance(.02); HeadlessWorld.Invoke(view, "Update"); HeadlessWorld.Invoke(fx, "Update");
+            Check.True(view.hurtSparks.emitted == sparksBefore, "Still nothing a twentieth of a second on");
+            for (int i = 0; i < 3; i++) { HeadlessWorld.Advance(.04f); HeadlessWorld.Invoke(fx, "Update"); HeadlessWorld.Invoke(view, "Update"); }
+            Check.True(view.hurtSparks.emitted > sparksBefore && fx.numbers.Count(number => number.gameObject.activeSelf) > shown && view.skin.GetFloat("_Flash") > 0f, "And the flash, the sparks and the number come with the arrow, a seventh of a second after the shot was loosed");
+            for (int i = 0; i < 4; i++) { HeadlessWorld.Advance(.1); HeadlessWorld.Invoke(fx, "Update"); HeadlessWorld.Invoke(view, "Update"); }
+        }
+        // Killed by a shot on its way: the enemy stands until the arrow lands, then falls.
+        {
+            int clouds = fx.motes[0].emitted;
+            fx.LooseAt(13, f.Game.enemyPositions[e] + new UnityEngine.Vector3(0f, 1f, 6f), f.Game.enemyPositions[e] + UnityEngine.Vector3.up, e);
+            f.Game.enemyHitSerial[e]++; f.Game.enemyHitAmount[e] = 992f; f.Game.enemyHealth[e] = 0f; f.Game.enemyActive[e] = false;
+            HeadlessWorld.Invoke(view, "Update");
+            Check.True(view.chapterModels[0].activeSelf && fx.motes[0].emitted == clouds, "Killed by an arrow still on its way, it stands: nothing of its fall shows yet");
+            for (int i = 0; i < 3; i++) { HeadlessWorld.Advance(.05); HeadlessWorld.Invoke(fx, "Update"); HeadlessWorld.Invoke(view, "Update"); }
+            Check.True(fx.motes[0].emitted > clouds, "And it falls as the arrow lands");
+            f.Game.enemyActive[e] = true; f.Game.enemyHealth[e] = 1000;
+            for (int i = 0; i < 5; i++) { HeadlessWorld.Advance(.1); HeadlessWorld.Invoke(fx, "Update"); HeadlessWorld.Invoke(view, "Update"); }
+            // The numbers these blows wrote are gone, and the next is written where the rest of this look expects it.
+            Settle(fx);
+            typeof(SLHCombatFX).GetField("numberNext", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(fx, 0);
+        }
         // Wounded: under 60% of its life.
         f.Game.enemyHealth[e] = 550;
         Check.Equal(1, view.Stage(e), "Wounded under 60%");
@@ -4748,8 +4984,10 @@ internal static class ScenarioSuite
         both(14);
         size = view.wound.transform.localScale.x;
         Check.True(size > .8f, "The cracks have spread: " + size.ToString("0.00"));
+        float reddest = 0f;
+        for (int i = 0; i < 12; i++) { HeadlessWorld.Advance(.03); HeadlessWorld.Invoke(view, "Update"); reddest = Mathf.Max(reddest, view.wound.sharedMaterial.color.r); }
         crack = view.wound.sharedMaterial.color;
-        Check.True(crack.r > .9f && crack.g < .45f, "And turned red");
+        Check.True(reddest > .9f && crack.g < .45f, "And turned red");
         droop = UnityEngine.Vector3.Distance(Down(view.limbs[1].localRotation), Down(whole.limbs[1].localRotation));
         Check.True(droop > .2f, "Its head hangs: " + droop.ToString("0.000"));
         droop = UnityEngine.Vector3.Distance(Down(view.limbs[2].localRotation), Down(whole.limbs[2].localRotation));

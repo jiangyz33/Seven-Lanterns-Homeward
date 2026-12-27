@@ -333,6 +333,11 @@ public static class SLHSceneValidator
                     Require(interaction == lamp || interaction == home || !interaction.transform.IsChildOf(use.transform),
                         errors, "Control " + interaction.name + " stands among the lamp's volumes of chapter " + c + ", and would be away with them until the guardian is quiet.");
             }
+        // The lamps: a halo about every lantern box, and each boundary lamp cold to begin with with a lit self out of
+        // the world (2026-12-26).
+        ValidateLamps(world, game, errors);
+        // Every drawn thing that takes a texture lays it out: the ground pools did not, and were never drawn (2026-12-27).
+        ValidateTextureCoordinates(world, errors);
         // No card of the backpack stands in the camp: it is a floating panel, checked with the interface below.
         foreach (SLHInteraction interaction in interactions)
             Require(interaction.action != 29 || ChapterOf(game, interaction.transform) < 0, errors, "Backpack card " + interaction.name + " stands inside a region; it belongs to the floating panel.");
@@ -807,6 +812,11 @@ public static class SLHSceneValidator
             Require(fxOwn, errors, "The hunter's mark must draw with " + SLHGeneratedArt.FxShaderName + ".");
             Require(fxMaterials.Count >= 12 + 3 + 1 + 6 + 6 + 6 + 6 + 1, errors, "Every shape, line, streak and mark of the skill signatures must have a material of its own; " + fxMaterials.Count + " found.");
             Require(fxHidden, errors, "Nothing of the skill signatures may be showing before anything has been cast.");
+            // What flies from the weapons that strike at a distance: twelve shots, each out of the world until it is
+            // loosed, with its three things that fly, its ribbon of ten points, its sparks dropped by hand and never of
+            // their own accord, its halo turned to the eye by the halo shader, a skin of the marks' shader for its bolt
+            // and a glow of the halo shader, each its own; nothing on them to be pressed or struck.
+            ValidateShots(fx, errors);
             // The lights: point lights with no shadows, dark until something lands; and never more than three of them
             // in the whole world, for they are the only realtime lights it has.
             Light[] lamps = { fx.burst, fx.glows[0], fx.glows[1] };
@@ -1062,6 +1072,155 @@ public static class SLHSceneValidator
     {
         RectTransform box = line != null && line.transform.parent != null ? line.transform.parent.GetComponent<RectTransform>() : null;
         return box != null ? box.rect.width * box.localScale.x : 0f;
+    }
+
+    // What flies from the weapons that strike at a distance (SLHCombatFX.Loose): twelve shots, each out of the world
+    // until it is loosed, with its three things that fly, its ribbon of ten points, its sparks dropped by hand and
+    // never of their own accord, its halo turned to the eye by the halo shader, a skin of the marks' shader for its
+    // bolt and a glow of the halo shader, each its own; nothing on them to be pressed or struck.
+    private static void ValidateShots(SLHCombatFX fx, List<string> errors)
+    {
+        Shader marks = Shader.Find(SLHGeneratedArt.FxShaderName), halo = Shader.Find(SLHGeneratedArt.HaloShaderName), additive = Shader.Find(SLHGeneratedArt.AdditiveShaderName);
+        RequireArray(fx.shots, SLHCombatFX.ShotCount, "SLHCombatFX.shots", errors);
+        RequireArray(fx.shotArrows, SLHCombatFX.ShotCount, "SLHCombatFX.shotArrows", errors);
+        RequireArray(fx.shotBolts, SLHCombatFX.ShotCount, "SLHCombatFX.shotBolts", errors);
+        RequireArray(fx.shotDiscs, SLHCombatFX.ShotCount, "SLHCombatFX.shotDiscs", errors);
+        RequireArray(fx.shotRibbons, SLHCombatFX.ShotCount, "SLHCombatFX.shotRibbons", errors);
+        RequireArray(fx.shotSparks, SLHCombatFX.ShotCount, "SLHCombatFX.shotSparks", errors);
+        RequireArray(fx.shotHalos, SLHCombatFX.ShotCount, "SLHCombatFX.shotHalos", errors);
+        RequireArray(fx.shotSkins, SLHCombatFX.ShotCount, "SLHCombatFX.shotSkins", errors);
+        RequireArray(fx.shotGlows, SLHCombatFX.ShotCount, "SLHCombatFX.shotGlows", errors);
+        if (fx.shots == null || fx.shots.Length != SLHCombatFX.ShotCount || fx.shotArrows == null || fx.shotBolts == null || fx.shotDiscs == null
+            || fx.shotRibbons == null || fx.shotSparks == null || fx.shotHalos == null || fx.shotSkins == null || fx.shotGlows == null) return;
+        HashSet<string> skins = new HashSet<string>(), glows = new HashSet<string>();
+        bool sound = true;
+        for (int i = 0; i < SLHCombatFX.ShotCount; i++)
+        {
+            Transform shot = fx.shots[i];
+            if (shot == null) continue;
+            bool ready = fx.shotArrows[i] != null && fx.shotArrows[i].transform.IsChildOf(shot) && !fx.shotArrows[i].activeSelf
+                && fx.shotBolts[i] != null && fx.shotBolts[i].transform.IsChildOf(shot) && !fx.shotBolts[i].activeSelf
+                && fx.shotDiscs[i] != null && fx.shotDiscs[i].transform.IsChildOf(shot) && !fx.shotDiscs[i].activeSelf
+                && fx.shotHalos[i] != null && fx.shotHalos[i].IsChildOf(shot) && !fx.shotHalos[i].gameObject.activeSelf;
+            Require(ready && !shot.gameObject.activeSelf, errors, "Shot " + i + " must start out of the world, with its arrow, its bolt, its shield and its halo under it and hidden: the runtime shows one of them when a shot is loosed (SLHCombatFX.LooseShot).");
+            LineRenderer ribbon = fx.shotRibbons[i];
+            if (ribbon != null && ribbon.sharedMaterial != null)
+            {
+                sound &= ribbon.transform.IsChildOf(shot) && !ribbon.enabled && ribbon.positionCount == 10 && ribbon.sharedMaterial.shader == additive && ribbon.sharedMaterial.mainTexture != null;
+            }
+            else sound = false;
+            ParticleSystem sparks = fx.shotSparks[i];
+            if (sparks != null)
+            {
+                ParticleSystem.EmissionModule emission = sparks.emission; ParticleSystem.MainModule main = sparks.main;
+                Require(sparks.transform.IsChildOf(shot) && emission.rateOverTime.constantMax == 0f && emission.rateOverTimeMultiplier == 0f && !main.loop && main.maxParticles <= 200, errors, "The sparks of shot " + i + " must hang under the shot and be loosed by hand along the way: no rate of their own, no loop, at most two hundred grains.");
+                ParticleSystemRenderer skin = sparks.GetComponent<ParticleSystemRenderer>();
+                sound &= skin != null && skin.sharedMaterial != null && skin.sharedMaterial.mainTexture != null && skin.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            else sound = false;
+            if (fx.shotSkins[i] != null) { skins.Add(fx.shotSkins[i].name); sound &= fx.shotSkins[i].shader == marks; } else sound = false;
+            if (fx.shotGlows[i] != null)
+            {
+                glows.Add(fx.shotGlows[i].name);
+                sound &= fx.shotGlows[i].shader == halo && fx.shotGlows[i].mainTexture != null;
+                MeshRenderer glow = fx.shotHalos[i] != null ? fx.shotHalos[i].GetComponent<MeshRenderer>() : null;
+                sound &= glow != null && glow.sharedMaterial == fx.shotGlows[i] && glow.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            else sound = false;
+            Require(shot.GetComponentsInChildren<Collider>(true).Length == 0, errors, "Nothing on shot " + i + " is to be struck or pressed: no collider.");
+            bool aside = true;
+            foreach (Transform part in shot.GetComponentsInChildren<Transform>(true)) aside &= part.gameObject.layer == 2;
+            Require(aside, errors, "Every part of shot " + i + " must be on Ignore Raycast.");
+        }
+        Require(sound, errors, "Every shot must draw its ribbon and its sparks from the light-pool texture, its bolt with the marks' shader and its halo with the halo shader, casting no shadow; its ribbon of ten points hidden to begin with.");
+        Require(skins.Count == SLHCombatFX.ShotCount && glows.Count == SLHCombatFX.ShotCount, errors, "Every shot must have a skin and a glow of its own, to take the colour of the shot it flies: " + skins.Count + " skins, " + glows.Count + " glows.");
+        Require(fx.shotSpeed > 0f && fx.shotLeast >= .04f && fx.shotLeast <= .15f && fx.shotMost >= .3f && fx.shotMost <= .8f && fx.shotRise >= 0f && fx.shotRise <= 2f,
+            errors, "A shot flies at speed, is seen to leave the hand however near its mark and is not long on the way however far: shotSpeed " + fx.shotSpeed + ", shotLeast " + fx.shotLeast + ", shotMost " + fx.shotMost + ", shotRise " + fx.shotRise + ".");
+    }
+
+    // The lamps (2026-12-26): a halo about every lantern post's paper box, drawn with the halo shader from the light-pool
+    // texture; and each chapter's boundary lamp standing cold to begin with, its lit self out of the world, with a
+    // flame that burns past the bloom threshold, a halo, a pool of light and one drift of embers, both held by the
+    // local mood, which shows one or the other.
+    private static void ValidateLamps(GameObject world, SLHGame game, List<string> errors)
+    {
+        Shader haloShader = Shader.Find(SLHGeneratedArt.HaloShaderName);
+        Require(haloShader != null && haloShader.isSupported, errors, "The halo shader " + SLHGeneratedArt.HaloShaderName + " is missing or failed to compile.");
+        int posts = 0, haloes = 0; Material lampHalo = null;
+        foreach (Transform part in world.GetComponentsInChildren<Transform>(true))
+        {
+            if (part.name != "LanternPost" || part.parent == null) continue;
+            posts++;
+            foreach (Transform near in part.parent)
+            {
+                if (near.name != "HaloQuad") continue;
+                MeshRenderer glow = near.GetComponent<MeshRenderer>();
+                if (glow == null || glow.sharedMaterial == null || glow.sharedMaterial.shader != haloShader) continue;
+                if (Vector3.Distance(near.position, part.position + Vector3.up * 2.22f * part.localScale.y) > 1.2f * part.localScale.y + .3f) continue;
+                lampHalo = glow.sharedMaterial; haloes++; break;
+            }
+        }
+        Require(posts > 0 && haloes == posts, errors, "Every lantern post (" + posts + ") must have a halo about its lamp box, drawn with the halo shader; " + haloes + " have.");
+        if (lampHalo != null)
+            Require(lampHalo.HasProperty("_MainTex") && lampHalo.GetTexture("_MainTex") != null, errors, "A halo is drawn from the light-pool texture: the lanterns' halo has none.");
+        SLHRegionMood mood = world.GetComponentInChildren<SLHRegionMood>(true);
+        Require(mood != null && mood.game == game, errors, "The local atmosphere (SLHRegionMood) must be in the world and wired to the authority: it shows each lamp burning.");
+        RequireArray(mood != null ? mood.litLamps : null, 7, "SLHRegionMood.litLamps", errors);
+        RequireArray(mood != null ? mood.unlitLamps : null, 7, "SLHRegionMood.unlitLamps", errors);
+        if (mood == null || mood.litLamps == null || mood.litLamps.Length != 7 || mood.unlitLamps == null || mood.unlitLamps.Length != 7) return;
+        for (int c = 1; c <= 7; c++)
+        {
+            GameObject lit = mood.litLamps[c - 1], cold = mood.unlitLamps[c - 1];
+            if (lit == null || cold == null) continue;
+            Require(!lit.activeSelf && cold.activeSelf, errors, "The lamp of chapter " + c + " must stand cold to begin with: its lit self out of the world, its cold crystal in it.");
+            Require(ChapterOf(game, lit.transform) == c && ChapterOf(game, cold.transform) == c && lit.transform.parent == cold.transform.parent, errors, "Both selves of the lamp of chapter " + c + " must stand in its arena, under the lamp.");
+            Transform flameTransform = lit.transform.Find("BoundaryLampFlame");
+            Material flame = flameTransform != null ? flameTransform.GetComponent<MeshRenderer>() != null ? flameTransform.GetComponent<MeshRenderer>().sharedMaterial : null : null;
+            Require(flame != null && flame.IsKeywordEnabled("_EMISSION") && flame.GetColor("_EmissionColor").maxColorComponent > 1f, errors, "The lit lamp of chapter " + c + " must carry a flame that burns past the bloom threshold.");
+            bool hasHalo = false, hasPool = false; int embers = 0;
+            foreach (Transform part in lit.GetComponentsInChildren<Transform>(true))
+            {
+                MeshRenderer glow = part.GetComponent<MeshRenderer>();
+                if (part.name == "HaloQuad" && glow != null && glow.sharedMaterial != null && glow.sharedMaterial.shader == haloShader) hasHalo = true;
+                if (part.name == "PoolQuad" && glow != null) hasPool = true;
+                if (part.GetComponent<ParticleSystem>() != null) embers++;
+            }
+            Require(hasHalo && hasPool && embers == 1, errors, "The lit lamp of chapter " + c + " must carry a halo, a pool of light on the ground and one drift of embers.");
+            Require(cold.transform.Find("BoundaryLampCore") != null, errors, "The cold lamp of chapter " + c + " must carry its crystal.");
+        }
+    }
+
+    // Every drawn thing that takes a texture must carry a texture coordinate of its own at each corner. The mesh builder
+    // keeps material data in the UV channel unless a mesh is made Textured(): PoolQuad never was, so its four corners
+    // all lay on one point of the light-pool texture, and that point is clear. Every pool of light on the ground — by
+    // the camp fire, under every lantern post, in the corners of the rooms, under the tide bell — was out of the world
+    // from the day it was made, though its renderer was on and its material right (found 2026-12-27, after the pools had
+    // been looked for in photographs more than once). A textured mesh whose corners share one point draws one texel over
+    // its whole face: it is held to the same rule.
+    private static void ValidateTextureCoordinates(GameObject world, List<string> errors)
+    {
+        Dictionary<Mesh, bool> laid = new Dictionary<Mesh, bool>();
+        List<string> bare = new List<string>();
+        int bareCount = 0, textured = 0;
+        foreach (MeshFilter filter in world.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = filter.sharedMesh;
+            MeshRenderer drawn = filter.GetComponent<MeshRenderer>();
+            if (mesh == null || drawn == null || !drawn.sharedMaterials.Any(skin => skin != null && skin.mainTexture != null)) continue;
+            textured++;
+            bool has;
+            if (!laid.TryGetValue(mesh, out has))
+            {
+                Vector2[] uv = mesh.uv;
+                has = mesh.vertexCount > 0 && uv != null && uv.Length == mesh.vertexCount && uv.Any(point => (point - uv[0]).sqrMagnitude > 1e-12f);
+                laid[mesh] = has;
+            }
+            if (has) continue;
+            bareCount++;
+            if (bare.Count < 8) bare.Add(Path(filter.transform) + " (" + mesh.name + ", " + mesh.vertexCount + " corners, " + (mesh.uv == null ? 0 : mesh.uv.Length) + " coordinates)");
+        }
+        Require(textured > 0, errors, "Nothing in the world is drawn from a texture: the floors, the grass and the light pools are.");
+        Require(bareCount == 0, errors, bareCount + " of " + textured + " drawn things take a texture but do not lay it out (no texture coordinate at each corner, or one point for all): " + string.Join("; ", bare) + (bareCount > bare.Count ? "; and " + (bareCount - bare.Count) + " more" : "") + ".");
     }
 
     // The ground as it is drawn. A floor's surface lies on the top of its slab, in metres, the size of the slab: it

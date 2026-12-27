@@ -109,8 +109,10 @@ public class SLHPlayer : UdonSharpBehaviour
     private float clickLock;
     // How far the shield is raised, eased toward the guard.
     private float guardRaise;
-    // A remote player's last swing, so that others can see desktop players attack too.
+    // A remote player's last swing, so that others can see desktop players attack too, and the last blow of theirs that
+    // loosed a shot.
     private double[] seenRemoteAttacks = new double[4];
+    private double[] seenShots = new double[4];
     private float[] remoteSwingUntil = new float[4];
     private int seenWeapon = -1;
     private bool seenOut;
@@ -514,6 +516,8 @@ public class SLHPlayer : UdonSharpBehaviour
             seenGuardStops = game.guardStops[localSlot];
             Play(soundBlock, 1f);
             Pulse(game.OffHandInHand(localSlot) ? VRC_Pickup.PickupHand.Left : VRC_Pickup.PickupHand.Right, .16f, 1f);
+            // White sparks from before the traveller, where the guard stood.
+            if (combatFX != null) combatFX.Stopped(Feet());
         }
         // A dodge that carried the traveller past a blow: a breath of the dash again, softer, and a tick in both hands.
         int dodged = game.dodgeStops[localSlot];
@@ -530,6 +534,14 @@ public class SLHPlayer : UdonSharpBehaviour
             Play(down ? soundDown : soundHurt, 1f);
             Pulse(VRC_Pickup.PickupHand.Left, down ? .45f : .2f, down ? 1f : .7f);
             Pulse(VRC_Pickup.PickupHand.Right, down ? .45f : .2f, down ? 1f : .7f);
+            // A breath of red about the traveller, that the eye may know it too: in VR nothing follows the head, and
+            // before there was no sign of a wound but the sound and the tick (2026-12-26).
+            if (combatFX != null) combatFX.Wound(Feet(), down);
+        }
+        else if (seenHealth >= 0f && health > seenHealth && health > 0f && combatFX != null)
+        {
+            // A wound closed: the potion, or a hand that raised them.
+            combatFX.Healed(Feet());
         }
         seenHealth = health;
         int loot = game.essence[localSlot] + game.crystals[localSlot];
@@ -540,8 +552,18 @@ public class SLHPlayer : UdonSharpBehaviour
         {
             Play(soundLamp, 1f);
             Pulse(VRC_Pickup.PickupHand.Left, .3f, .8f); Pulse(VRC_Pickup.PickupHand.Right, .3f, .8f);
+            // A pillar of gold stands up from the lamp and the arena is lit for a moment.
+            int lamp = game.chapter - 1;
+            if (combatFX != null && game.lampZones != null && lamp < game.lampZones.Length && game.lampZones[lamp] != null) combatFX.LampLit(game.lampZones[lamp].transform.position);
         }
         seenLamp = game.lampLit;
+    }
+
+    // Where the traveller stands, for whatever is drawn about them.
+    private Vector3 Feet()
+    {
+        VRCPlayerApi local = Networking.LocalPlayer;
+        return Utilities.IsValid(local) ? local.GetPosition() : Vector3.zero;
     }
 
     // Sound and pulse for the player alone; neither leaves this client.
@@ -634,6 +656,15 @@ public class SLHPlayer : UdonSharpBehaviour
             if (s >= remoteWeaponRoots.Length || remoteWeaponRoots[s] == null) continue;
             VRCPlayerApi remote = VRCPlayerApi.GetPlayerById(game.rosterIds[s]);
             bool present = Utilities.IsValid(remote) && Utilities.IsValid(local) && !remote.isLocal && game.health[s] > 0;
+            // Another's blow at a distance, as the authority timed it: a shot flies from their weapon towards whatever it
+            // was most nearly aimed at. A skill sets the time of its last attack and of its last skill alike, and is drawn
+            // from the authority's own record of casts: no shot for it.
+            if (present && game.weaponOut[s] && game.combat != null && game.lastAttack[s] != seenShots[s] && game.lastSkill[s] != game.lastAttack[s]
+                && game.combat.IsRanged(game.EquippedWeapon(s)))
+            {
+                seenShots[s] = game.lastAttack[s];
+                LooseRemote(s, remote);
+            }
             bool show = present && game.weaponOut[s];
             remoteWeaponRoots[s].gameObject.SetActive(show);
             bool shielded = present && game.OffHandShown(s);
@@ -660,6 +691,34 @@ public class SLHPlayer : UdonSharpBehaviour
                 if (index < remoteWeaponModels.Length && remoteWeaponModels[index] != null) remoteWeaponModels[index].SetActive(w == id);
             }
         }
+    }
+
+    // Where another's shot goes: from the weapon in their hand, or, on desktop, from before their eye; on to the enemy
+    // nearest the way it points and within fifteen degrees of it, or twenty-six metres straight on.
+    private void LooseRemote(int s, VRCPlayerApi remote)
+    {
+        if (combatFX == null) return;
+        Vector3 from, way;
+        VRCPlayerApi.TrackingData head = remote.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        if (game.weaponHeld[s]) { from = remoteWeaponRoots[s].position; way = remoteWeaponRoots[s].forward; }
+        else { from = head.position + head.rotation * new Vector3(.3f, -.3f, .6f); way = head.rotation * Vector3.forward; }
+        way.y = 0f;
+        if (way.sqrMagnitude < 0.01f) way = remote.GetRotation() * Vector3.forward;
+        way.y = 0f;
+        if (way.sqrMagnitude < 0.01f) way = Vector3.forward;
+        way = way.normalized;
+        int best = -1; float nearest = 0f;
+        for (int e = 0; e < 7; e++)
+        {
+            if (!game.enemyActive[e] || game.enemyKinds[e] == 6) continue;
+            Vector3 to = game.enemyPositions[e] - from; to.y = 0f;
+            float along = Vector3.Dot(to, way);
+            // Within fifteen degrees of the way: the cross of it no more than a sixth of the way along.
+            if (along < 0f || along > 26f || to.sqrMagnitude > along * along * 1.075f) continue;
+            if (best < 0 || along < nearest) { best = e; nearest = along; }
+        }
+        Vector3 end = best >= 0 ? game.enemyPositions[best] + Vector3.up * (best == 6 ? 2.2f * SLHEnemyView.GuardianScale : 1f) : from + way * 14f;
+        combatFX.LooseAt(game.EquippedWeapon(s), from, end, best);
     }
 
     // Another player's shield: in their left hand while they hold it; otherwise where they have said it waits, turned
