@@ -29,18 +29,26 @@ public class SLHInteraction : UdonSharpBehaviour
     // What VRChat shows while the eye or a hand rests on it, for a press that has no caption of its own.
     public string prompt;
     public float interactionRadius = 3f;
+    // How far off a blow struck at a distance presses it: a weapon that shoots presses what it hits as far as its shot
+    // flies (SLHPlayer.ShotPressReach), where a hand's press is held to interactionRadius + 1.
+    public float strikeReach = 15f;
     public UnityEngine.UI.Text caption;
     public VRC.SDK3.Components.VRCStation station;
     public Transform destination;
     private float nextUse;
 
-    public override void Interact()
+    public override void Interact() { Press(interactionRadius + 1f); }
+
+    // The press of a blow struck at a distance (SLHPlayer.Struck): the same press, reached from as far as a shot flies.
+    public void Strike() { Press(strikeReach); }
+
+    private void Press(float reach)
     {
         if (game == null || Time.time < nextUse) return;
         if (onlyStage >= 0 && game.stage != onlyStage) return;
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local)) return;
-        if (Vector3.Distance(local.GetPosition(), transform.position) > interactionRadius + 1f) return;
+        if (Vector3.Distance(local.GetPosition(), transform.position) > reach) return;
         nextUse = Time.time + 0.25f;
         // Every button answers with a click, and the press is remembered so that the same click is not also a swing.
         if (player != null) { player.lastInteract = Time.time; player.PlayClick(); }

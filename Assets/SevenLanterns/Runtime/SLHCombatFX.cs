@@ -67,6 +67,9 @@ public class SLHCombatFX : UdonSharpBehaviour
     public ParticleSystem[] shotSparks = new ParticleSystem[ShotCount];
     public Transform[] shotHalos = new Transform[ShotCount];
     public Material[] shotSkins = new Material[ShotCount], shotGlows = new Material[ShotCount];
+    // What a shot presses when it gets there: one of the things a blow presses (SLHInteraction.strike), for a shot
+    // loosed at it by an attack (SLHPlayer.StrikeByAttack); nought for a shot at an enemy or at nothing.
+    public SLHInteraction[] shotPress = new SLHInteraction[ShotCount];
     // How fast a shot flies, and the least and most time it may take however near or far its mark: near, it is seen
     // to leave the hand; far, it is not long on the way. An arrow rises this high at most. The authority counts a blow
     // the moment the shot is loosed, and the enemy's own show of it waits for the shot (ShotArrival, and the view's
@@ -506,12 +509,19 @@ public class SLHCombatFX : UdonSharpBehaviour
     public void Loose(int weapon, Vector3 from, Vector3 to) { LooseAt(weapon, from, to, -1); }
 
     // The same, aimed at an enemy by its place in the pool: the enemy's show of the blow waits for this shot.
-    public void LooseAt(int weapon, Vector3 from, Vector3 to, int target)
+    public void LooseAt(int weapon, Vector3 from, Vector3 to, int target) { LooseAt(weapon, from, to, target, null); }
+
+    // The same, carrying a thing to press where it lands: an attack that meets one of the things a blow presses looses
+    // its shot at it, and the press is the shot's arrival (SLHPlayer.StrikeByAttack).
+    public void LooseAt(int weapon, Vector3 from, Vector3 to, int target, SLHInteraction press)
     {
         bool thrown = weapon == 2 || weapon == 12 || weapon == 19, arrow = weapon == 5 || weapon == 13 || weapon == 16;
         int place = LooseShot(thrown ? ShotDisc : arrow ? ShotArrow : ShotBolt, Hue(Family(weapon)), from, to, 0f, 0f);
-        if (place >= 0) shotTarget[place] = target;
+        if (place >= 0) { shotTarget[place] = target; shotPress[place] = press; }
     }
+
+    // The thing the shot of a place is to press when it gets there, if any: for whoever looks.
+    public SLHInteraction ShotPress(int place) { return place >= 0 && place < shotPress.Length ? shotPress[place] : null; }
 
     // When the shot on its way to an enemy gets there, if one is on its way: the sooner the better, and nought when
     // none is.
@@ -533,6 +543,7 @@ public class SLHCombatFX : UdonSharpBehaviour
         Transform shot = shots[i];
         if (shot == null) return -1;
         shotTarget[i] = -1;
+        if (i < shotPress.Length) shotPress[i] = null;
         if (hue < 0 || hue >= Hues.Length) hue = 0;
         float distance = Vector3.Distance(from, to);
         if (seconds <= 0f) seconds = Mathf.Clamp(distance / Mathf.Max(1f, shotSpeed), shotLeast, shotMost);
@@ -615,7 +626,8 @@ public class SLHCombatFX : UdonSharpBehaviour
 
     // Where a shot arrives: an arrow a breath of sparks, a bolt a white core, a burst of its colour and a light;
     // a thrown shield only its clatter of sparks. The number over the enemy comes with the authority's record. What
-    // flew goes at once; the ribbon, which hangs in the world, lingers its moment under the same root.
+    // flew goes at once; the ribbon, which hangs in the world, lingers its moment under the same root. A shot that
+    // carried one of the things a blow presses presses it here, as it lands (SLHPlayer.Struck).
     private void ArriveShot(int i, float t)
     {
         shotUntil[i] = 0f; shotFade[i] = t + .2f;
@@ -633,6 +645,13 @@ public class SLHCombatFX : UdonSharpBehaviour
             Flash(Disc, at, .12f, 1.1f, .2f, white, 2.4f, at - shotFrom[i], true);
             Burst(hue, at, 26, 10, 12);
             Glow(at, colour, 6.5f, 1.8f, .3f);
+        }
+        // The thing it was loosed at is pressed as the shot lands, by the player's own hand.
+        SLHInteraction press = i < shotPress.Length ? shotPress[i] : null;
+        if (press != null)
+        {
+            shotPress[i] = null;
+            if (player != null) player.Struck(press, at, true);
         }
     }
 

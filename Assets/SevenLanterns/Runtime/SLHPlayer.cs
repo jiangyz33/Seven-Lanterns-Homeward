@@ -998,7 +998,7 @@ public class SLHPlayer : UdonSharpBehaviour
         // The same rule as the trigger in VR: pointing at one of the world's buttons presses it, here and in camp;
         // pointing at anything else swings. So the left button works on the menus without the interact key, and the
         // weapon answers a click in camp, where a swing lands on nothing.
-        if (PressAimedButton(false, false)) return;
+        if (PressAimedButton(false, false, true)) return;
         clickSkill = false;
         Attack(false);
     }
@@ -1015,12 +1015,27 @@ public class SLHPlayer : UdonSharpBehaviour
     // The one rule for a click and for the trigger of the weapon hand: pointing at one of the world's buttons presses
     // the button, and pointing at anything else swings, an enemy under the eye before anything else. `fromHand` looks
     // along the weapon hand in VR, `leftHand` saying which; otherwise along the eye. True when a button was pressed.
-    public bool PressAimedButton(bool fromHand, bool leftHand)
+    public bool PressAimedButton(bool fromHand, bool leftHand) { return PressAimedButton(fromHand, leftHand, false); }
+
+    // `forAttack`: the press is the weapon hand's own, the one that attacks when it presses nothing. Then a thing a blow
+    // presses (SLHInteraction.strike) that the weapon's attack would reach is left to the attack, which strikes it with
+    // its swing or its shot (StrikeByAttack); beyond that reach it is pressed like any button. The free hand and the
+    // shield hand press whatever they point at.
+    public bool PressAimedButton(bool fromHand, bool leftHand, bool forAttack)
     {
-        SLHInteraction button = AimedButton(fromHand, leftHand, true);
+        SLHInteraction button = AimedButton(fromHand, leftHand, true, forAttack);
         if (button == null) return false;
         button.Interact();
         return true;
+    }
+
+    // Whether the weapon in hand would reach a thing `distance` metres off, were it attacked at now: a weapon that
+    // shoots, as far as its shot presses (ShotPressReach at most); a blade, as far as its swing reaches.
+    private bool AttackReaches(float distance)
+    {
+        if (game == null || game.combat == null || localSlot < 0 || !game.weaponOut[localSlot]) return false;
+        int held = game.EquippedWeapon(localSlot);
+        return game.combat.IsRanged(held) ? distance <= Mathf.Min(ShotPressReach, game.combat.WeaponRange(held)) : distance <= game.combat.WeaponRange(held) + 0.7f;
     }
 
     // What the eye rests on, for the line under the backpack's grid on desktop: the rule of a click, pressing
@@ -1028,12 +1043,12 @@ public class SLHPlayer : UdonSharpBehaviour
     public void HoverAimed()
     {
         if (backpack == null) return;
-        SLHInteraction button = AimedButton(false, false, false);
+        SLHInteraction button = AimedButton(false, false, false, false);
         backpack.Hover(button != null ? button.argument : -1);
     }
 
     // The button a press would press, by the rule above; null when that press would be a swing.
-    private SLHInteraction AimedButton(bool fromHand, bool leftHand, bool log)
+    private SLHInteraction AimedButton(bool fromHand, bool leftHand, bool log, bool forAttack)
     {
         VRCPlayerApi local = Networking.LocalPlayer;
         if (!Utilities.IsValid(local)) return null;
@@ -1057,6 +1072,8 @@ public class SLHPlayer : UdonSharpBehaviour
             SLHInteraction button = struck.GetComponentInParent<SLHInteraction>();
             // A trigger volume that is no click zone is an entrance: it is walked into and not pressed.
             if (button == null || (struck.isTrigger && !button.clickZone)) continue;
+            // A thing a blow presses that the weapon's attack would reach is struck, not pressed (StrikeByAttack).
+            if (button.strike && forAttack && AttackReaches(hits[i].distance)) continue;
             if (hits[i].distance >= nearestDistance) continue;
             nearest = button; nearestDistance = hits[i].distance;
         }
@@ -1134,7 +1151,11 @@ public class SLHPlayer : UdonSharpBehaviour
         BeginRevive(target);
     }
 
-    public void Attack(bool skill)
+    public void Attack(bool skill) { AttackFrom(skill, false, false); }
+
+    // `fromHand`: the attack is the trigger of the hand that holds the weapon in VR, and what it meets is read along
+    // that hand (`leftHand` saying which); otherwise along the eye.
+    public void AttackFrom(bool skill, bool fromHand, bool leftHand)
     {
         if (!accepted || game.health[localSlot] <= 0 || Time.time < nextAttack) return;
         // With the backpack open the hand is choosing, not striking; without a summoned weapon there is nothing to strike with.
@@ -1143,14 +1164,102 @@ public class SLHPlayer : UdonSharpBehaviour
         nextAttack = Time.time + 0.2f;
         blocking = false; reviveTarget = -1; guardResume = Time.time + 0.5f;
         int target = FindTarget(false);
+        int held = game.EquippedWeapon(localSlot);
+        // No enemy before the striker, and no skill: an attack may meet one of the things a blow presses, and strikes
+        // it with its swing or with a shot that presses where it lands.
+        if (!skill && target < 0)
+        {
+            SLHInteraction thing = StrikeTarget(fromHand, leftHand);
+            if (thing != null) { StrikeByAttack(thing, strikePoint); return; }
+        }
         // Every skill but the lantern's needs an enemy before the striker, and the authority refuses one cast at
         // nothing without a word. The word is said here, where the caster is: the hold, the sound and the light of a
         // cast that then comes to nothing would otherwise read as a weapon that did not answer.
-        int held = game.EquippedWeapon(localSlot);
         if (skill && target < 0 && !(held == 7 || held == 11 || held == 17 || held == 18)) { nextAttack = Time.time + 0.35f; LocalNotice("技能要对着附近的敌人放。"); return; }
         NetworkCalling.SendCustomNetworkEvent(game, NetworkEventTarget.Owner, nameof(SLHGame.RequestAttack), target, skill);
         if (weapon != null) weapon.PlayAttack(skill, target);
         SwingFeedback(skill, target);
+    }
+
+    // How far a weapon that strikes at a distance presses what it hits: no further than this, whatever its range.
+    public const float ShotPressReach = 15f;
+    private Collider[] withinReach = new Collider[32];
+    // Where the thing an attack would meet stands: set by StrikeTarget, read by StrikeByAttack (Udon has no out).
+    private Vector3 strikePoint;
+
+    // What an attack would meet among the things a blow presses (SLHInteraction.strike), or null. Along the eye, or
+    // along the weapon hand in VR: the nearest of them within the weapon's reach, a blade's or a shot's, and only with
+    // nothing standing before it. A blade that points at none takes, within its reach, the one that stands most before
+    // the striker, as it takes an enemy.
+    public SLHInteraction StrikeTarget(bool fromHand, bool leftHand)
+    {
+        strikePoint = Vector3.zero;
+        if (!accepted || game == null || game.combat == null || localSlot < 0 || !game.weaponOut[localSlot]) return null;
+        int held = game.EquippedWeapon(localSlot);
+        bool ranged = game.combat.IsRanged(held);
+        float reach = ranged ? Mathf.Min(ShotPressReach, game.combat.WeaponRange(held)) : game.combat.WeaponRange(held) + 0.7f;
+        VRCPlayerApi local = Networking.LocalPlayer;
+        if (!Utilities.IsValid(local)) return null;
+        VRCPlayerApi.TrackingDataType source = VRCPlayerApi.TrackingDataType.Head;
+        if (fromHand) source = leftHand ? VRCPlayerApi.TrackingDataType.LeftHand : VRCPlayerApi.TrackingDataType.RightHand;
+        VRCPlayerApi.TrackingData origin = local.GetTrackingData(source);
+        Vector3 forward = fromHand ? origin.rotation * Vector3.up : origin.rotation * Vector3.forward;
+        // Along the aim: the nearest hit of all, and the nearest thing a blow presses. The thing is struck only when
+        // nothing stands before it: a wall, or anything else, takes the shot.
+        RaycastHit[] hits = Physics.RaycastAll(origin.position + forward * .05f, forward, reach, AimMask, QueryTriggerInteraction.Collide);
+        SLHInteraction thing = null; float thingDistance = reach, firstDistance = reach;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider struck = hits[i].collider;
+            if (!Utilities.IsValid(struck)) continue;
+            if (hits[i].distance < firstDistance) firstDistance = hits[i].distance;
+            SLHInteraction button = struck.GetComponentInParent<SLHInteraction>();
+            if (button == null || !button.strike || hits[i].distance >= thingDistance) continue;
+            thing = button; thingDistance = hits[i].distance; strikePoint = hits[i].point;
+        }
+        if (thing != null) return thingDistance <= firstDistance + .05f ? thing : null;
+        if (ranged) return null;
+        // A blade: within its reach, the thing that stands most before the striker.
+        int found = Physics.OverlapSphereNonAlloc(local.GetPosition() + Vector3.up, reach, withinReach, AimMask, QueryTriggerInteraction.Collide);
+        SLHInteraction best = null; float score = -999f;
+        Vector3 flat = forward; flat.y = 0f;
+        if (flat.sqrMagnitude < .01f) flat = local.GetRotation() * Vector3.forward;
+        for (int i = 0; i < found && i < withinReach.Length; i++)
+        {
+            Collider struck = withinReach[i];
+            if (!Utilities.IsValid(struck)) continue;
+            SLHInteraction button = struck.GetComponentInParent<SLHInteraction>();
+            if (button == null || !button.strike) continue;
+            Vector3 delta = struck.bounds.center - local.GetPosition(); delta.y = 0f;
+            float distance = delta.magnitude;
+            if (distance > reach) continue;
+            float facing = Vector3.Dot(flat.normalized, delta.normalized);
+            if (facing < 0.15f) continue;
+            float candidate = facing * 4 - distance * 0.08f;
+            if (candidate > score) { score = candidate; best = button; strikePoint = struck.bounds.center; }
+        }
+        return best;
+    }
+
+    // An attack that meets one of the things a blow presses (StrikeTarget): a blade strikes it with its swing, at
+    // once; a weapon that shoots looses its shot at it, and the shot presses it where it lands (SLHCombatFX.ArriveShot).
+    // The press is the thing's own (Struck). Nothing is asked of the authority's fight: no enemy was before the striker.
+    private void StrikeByAttack(SLHInteraction thing, Vector3 at)
+    {
+        int held = game.EquippedWeapon(localSlot);
+        bool ranged = game.combat != null && game.combat.IsRanged(held);
+        if (weapon != null)
+        {
+            if (ranged)
+            {
+                weapon.PlayStrike(false);
+                if (combatFX != null) combatFX.LooseAt(held, weapon.bladeTip != null ? weapon.bladeTip.position : weapon.transform.position, at, -1, thing);
+            }
+            else weapon.PlayAttack(false, -1);
+        }
+        // A blade's blow lands now; a shot's when it arrives. With nowhere for a shot to be drawn, its press is now.
+        if (!ranged || combatFX == null || weapon == null) Struck(thing, at, ranged);
+        SwingFeedback(false, -1);
     }
 
     public void SwingAttack()
@@ -1183,11 +1292,15 @@ public class SLHPlayer : UdonSharpBehaviour
     // is the press: it goes by the thing's own Interact, with every check a click has — how far off the traveller
     // stands, the stage, the quarter second between presses — and it is remembered as a press, so it is not also a
     // swing. What it feels like: the bite of a hit in the hand that holds the weapon, and a spark where the blade met.
-    public void Struck(SLHInteraction thing, Vector3 at)
+    public void Struck(SLHInteraction thing, Vector3 at) { Struck(thing, at, false); }
+
+    // `byShot`: the blow was a shot's, and its press reaches as far as the shot flew (SLHInteraction.Strike); a hand's
+    // or a blade's press is held to the thing's own reach.
+    public void Struck(SLHInteraction thing, Vector3 at, bool byShot)
     {
         if (!accepted || localSlot < 0 || thing == null || !thing.strike) return;
         if (game.health[localSlot] <= 0 || BackpackOpen() || !game.weaponOut[localSlot]) return;
-        thing.Interact();
+        if (byShot) thing.Strike(); else thing.Interact();
         bool leftHand = weapon != null && Utilities.IsValid(weapon.pickup) && weapon.pickup.currentHand == VRC_Pickup.PickupHand.Left;
         Play(soundHit, 1f);
         Pulse(leftHand ? VRC_Pickup.PickupHand.Left : VRC_Pickup.PickupHand.Right, .1f, .85f);
@@ -1383,7 +1496,7 @@ public class SLHPlayer : UdonSharpBehaviour
             VRCPlayerApi me = Networking.LocalPlayer;
             bool vr = Utilities.IsValid(me) && me.IsUserInVR();
             string controls = Soft(vr
-                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　刀刃碰到机关 · 铁砧 · 界灯 · 秘藏就是按下　拿着盾的手　扳机格挡（盾在背后左肩后，伸手到肩后握姿拿起）\n右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
+                ? "左手抬到胸前　看生命、专注和目标　左腰的行囊扣　打开行囊（右摇杆上推 2 秒也行）\n持武器的手　扳机点按攻击，按住放技能　刀刃碰到或攻击打着机关 · 铁砧 · 界灯 · 秘藏就是按下　拿着盾的手　扳机格挡（盾在背后左肩后，伸手到肩后握姿拿起）\n右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键 闪避，冲出时无敌"
                 : "左键 / J 攻击　右键 / L 格挡　K 技能　H 药　R 扶起　F 召唤\nTab / B 行囊　1 2 3 快捷位　空格 闪避　按住 Shift 跑步");
             partyText.text = party.Length > 0 ? party + "\n" + controls : controls;
         }

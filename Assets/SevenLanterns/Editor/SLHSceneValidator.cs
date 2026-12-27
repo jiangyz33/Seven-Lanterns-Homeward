@@ -1100,6 +1100,8 @@ public static class SLHSceneValidator
         RequireArray(fx.shotHalos, SLHCombatFX.ShotCount, "SLHCombatFX.shotHalos", errors);
         RequireArray(fx.shotSkins, SLHCombatFX.ShotCount, "SLHCombatFX.shotSkins", errors);
         RequireArray(fx.shotGlows, SLHCombatFX.ShotCount, "SLHCombatFX.shotGlows", errors);
+        // What each shot is to press where it lands: a place for every shot, empty until one is loosed at a thing.
+        Require(fx.shotPress != null && fx.shotPress.Length == SLHCombatFX.ShotCount, errors, "SLHCombatFX.shotPress must have a place for each of the " + SLHCombatFX.ShotCount + " shots.");
         if (fx.shots == null || fx.shots.Length != SLHCombatFX.ShotCount || fx.shotArrows == null || fx.shotBolts == null || fx.shotDiscs == null
             || fx.shotRibbons == null || fx.shotSparks == null || fx.shotHalos == null || fx.shotSkins == null || fx.shotGlows == null) return;
         HashSet<string> skins = new HashSet<string>(), glows = new HashSet<string>();
@@ -1934,6 +1936,8 @@ public static class SLHSceneValidator
             Vector3 size = box != null ? Vector3.Scale(box.size, box.transform.lossyScale) : Vector3.zero;
             Require(box != null && box.isTrigger && Mathf.Min(size.x, Mathf.Min(size.y, size.z)) >= 1.5f,
                 errors, Path(interaction.transform) + " takes a blade's blow and must be an invisible trigger box a metre and a half and more across; it is " + size.ToString("0.0") + ".");
+            // A shot's press reaches as far as a shot may press (SLHPlayer.ShotPressReach): a bow's arrow, ten metres off.
+            Require(interaction.strikeReach >= SLHPlayer.ShotPressReach, errors, Path(interaction.transform) + " takes a shot's press, which must reach " + SLHPlayer.ShotPressReach + " m; its strikeReach is " + interaction.strikeReach + ".");
         }
         Require(things == 105 && marked == 105, errors, "105 things take a blade's blow in VR: 70 mechanism nodes, 7 anvils, 7 fires, 7 boundary lamps and 14 caches; " + things + " stand, " + marked + " are marked.");
     }

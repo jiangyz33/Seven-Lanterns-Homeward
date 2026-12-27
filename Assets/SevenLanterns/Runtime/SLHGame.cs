@@ -1189,12 +1189,21 @@ public class SLHGame : UdonSharpBehaviour
         Dirty();
     }
 
+    // How far from a thing a requester may stand to press it by a blow: an arm's reach and a little (`near`, as a
+    // hand's press always is), or, with a weapon that shoots in hand, as far as its shot presses (SLHPlayer.Struck).
+    public float PressReach(int s, float near)
+    {
+        if (combat == null || s < 0 || s > 3 || !weaponOut[s]) return near;
+        int w = EquippedWeapon(s);
+        return combat.IsRanged(w) ? Mathf.Min(SLHPlayer.ShotPressReach, combat.WeaponRange(w)) : near;
+    }
+
     [NetworkCallable(maxEventsPerSecond: 8)]
     public void RequestNode(int region, int node)
     {
         int s = SenderSlot(); if (s < 0 || health[s] <= 0 || region != chapter || node < 0 || node > 7) return;
         VRCPlayerApi player = VRCPlayerApi.GetPlayerById(rosterIds[s]);
-        if (!Utilities.IsValid(player) || Vector3.Distance(player.GetPosition(), NodePosition(node)) > 4.5f) return;
+        if (!Utilities.IsValid(player) || Vector3.Distance(player.GetPosition(), NodePosition(node)) > PressReach(s, 4.5f)) return;
         double now = Now();
         if (now - requestTimes[s] < 0.45) return;
         requestTimes[s] = now;
@@ -1360,7 +1369,7 @@ public class SLHGame : UdonSharpBehaviour
         if (index == 1) { if (region == 1) required = 4; else if (region == 3) required = 5; else if (region == 5) required = 6; else required = Mathf.Min(7, region + 1); }
         if (!HasWeapon(s, required)) { notice = "这处回响还锁着，需要 " + WeaponName(required) + " 才能打开。"; Dirty(); return; }
         VRCPlayerApi p = VRCPlayerApi.GetPlayerById(rosterIds[s]);
-        if (!Utilities.IsValid(p) || Vector3.Distance(p.GetPosition(), PuzzleNodePosition(6 + index)) > 5) return;
+        if (!Utilities.IsValid(p) || Vector3.Distance(p.GetPosition(), PuzzleNodePosition(6 + index)) > PressReach(s, 5)) return;
         collectibleMasks[s] |= 1 << ((region - 1) * 2 + index);
         notice = "守灯手记已记录。"; Dirty();
     }

@@ -79,7 +79,7 @@ public static partial class SevenLanternsWorldBuilder
         Board(camp, "Controls", new Vector3(3.5f, 3f, -18.2f), new Vector3(0, 90f, 0), "纸鸟 · 操作",
             "<color=#F5C95C>VR</color>　左手抬到胸前　看生命与目标　左腰行囊扣　开行囊\n"
             + "<color=#F5C95C>VR</color>　持武器的手　扳机点按攻击，按住放技能\n"
-            + "<color=#F5C95C>VR</color>　拿着武器　刀刃砍机关 · 铁砧 · 界灯 · 秘藏　等于按下\n"
+            + "<color=#F5C95C>VR</color>　拿着武器　砍或射击机关 · 铁砧 · 界灯 · 秘藏\n"
             + "<color=#F5C95C>VR</color>　背后的盾握姿拿起　手伸到左肩后　拿着它扣扳机格挡\n"
             + "<color=#F5C95C>VR</color>　右腰　药瓶　左腰　换位扣 · 扶起扣 · 行囊扣　跳跃键　闪避\n"
             + "<color=#F5C95C>桌面</color>　武器在手　左键点按钮或攻击，按住放技能\n"

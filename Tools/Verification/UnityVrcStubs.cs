@@ -228,6 +228,17 @@ namespace UnityEngine
         public static int OverlapCapsuleNonAlloc(Vector3 point0, Vector3 point1, float radius, Collider[] results, int mask, QueryTriggerInteraction trigger)
         {
             Collider[] met = OverlapResult?.Invoke(point0, point1, radius);
+            return Lay(met, results);
+        }
+        // What a sphere about a point takes in, as a test lays it out.
+        public static Func<Vector3, float, Collider[]> OverlapSphereResult;
+        public static int OverlapSphereNonAlloc(Vector3 centre, float radius, Collider[] results, int mask, QueryTriggerInteraction trigger)
+        {
+            Collider[] met = OverlapSphereResult?.Invoke(centre, radius);
+            return Lay(met, results);
+        }
+        private static int Lay(Collider[] met, Collider[] results)
+        {
             if (met == null) return 0;
             int count = Math.Min(met.Length, results.Length);
             for (int i = 0; i < count; i++) results[i] = met[i];
@@ -464,7 +475,7 @@ internal static class HeadlessWorld
         FailNextSerialization = false; Networking.LocalPlayer = null; Networking.IsClogged = false;
         VRC.SDK3.UdonNetworkCalling.NetworkCalling.CallingPlayer = null;
         VRC.SDK3.UdonNetworkCalling.NetworkCalling.InNetworkCall = false;
-        Physics.RaycastResult = null; Physics.RaycastAllResult = null; Physics.LinecastResult = null; Physics.OverlapResult = null;
+        Physics.RaycastResult = null; Physics.RaycastAllResult = null; Physics.LinecastResult = null; Physics.OverlapResult = null; Physics.OverlapSphereResult = null;
         Input.MouseDownQueued = false; Input.MouseUpQueued = false; Input.RightHeld = false; Input.KeysDown.Clear();
         VRC.SDK3.Persistence.PlayerData.Strings.Clear();
     }

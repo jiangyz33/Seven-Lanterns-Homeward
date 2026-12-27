@@ -2952,9 +2952,9 @@ internal static class ScenarioSuite
         WorldAnswers(cacheCollider, .4f);
         HeadlessWorld.Invoke(weapon, "Update");
         Check.Equal(0, f.Game.collectibleMasks[0] & 1, "On desktop the view model strikes nothing");
-        Check.True(me.partyText.text.Contains("左键 / J 攻击") && !me.partyText.text.Contains("刀刃碰到机关"), "And the HUD line names the keys, not the blade's press");
+        Check.True(me.partyText.text.Contains("左键 / J 攻击") && !me.partyText.text.Contains("攻击打着机关"), "And the HUD line names the keys, not the blade's press");
         f.Owner.inVR = true; f.Step(0.3);
-        Check.True(me.partyText.text.Contains("刀刃碰到机关 · 铁砧 · 界灯 · 秘藏"), "In VR the HUD line says that the blade presses what it strikes");
+        Check.True(me.partyText.text.Contains("刀刃碰到或攻击打着机关 · 铁砧 · 界灯 · 秘藏"), "In VR the HUD line says that the blade, or an attack, presses what it strikes");
 
         // Held in the left hand, the bite is felt in the left.
         pickup.currentHand = VRC_Pickup.PickupHand.Left; f.Step(0.5);
@@ -3019,6 +3019,207 @@ internal static class ScenarioSuite
         Check.True(g.Game.lampLit, "A blow on the boundary lamp relights it, as its word does");
         Check.True(g.Game.notice.StartsWith("界灯重燃。", StringComparison.Ordinal), "With the authority's own word");
         UnityEngine.Physics.OverlapResult = null;
+    }
+
+    // What the world answers a ray with: the thing `collider` met at `distance` metres, when the ray is long enough to
+    // reach it, and `before` standing at `beforeDistance`, when it is given.
+    private static void RayMeets(UnityEngine.Collider collider, float distance, UnityEngine.Collider before = null, float beforeDistance = 0f)
+    {
+        UnityEngine.Physics.RaycastAllResult = (origin, direction, reach) =>
+        {
+            var hits = new System.Collections.Generic.List<UnityEngine.RaycastHit>();
+            if (before != null && reach >= beforeDistance) hits.Add(new UnityEngine.RaycastHit { collider = before, distance = beforeDistance, point = origin + direction * beforeDistance });
+            if (collider != null && reach >= distance) hits.Add(new UnityEngine.RaycastHit { collider = collider, distance = distance, point = origin + direction * distance });
+            return hits.ToArray();
+        };
+    }
+
+    [Scenario("An attack meets what a blow presses: with a blade the swing strikes the thing within its reach, with a bow the shot strikes it where it lands; an enemy, a word, a button or a skill is answered as before")]
+    private static void AttackMeets()
+    {
+        // A click on a vine knot pressed it without a swing when the eye was on it within four and a half metres, and
+        // did nothing at all when the eye was a little off it; a bow could not shoot it from further off, for the
+        // authority held every press to that reach (2026-12-27, in a headset). Now an attack meets what a blow presses:
+        // a blade with its swing, a bow with its shot.
+        var f = new RuntimeFixture(); f.StartSolo();
+        SLHPlayer me = f.Clients[f.Owner.playerId];
+        UnityEngine.AudioSource audio = Feedback(me);
+        SLHCombatFX fx = SignatureKit(f); me.combatFX = fx;
+        var weaponObject = new GameObject("The weapon");
+        SLHWeapon weapon = weaponObject.AddComponent<SLHWeapon>();
+        weapon.player = me; me.weapon = weapon;
+        weapon.bladeTip = new GameObject("Tip").transform; weapon.bladeTip.parent = weaponObject.transform;
+        HeadlessWorld.Invoke(weapon, "Start");
+        f.ReachForge(1); f.Action(f.Owner, 4, 1); f.Step(0.5);
+        SLHInteraction node;
+        UnityEngine.Collider nodeCollider = Volume("PuzzleNode_0", 6, 0, 1, f.Game.NodePosition(0), me, f, true, out node);
+
+        // Facing the first node from a step and a half off, the forged sword in hand: the eye's ray meets it.
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 1.5f); f.Owner.Rotation = Quaternion.identity;
+        RayMeets(nodeCollider, 1.5f);
+        int clicks = Heard(audio, "Click"), hits = Heard(audio, "Hit"), swings = Heard(audio, "Swing");
+        double attackBefore = f.Game.lastAttack[0];
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(5, f.Game.stage, "A click on a node within the sword's reach is an attack that strikes it: the party comes on");
+        Check.Equal(1, f.Game.puzzleStep, "And the first of the mechanism is done");
+        Check.Equal("机关响应了。", f.Game.notice, "With the authority's word");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "The swing plays");
+        Check.Equal(hits + 1, Heard(audio, "Hit"), "And the bite of the blow");
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The press is the thing's own");
+        Check.Near(attackBefore, f.Game.lastAttack[0], "Nothing is asked of the fight: no enemy was before the striker");
+        Check.Near(UnityEngine.Time.time, me.lastInteract, "And it is remembered as a press");
+
+        // The eye off it, the node still before the striker and within reach: the sword takes it as it takes an enemy.
+        f.Step(0.5);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(1.2f, 0, -1.2f);
+        RayMeets(null, 0f);
+        UnityEngine.Physics.OverlapSphereResult = (centre, radius) => new[] { nodeCollider };
+        clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "A thing within reach and before the striker is struck, the eye off it");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "With its swing");
+        Check.Equal("这里没有响应。换个节点试试。", f.Game.notice, "And what the authority makes of a node out of turn is its own, as of a press");
+        UnityEngine.Physics.OverlapSphereResult = null;
+
+        // Four metres and a little off: beyond the sword's reach, within the press's own. The click presses it as a
+        // button, as before, and does not swing.
+        f.Step(0.5);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 4.3f);
+        RayMeets(nodeCollider, 4.3f);
+        clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "Beyond the sword's reach and within the press's, the click presses");
+        Check.Equal(swings, Heard(audio, "Swing"), "And does not swing");
+
+        // The bow in hand, the second node ten metres off under the eye: a shot is loosed at it, and presses it where
+        // it lands.
+        f.Game.weaponSlots[0] = 13; f.Step(0.5);
+        SLHInteraction second;
+        UnityEngine.Collider secondCollider = Volume("PuzzleNode_1", 6, 1, 1, f.Game.NodePosition(1), me, f, true, out second);
+        f.Owner.Position = f.Game.NodePosition(1) + new Vector3(0, 0, -10f);
+        RayMeets(secondCollider, 10f);
+        clicks = Heard(audio, "Click"); hits = Heard(audio, "Hit"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks, Heard(audio, "Click"), "A shot is loosed, and nothing is pressed before it lands");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "With the air of the attack, as a shot at an enemy");
+        int flying = ShotAt(fx);
+        Check.True(flying >= 0 && fx.ShotFlying(flying), "The shot is on its way");
+        Check.True(fx.ShotPress(flying) == second, "Carrying the thing it is to press");
+        Check.Equal(SLHCombatFX.ShotArrow, fx.ShotKindOf(flying), "An arrow, from a bow");
+        // A tenth of a second on its way: past the least time a shot takes, and short of the most, as its way is long.
+        HeadlessWorld.Advance(.1f); HeadlessWorld.Invoke(fx, "Update");
+        Check.True(fx.ShotFlying(flying), "A tenth of a second on its way it is still flying");
+        Check.Equal(clicks, Heard(audio, "Click"), "And nothing is pressed before it lands");
+        HeadlessWorld.Advance(fx.shotMost + .1f); HeadlessWorld.Invoke(fx, "Update");
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The shot presses the thing where it lands");
+        Check.Equal(hits + 1, Heard(audio, "Hit"), "With the bite of the blow");
+        Check.Equal(2, f.Game.puzzleStep, "Ten metres off: the second node in its turn, and the mechanism is done by a shot");
+        Check.Equal(6, f.Game.stage, "The sanctuary opens");
+        Check.Equal("近路和圣所已开启。", f.Game.notice, "With the authority's word");
+        Check.True(fx.ShotPress(flying) == null, "And the shot carries nothing more");
+
+        // Sixteen metres off: beyond the fifteen a shot presses, whatever the bow's range. The thing is not met, and
+        // neither the press nor the authority will have it from there; from fourteen, both will.
+        SLHInteraction cache;
+        UnityEngine.Collider cacheCollider = Volume("CollectCurrent", 17, 0, 1, f.Game.PuzzleNodePosition(6), me, f, true, out cache);
+        f.Step(0.3);
+        f.Owner.Position = f.Game.PuzzleNodePosition(6) + new Vector3(0, 0, -16f);
+        RayMeets(cacheCollider, 16f);
+        clicks = Heard(audio, "Click");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks, Heard(audio, "Click"), "Sixteen metres off the thing is not met: the attack is a shot at nothing");
+        Check.Equal(0, f.Game.collectibleMasks[0], "And nothing is pressed");
+        Check.True(Enumerable.Range(0, SLHCombatFX.ShotCount).All(place => fx.ShotPress(place) != cache), "And no shot is loosed at it: sixteen metres is past what a shot presses");
+        me.Struck(cache, f.Owner.Position + Vector3.forward * 16f, true);
+        Check.Equal(clicks, Heard(audio, "Click"), "Nor does a shot's blow from there reach it: the press of a shot is held to fifteen metres");
+        f.Action(f.Owner, 17, 0, 1);
+        Check.Equal(0, f.Game.collectibleMasks[0], "And the authority holds it to the same reach");
+        f.Owner.Position = f.Game.PuzzleNodePosition(6) + new Vector3(0, 0, -14f);
+        me.Struck(cache, f.Owner.Position + Vector3.forward * 14f, true);
+        Check.Equal(1, f.Game.collectibleMasks[0] & 1, "Fourteen metres off, the press of a shot reaches it, and the authority agrees");
+
+        // A wall before the thing takes the shot: nothing is struck.
+        var wall = new GameObject("Wall"); UnityEngine.Collider wallCollider = wall.AddComponent<UnityEngine.Collider>();
+        f.Step(0.3);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, -8f);
+        RayMeets(nodeCollider, 8f, wallCollider, 2f);
+        clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks, Heard(audio, "Click"), "With a wall before it the thing is not struck");
+        Check.True(Enumerable.Range(0, SLHCombatFX.ShotCount).All(place => fx.ShotPress(place) != node), "And no shot is loosed at the thing: what the bow looses goes at nothing");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "The click was an attack all the same: its air is heard");
+
+        // A thing that is only pressed is pressed by the click as before, without a swing.
+        SLHInteraction words;
+        UnityEngine.Collider wordsCollider = Volume("Pressed only", 6, 0, 1, f.Game.NodePosition(0), me, f, false, out words);
+        f.Step(0.3);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, -1.5f);
+        RayMeets(wordsCollider, 1.5f);
+        clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        me.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        me.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "A thing that is only pressed is pressed by the click, as before");
+        Check.Equal(swings, Heard(audio, "Swing"), "Without a swing");
+
+        // A skill strikes nothing: it is for enemies.
+        f.Step(0.5);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, 1.5f);
+        RayMeets(nodeCollider, 1.5f);
+        clicks = Heard(audio, "Click");
+        me.Attack(true);
+        HeadlessWorld.Advance(1f); HeadlessWorld.Invoke(fx, "Update");
+        Check.Equal(clicks, Heard(audio, "Click"), "A skill strikes nothing");
+        Check.True(Enumerable.Range(0, SLHCombatFX.ShotCount).All(place => fx.ShotPress(place) != node), "And looses no shot at a thing");
+
+        // The trigger of the weapon hand in VR: the same rule, read along the hand.
+        f.Step(0.5);
+        f.Owner.inVR = true;
+        VRC.SDK3.Components.VRCPickup pickup = weaponObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
+        weapon.pickup = pickup; pickup.IsHeld = true;
+        f.Game.weaponSlots[0] = 1; f.Step(0.5);
+        SLHInteraction lamp;
+        UnityEngine.Collider lampCollider = Volume("RepairBoundaryLamp", 7, 0, 1, f.Game.NodePosition(0), me, f, true, out lamp);
+        f.Owner.Position = f.Game.NodePosition(0) + new Vector3(0, 0, -2f);
+        f.Owner.SetTrackingData(VRCPlayerApi.TrackingDataType.RightHand, f.Owner.Position + Vector3.up, Quaternion.Euler(90f, 0f, 0f));
+        RayMeets(lampCollider, 2f);
+        clicks = Heard(audio, "Click"); swings = Heard(audio, "Swing");
+        weapon.OnPickup(); weapon.OnPickupUseDown(); weapon.OnPickupUseUp();
+        Check.Equal(clicks + 1, Heard(audio, "Click"), "The trigger of the weapon hand, pointing at a thing within reach, strikes it");
+        Check.Equal(swings + 1, Heard(audio, "Swing"), "With its swing");
+        f.Owner.ClearTrackingData(VRCPlayerApi.TrackingDataType.RightHand);
+
+        // The J key strikes as the click does.
+        f.Owner.inVR = false; f.Step(0.5);
+        UnityEngine.Input.KeysDown.Add(UnityEngine.KeyCode.J);
+        f.Step(0.05);
+        Check.Equal(clicks + 2, Heard(audio, "Click"), "The J key strikes as the click does");
+        UnityEngine.Physics.RaycastAllResult = null;
+
+        // An enemy under the eye is struck before any thing, as before: in a fight the blow goes to the enemy, and the
+        // thing beside it is left alone.
+        var g = new RuntimeFixture(); g.StartSolo();
+        SLHPlayer mine = g.Clients[g.Owner.playerId];
+        UnityEngine.AudioSource audioG = Feedback(mine);
+        g.Action(g.Owner, 2, 1); g.Action(g.Owner, 3); g.Step(0.2);
+        g.Summon(g.Owner, 0); g.Step(0.3);
+        int enemy = Array.FindIndex(g.Game.enemyActive, active => active);
+        g.Owner.Position = g.Game.enemyPositions[enemy] + new Vector3(0, 0, 2); g.Owner.Rotation = Quaternion.Euler(0, 180, 0);
+        SLHInteraction byTheEnemy;
+        UnityEngine.Collider byCollider = Volume("Node by the enemy", 6, 0, 1, g.Game.enemyPositions[enemy], mine, g, true, out byTheEnemy);
+        RayMeets(byCollider, 2f);
+        float before = g.Game.enemyHealth[enemy]; int gClicks = Heard(audioG, "Click");
+        mine.InputUse(true, new VRC.Udon.Common.UdonInputEventArgs(true, VRC.Udon.Common.HandType.LEFT));
+        mine.InputUse(false, new VRC.Udon.Common.UdonInputEventArgs(false, VRC.Udon.Common.HandType.LEFT));
+        Check.True(g.Game.enemyHealth[enemy] < before, "An enemy under the eye is struck before any thing, as before");
+        Check.Equal(gClicks, Heard(audioG, "Click"), "And the thing beside it is not pressed");
+        Check.Equal(0, g.Game.puzzleStep, "Nor brought on");
+        UnityEngine.Physics.RaycastAllResult = null;
     }
 
     [Scenario("Summon: one weapon at a time, called for by its owner, and nothing struck until it is")]

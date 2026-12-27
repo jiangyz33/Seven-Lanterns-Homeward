@@ -302,13 +302,16 @@ public class SLHWeapon : UdonSharpBehaviour
     }
 
     // The trigger of the hand holding the weapon is a press on whatever the hand points at, and a swing only when
-    // it points at anything else; keeping it down casts the skill after HoldForSkill seconds.
+    // it points at anything else; keeping it down casts the skill after HoldForSkill seconds. What it points at is
+    // read for the attack too (PressAimedButton's third word): a thing a blow presses that the weapon's attack would
+    // reach is struck by the attack, not pressed.
     public override void OnPickupUseDown()
     {
         if (player == null) return;
-        if (player.PressAimedButton(true, Utilities.IsValid(pickup) && pickup.currentHand == VRC_Pickup.PickupHand.Left)) return;
+        bool leftHand = Utilities.IsValid(pickup) && pickup.currentHand == VRC_Pickup.PickupHand.Left;
+        if (player.PressAimedButton(true, leftHand, true)) return;
         useHeld = true; useStarted = Time.time; skillFired = false;
-        player.Attack(false);
+        player.AttackFrom(false, true, leftHand);
     }
     public override void OnPickupUseUp() { useHeld = false; }
 
@@ -381,27 +384,11 @@ public class SLHWeapon : UdonSharpBehaviour
     public void PlayAttack(bool skill, int target)
     {
         if (!summoned) return;
-        attackUntil = Time.time + SwingTime;
-        TintRing();
-        // The trail and the sparks carry the element of the weapon that makes them.
-        Color element = player != null && player.combatFX != null ? player.combatFX.Element(shownWeapon) : new Color(1f, .84f, .46f);
-        // The tail of the trail is a fifth of the light of its head (the additive shader reads no alpha).
-        if (slashTrail != null) { slashTrail.startColor = element; slashTrail.endColor = new Color(element.r * .2f, element.g * .2f, element.b * .2f, 1f); }
-        if (hitEffect != null)
-        {
-            ParticleSystem.MainModule sparksMain = hitEffect.main;
-            sparksMain.startColor = new ParticleSystem.MinMaxGradient(element);
-        }
+        BeginAttack(skill);
         // Every weapon that strikes at a distance looses a shot: it flies from the tip to the mark and breaks there, in
         // its own time (SLHCombatFX). Nothing is drawn from the weapon, no ribbon follows a tip that only kicks back,
         // and the sparks at the mark rise when the shot arrives and not before.
         bool ranged = player != null && player.game != null && player.game.combat != null && player.game.combat.IsRanged(shownWeapon);
-        if (slashTrail != null && bladeTip != null && !ranged)
-        {
-            for (int i = 0; i < slashTrail.positionCount; i++) slashTrail.SetPosition(i, bladeTip.position);
-            slashTrail.enabled = true; trailUntil = Time.time + 0.46f;
-        }
-        if (skill && skillEffect != null) skillEffect.Play();
         if (ranged)
         {
             if (!skill && player.combatFX != null)
@@ -418,6 +405,20 @@ public class SLHWeapon : UdonSharpBehaviour
             hitEffect.Emit(skill ? 26 : 12);
             if (player.combatFX != null) player.combatFX.Strike(shownWeapon, player.game.enemyPositions[target] + Vector3.up);
         }
+        SkillRing(skill);
+    }
+
+    // The pose and the light of an attack without its shot or its sparks: for a shot loosed elsewhere, at a thing a
+    // blow presses (SLHPlayer.StrikeByAttack).
+    public void PlayStrike(bool skill)
+    {
+        if (!summoned) return;
+        BeginAttack(skill);
+        SkillRing(skill);
+    }
+
+    private void SkillRing(bool skill)
+    {
         if (skill && skillRing != null)
         {
             VRCPlayerApi local = Networking.LocalPlayer;
@@ -425,5 +426,28 @@ public class SLHWeapon : UdonSharpBehaviour
             ringUntil = Time.time + 0.5f;
             skillRing.SetActive(true);
         }
+    }
+
+    private void BeginAttack(bool skill)
+    {
+        attackUntil = Time.time + SwingTime;
+        TintRing();
+        // The trail and the sparks carry the element of the weapon that makes them.
+        Color element = player != null && player.combatFX != null ? player.combatFX.Element(shownWeapon) : new Color(1f, .84f, .46f);
+        // The tail of the trail is a fifth of the light of its head (the additive shader reads no alpha).
+        if (slashTrail != null) { slashTrail.startColor = element; slashTrail.endColor = new Color(element.r * .2f, element.g * .2f, element.b * .2f, 1f); }
+        if (hitEffect != null)
+        {
+            ParticleSystem.MainModule sparksMain = hitEffect.main;
+            sparksMain.startColor = new ParticleSystem.MinMaxGradient(element);
+        }
+        // A blade's ribbon is drawn from the tip; a weapon that only kicks back has none.
+        bool ranged = player != null && player.game != null && player.game.combat != null && player.game.combat.IsRanged(shownWeapon);
+        if (slashTrail != null && bladeTip != null && !ranged)
+        {
+            for (int i = 0; i < slashTrail.positionCount; i++) slashTrail.SetPosition(i, bladeTip.position);
+            slashTrail.enabled = true; trailUntil = Time.time + 0.46f;
+        }
+        if (skill && skillEffect != null) skillEffect.Play();
     }
 }
