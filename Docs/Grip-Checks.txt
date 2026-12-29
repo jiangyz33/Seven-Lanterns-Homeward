@@ -1,0 +1,81 @@
+Unity 2022.3.22f1 / Windows / SDK 3.10.7 / Local only
+1. Rebuild, geometry and rule checks
+[BladeSockets] PASS 7 weapons, 21 variants, 3 starters and full-draw arrow
+DAWN BUILT 998 meshes · 284 interactions
+DAWN references OK, 284 tags / scene Homeward
+[BladeSockets] PASS 7 weapons, 21 variants, 3 starters and full-draw arrow
+DAWN GRIP geometry PASS 612 checks / 31 sockets / 6 poses
+[BladeProof] PASS 228 checks
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+[ArmProof] PASS 426 checks · seven weapon families, three starters, wheel and four FX channels
+DAWN FINAL PASS 5 acts / 5 new attacks / 2 light gates / 6 cues / 56 effect layers / tower intact
+DAWN TIER PASS · 5 distinct boss patterns on I–V and VII, all 5 movements, original VI and non-boss turns, archer reveal, damage and telegraph limits
+[PeakProof] PASS bow interval, wind target and generation, moving staff, held dodge, lamp cadence, Tower exclusions
+[GrowthProof] PASS 1364 checks, 320 level/armor records, reed set, solo lance and Tower
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+2. ClientSim regression: I, then II-VII with accelerated guardian checks
+DAWN counters PASS parry + riposte / evade + chase
+DAWN duel PASS life=0, followup attack inputs=36 player hp=72
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+DAWN SECRET PASS chapter=2 seals=1 reset, solved, saved, returned
+DAWN SECRET PASS chapter=3 seals=3 reset, solved, saved, returned
+DAWN charged 3 hit 31 damage via InputUse
+DAWN SECRET PASS chapter=4 seals=7 reset, solved, saved, returned
+DAWN SECRET PASS chapter=5 seals=15 reset, solved, saved, returned
+DAWN charged 5 hit 38 damage via InputUse
+DAWN SECRET PASS chapter=6 seals=31 reset, solved, saved, returned
+DAWN SECRET PASS chapter=7 seals=63 reset, solved, saved, returned
+DAWN GROWTH PASS six shores 1020 XP, level 11, six previews, chest and helmet, locked set refused, mixed kit persisted
+DAWN CLIENTSIM PASS II-VII active rays, six accelerated boss battles, 2 wards, deck, 7 lights / weapons / pages / forge and quick draw
+3. Final simulated VR controls and tutorial retry checks
+DAWN GRIP BEGIN ClientSim desktop tracking, simulated VR hands, Udon Grab/Use/LookVertical
+DAWN GRIP ATTACK weapon=0 side=R braced=False charged=False source=(0.250, 1.555, -0.391) tip=(0.250, 1.555, -0.391) axis=(0.000, 0.000, 1.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP ATTACK weapon=0 side=L braced=False charged=False source=(0.469, 1.605, -0.980) tip=(0.469, 1.605, -0.980) axis=(1.000, 0.000, 0.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP HANDS PASS hold, separate shield, transfer, cancellation, recall
+DAWN GRIP RACK slot=0 weapon=4 distance=0.050
+DAWN GRIP RACK slot=1 weapon=0 distance=0.050
+DAWN GRIP RACK slot=2 weapon=2 distance=0.050
+DAWN GRIP ATTACK weapon=2 side=R braced=False charged=False source=(0.250, 1.555, -0.358) tip=(0.250, 1.555, -0.358) axis=(0.000, 0.000, 1.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP ATTACK weapon=2 side=R braced=True charged=True source=(-0.602, 1.555, -1.210) tip=(-0.602, 1.555, -1.210) axis=(-1.000, 0.000, 0.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN CLIENTSIM PASS GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds=14.95
+DAWN LESSON action 0 stage 1 note=鹿角桩    ·    任一手按住握把键召出武器，松开脱手
+DAWN LESSON action 1 stage 1 note=鹿角桩    ·    任一手按住握把键召出武器，松开脱手
+DAWN LESSON action 20 stage 2 note=鹿角桩    ·    任一手按住握把键召出武器，松开脱手
+DAWN LESSON action 21 stage 2 note=没有命中    ·    瞄准桩心的青色光环再试
+DAWN LESSON action 2 stage 2 note=没有命中    ·    瞄准桩心的青色光环再试
+DAWN LESSON left-hand charged sword tip error=0 angle=0
+DAWN LESSON action 3 stage 3 note=训练命中   42 伤害    ·    44 架势
+DAWN LESSON action 4 stage 3 note=命中了    ·    接下来原地闪避，圆形震地无法格挡
+DAWN LESSON missed safely 没闪过    ·    白圈快重合时按一次跳跃键
+DAWN LESSON action 5 stage 3 note=没闪过    ·    白圈快重合时按一次跳跃键
+DAWN LESSON action 6 stage 3 note=化影    ·    剩余 1 次    /    原地避开一击
+DAWN LESSON action 7 stage 4 note=闪避成功    ·    接下来正对鹿角桩，提前按住防御
+DAWN LESSON action 8 stage 4 note=闪避成功    ·    接下来正对鹿角桩，提前按住防御
+DAWN LESSON action 9 stage 5 note=挡住了    ·    松开防御，听到第二声铃再按下
+DAWN LESSON action 10 stage 5 note=挡住了    ·    松开防御，听到第二声铃再按下
+DAWN LESSON early feedback 举盾太早    ·    先松开，等第二声铃和星芒再按
+DAWN LESSON action 11 stage 5 note=举盾太早    ·    先松开，等第二声铃和星芒再按
+DAWN LESSON action 12 stage 5 note=举盾太早    ·    先松开，等第二声铃和星芒再按
+DAWN LESSON action 13 stage 1 note=鹿角桩    ·    任一手按住握把键召出武器，松开脱手
+DAWN LESSON action 14 stage 0 note=已离开教程    ·    可随时点击新手牌重练
+DAWN CLIENTSIM PASS LESSON left hand, actual hit, missed and successful dodge, block, early guard, parry, restart, exit
+4. SDK output with Unity batch export diagnostics
+DAWN SDK local validation and build
+An abnormal situation has occurred: the PlayerLoop internal function has been called recursively. Please contact Customer Support with a sample project so that we can reproduce the problem and troubleshoot it.
+Build Finished, Result: Failure.
+An abnormal situation has occurred: the PlayerLoop internal function has been called recursively. Please contact Customer Support with a sample project so that we can reproduce the problem and troubleshoot it.
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 19880559
+5. New process, reopening the .vrcw with Unity
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+6. Extracted UnityFS: 107512336 bytes / 3 entries, five Udon programs. Grip + lesson symbols verified.
+7. SHA256
+0244cb64d8f6c899938a4fc703889144aff74f1b1a1b81f655016937e713145c  Builds/Homeward.vrcw
+9935c6722d764cab5e029ed165f02d30caad4e6853bf2ee7c3e49d1770476979  Assets/Dawn/World/Homeward.unity
+744ebe95778a497120ac2739567ca5c5bad79cd002ff76b1cc95e6551964219f  Assets/Dawn/Scripts/Quest.cs
+d410a144171ab4bf0aefe20e7fac0fbe2b974b28defbdfa4fa23a465de74f5dc  Assets/Dawn/Scripts/Blade.cs
+9f7bc3950f9235f6d5b8c47e03836d929517e5bd5cf5fe092795ef2509fc3259  Assets/Dawn/Scripts/Voyage.cs
+186ae81eec14b9030dda1cbb69ccac5091ee8966c6959e5f44576af52cfd1ac1  Assets/Dawn/Scripts/GroveFoe.cs
+1d3df2259b229f696e52db1c66338661913c3395afaf72b683063c3cef46e06c  Assets/Dawn/Scripts/Crown.cs

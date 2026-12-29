@@ -1,0 +1,584 @@
+diff --git a/Assets/Dawn/Scripts/Blade.cs b/Assets/Dawn/Scripts/Blade.cs
+--- a/Assets/Dawn/Scripts/Blade.cs
++++ b/Assets/Dawn/Scripts/Blade.cs
+@@ -46,10 +46,6 @@
+     public GameObject[] styles,crests;
+     [HideInInspector] public bool lanceReady;
+     [HideInInspector] public int lanceSaves,lanceSaved;
+-    [HideInInspector] public int windThrows,windReturns,windRescues,flowCasts,flowEvades;
+-    private Vector3 castStart;
+-    private bool flowing;
+-    private float previousArrow=-10f;
+     private int stopped;
+     private bool SoloLance()
+     {
+@@ -70,7 +66,7 @@
+         // blocked chip damage does not consume it. Switching never banks it.
+         if((result==0 || result==6) && lanceReady && SoloLance())
+         {
+-            stopped=Mathf.Min(actual-1,(actual*40+50)/100);
++            stopped=Mathf.Min(actual-1,(actual*30+50)/100);
+             if(stopped>0)
+             {
+                 lanceReady=false;lanceSaves++;lanceSaved+=stopped;
+@@ -205,7 +201,6 @@
+         float now=Time.time;
+         if(held) guardReleased=now;
+         quietUntil=now+.23f;
+-        if(id!=weapon && q.chapter!=6)returnAt=0;
+         if(id==7)
+         {
+             lanceReady=false;drawn=false;Sound(7);q.Toast("已收起兵器");return;
+@@ -279,13 +274,13 @@
+             if(j==weapon && drawn)c=new Color(.43f,1f,.87f);
+             if(j==n)c=new Color(1f,.87f,.44f);
+             dialRims[j].color=c;
+-        }
++        }
+         dialTitle.text=n<0?"七 灯 盘":Relic(n);
+         string accept=releasePick?"松开选取":(vr?"扣扳机选取":"点击选取");
+         if(n<0){
+             dialNote.text=vr?"主手指向兵器\n"+accept:"视线对准兵器\n"+accept;
+             dialKey.text=releasePick?"居中松开取消":"点击中心关闭";
+-        }
++        }
+         else if(n==7){
+             dialNote.text="兵器归鞘\n保留当前选择"; dialKey.text=accept;
+         }
+@@ -401,12 +396,7 @@
+         float now=Time.time;
+         hp=Mathf.Max(1,Mathf.Ceil(q.maxHp*Mathf.Clamp01(fraction)));
+         lanceReady=false;stopped=0;
+-        if(q.chapter!=6)returnAt=0;
+-        previousArrow=-10f;
+-        if (fraction>=1f){
+-            bottles=2;lanceSaves=0;lanceSaved=0;
+-            windThrows=0;windReturns=0;windRescues=0;flowCasts=0;flowEvades=0;
+-        }
++        if (fraction>=1f){bottles=2;lanceSaves=0;lanceSaved=0;}
+         focus=100f; shield=100f; steps=2;
+         nextAttack=now;freeDefendAt=now;brokenTo=now;guardUp=0;
+         combo=0;comboExpires=0;riposte=0;riposteTo=0;evadeAt=-10;attackAt=-10;
+@@ -429,19 +419,6 @@
+         q.Toast("饮下药露 · 余 "+bottles+" 瓶");
+     }
+ 
+-    // Only body movement during this press counts. Hand tremor, aiming and
+-    // vertical motion cannot start the shorter charge. Latch until release.
+-    private bool FlowingCast(Vector3 here)
+-    {
+-        Vector3 delta=here-castStart;
+-        return weapon==2 && q.chapter!=6 && delta.x*delta.x+delta.z*delta.z>=.04f;
+-    }
+-    private float ChargeTime()
+-    {
+-        if(weapon!=2 || q.chapter==6)return charges[weapon];
+-        if(!flowing && FlowingCast(me.GetPosition()))flowing=true;
+-        return flowing?.34f:charges[2];
+-    }
+     private bool holdingKey;
+     private void MainPress(bool value)
+     {
+@@ -462,15 +439,14 @@
+             // Only a combat press may start rescue. Healing requires the wrist
+             // button or desktop H, even when seated with both hands together.
+             heldUse=true;
+-            pressing=true;pressTime=now;flowing=false;
+-            if(weapon==2 && q.chapter!=6)castStart=me.GetPosition();
++            pressing=true;pressTime=now;
+         }
+         else if (pressing)
+         {
+             pressing=false;
+             if(now-pressTime<5f)
+             {
+-                bool skill=now-pressTime>=ChargeTime() && (weapon!=0 || q.bladeReady);
++                bool skill=now-pressTime>=charges[weapon] && (weapon!=0 || q.bladeReady);
+                 // Only a button release can buffer the next attack. A tracked
+                 // swing never hits anything after the player's hand stops.
+                 if(CanQueue(now))
+@@ -538,11 +514,7 @@
+     {
+         if(now-evadeAt<.42f || steps<=0) return false;
+         if(steps==2)stepReset=now+1.7f;
+-        steps--;evadeAt=now;queued=false;
+-        // A dodge can carry a held staff cast, never a queued release.
+-        if(weapon==2 && q.chapter!=6 && pressing && holdingKey && now-pressTime<5f)
+-            flowEvades++;
+-        else pressing=false;
++        steps--;evadeAt=now;pressing=false;queued=false;
+         return true;
+     }
+     private void Recover(float now,float dt)
+@@ -574,7 +546,7 @@
+             {
+                 focus=Mathf.Min(100f,focus+(Sigil()==1?15f:10f));
+                 ChargeGuard();
+-                riposte=4;riposteTo=now+.85f;nextAttack=now;
++                riposte=4;riposteTo=now+.85f;nextAttack=now;
+                 return 4;
+             }
+             return 3;
+@@ -611,7 +583,7 @@
+         }
+         if(!q.training)hp=Mathf.Max(0f,hp-TakeBlow(loss,result));
+         return result;
+-    }
++    }
+     public int Receive(Vector3 origin,int damage,bool unblockable,bool heavy,float late)
+     {
+         if(!Utilities.IsValid(me))return 5;
+@@ -775,15 +747,6 @@
+ 
+     // q.Strike is a deterministic target query and damage request. A landed
+     // ranged attack carries the selected point to every player for rendering.
+-    private float RecoveryTime(int w,bool skill)
+-    {
+-        if(w==4 && !skill && q.chapter!=6)return .76f;
+-        return recovery[w]+(skill?.20f:0f);
+-    }
+-    private int ArrowFalloff(int action,float now)
+-    {
+-        return q.chapter!=6 && action<=2 && now-previousArrow<1.5f?2:0;
+-    }
+     private void Attack(Vector3 origin, Vector3 dir,bool skill)
+     {
+         float now=Time.time;
+@@ -798,12 +761,6 @@
+         }
+         move=NextMove(now,skill);
+         int dmg=Damage(w,move,w==0?q.bladeReady:upgraded)+GearDamage(w,move);
+-        if(w==4 && !vine && q.chapter!=6)
+-        {
+-            dmg-=ArrowFalloff(move,now);
+-            previousArrow=now;
+-        }
+-        if(w==2 && skill && !vine && flowing && q.chapter!=6)flowCasts++;
+         int stagger=move==5?crush[w]:pressure[w];
+         if(move==2&&w==0)stagger=15;
+         if(move==3)stagger+=16;
+@@ -813,7 +770,7 @@
+             focus-=costs[w]-(Sigil()==3?4:0);focusReset=now+1.5f;
+         }
+         if(blocking) Lower(now);
+-        attackAt=now;nextAttack=now+RecoveryTime(w,skill);
++        attackAt=now;nextAttack=now+recovery[w]+(skill ? .20f:0f);
+         freeDefendAt=now+(w==3 ? .49f:(move==2&&w==0 ? .45f:(skill ? .32f:.18f)));
+         combo=move<2?move+1:0;comboExpires=now+recovery[w]+.60f;
+         riposteTo=0;
+@@ -856,7 +813,7 @@
+             if(w==3)
+             {
+                 end=me.GetPosition()+Vector3.ProjectOnPlane(dir,Vector3.up).normalized*1.47f+Vector3.up*.13f;
+-            }
++            }
+             Vector3 muzzle=hand.position+hand.up*.21f+dir*.32f;
+             if(w==2 || w==5)muzzle=hand.position+hand.up*(w==2 ? .654f:.83f);
+             if(w==6)muzzle=hand.position-hand.up*.24f;
+@@ -868,7 +825,6 @@
+             Sound(13+w);
+             if(w==1)
+             {
+-                if(q.chapter!=6)windThrows++;
+                 windAnchor=end;windHeld=skill;returnAt=now+(skill?1.26f:.44f);
+                 nextAttack=Mathf.Max(nextAttack, returnAt+.29f);
+             }
+@@ -885,7 +841,6 @@
+         bool hit=d.sqrMagnitude>.001f && q.playing &&
+             q.Strike(windAnchor,d.normalized,windHeld?18:11,windHeld?13:6,6);
+         if(hit){
+-            if(q.chapter!=6)windReturns++;
+             float frac=Mathf.Clamp01(Vector3.Distance(q.impact,windAnchor)/d.magnitude);
+             Contact(1,q.impact,-d,frac*.36f,windHeld,false);
+         }
+@@ -898,7 +853,7 @@
+         float now=Time.time;
+         if(fieldEnd<=now)fieldSpent=false;
+         fieldCenter=p;fieldEnd=now+(lasting?7f:5f);fieldAt=now;
+-        wardRing.SetPositionAndRotation(p,Quaternion.Euler(90,0,0));
++        wardRing.SetPositionAndRotation(p,Quaternion.Euler(90,0,0));
+         wardRing.localScale=Vector3.one*3.2f;
+         wardRing.gameObject.SetActive(true);
+     }
+@@ -1105,7 +1060,7 @@
+         {
+             if((tip-arcStart).magnitude>.30f && now-attackAt>.24f)
+             {
+-                swingArmed=true;arcStart=tip;arcTime=now;
++                swingArmed=true;arcStart=tip;arcTime=now;
+             }
+         }
+         else if(now-arcTime>.23f)
+@@ -1151,7 +1106,7 @@
+             if(Input.GetKeyUp(KeyCode.J))MainPress(false);
+             if(Input.GetKeyDown(KeyCode.L))Guard(true);
+             if(Input.GetKeyUp(KeyCode.L))Guard(false);
+-            if(Input.GetKeyDown(KeyCode.Q))Evade();
++            if(Input.GetKeyDown(KeyCode.Q))Evade();
+             if(Input.GetKeyDown(KeyCode.H) && !q.menu.activeSelf && !selecting) Heal();
+         }
+         bool need=drawn && !q.dead && hp>0 && !selecting && !q.menu.activeSelf;
+@@ -1172,18 +1127,11 @@
+         if(queued && now>=nextAttack)
+         {
+             queued=false;
+-            if(now<queueUntil && !pressing && !guardHeld){
+-                if(weapon==2 && q.chapter!=6 && queuedSkill)
+-                {
+-                    var pose=Pose(true);
+-                    Attack(pose.position,queueDir,true);
+-                }
+-                else Attack(queueOrigin,queueDir,queuedSkill);
+-            }
++            if(now<queueUntil && !pressing && !guardHeld)Attack(queueOrigin,queueDir,queuedSkill);
+         }
+         if(guardHeld && !blocking && now>=freeDefendAt && now>=brokenTo) Raise(now,false);
+         if(pressing && now-pressTime>=5f)pressing=false;
+-        windup=pressing && (weapon!=0 || hadBud)?Mathf.Clamp01((now-pressTime)/ChargeTime()):0f;
++        windup=pressing && (weapon!=0 || hadBud)?Mathf.Clamp01((now-pressTime)/charges[weapon]):0f;
+         bool shortfall=focus<costs[weapon] && !q.training;
+         if(windup>=1f && (!charged || (lowFocus && !shortfall)))
+         {
+@@ -1233,7 +1181,7 @@
+         }
+         var t=bloom.transform;
+         float elapsed=now-pressTime;
+-        float beat=charged?Kick(elapsed-(weapon==2 && flowing && q.chapter!=6?.34f:charges[weapon]),.29f):0;
++        float beat=charged?Kick(elapsed-charges[weapon],.29f):0;
+         float s=Mathf.SmoothStep(0f,1f,windup)*(1f+.23f*beat);
+         if(charged)s+=.046f*Mathf.Sin(elapsed*11.3f);
+         float y=weapon==0?.536f:weapon==1?.18f:weapon==2?.719f:weapon==3?.674f:weapon==5?1.072f:weapon==6?-.24f:.067f;
+@@ -1355,7 +1303,7 @@
+         float release=Kick(elapsed,.24f);
+         float side=leftHanded?-1f:1f;
+         float scale=Mathf.Clamp((h.position.y-me.GetPosition().y)/1.62f,.5f,1.2f);
+-        float g=guardUp;
++        float g=guardUp;
+         float dx=.216f,dy=-.228f,dz=.354f,pitch=44f,yaw=-7f,roll=-17f;
+         if(w==0||w==3)
+         {
+@@ -1412,7 +1360,7 @@
+             roll+=13f*counter;
+         }
+         Vector3 pos=h.position+h.rotation*new Vector3(dx*side,dy,dz)*scale;
+-        hand.localScale=Vector3.one*(scale*carry[w]*fade);
++        hand.localScale=Vector3.one*(scale*carry[w]*fade);
+         hand.SetPositionAndRotation(pos,h.rotation*Quaternion.Euler(pitch,side*yaw,side*roll));
+         if(w==0||w==1)
+         {
+diff --git a/Assets/Dawn/Scripts/Quest.cs b/Assets/Dawn/Scripts/Quest.cs
+--- a/Assets/Dawn/Scripts/Quest.cs
++++ b/Assets/Dawn/Scripts/Quest.cs
+@@ -370,21 +370,11 @@
+         if(atSea)v.foes[i].Strike(amount,stagger,skill);
+         else foes[i].Strike(amount,stagger,skill);
+     }
+-    // Remember only the outbound point of aim, scoped to this enemy spawn.
+-    // The return still passes through the original single damage loop.
+-    private int windMark=-1,windRound;
+-    private bool GuideWind(int enemy,int round,float distance)
+-    {
+-        return chapter!=6 && enemy==windMark && round==windRound && distance<=2.6f;
+-    }
+     private bool Fire(Vector3 from,Vector3 dir,int damage,int poise,int move)
+     {
+         int w=blade.weapon,total=atSea?4:8;
+         bool skill=move==5;
+         bool ring=w==1||move==6;
+-        bool returning=w==1 && move==6 && chapter!=6;
+-        if(w==1 && !returning)windMark=-1;
+-        bool guided=false;
+         float reach=skill?5.4f:(move>=3?4.25f:3.38f);
+         if(ring)reach=move==6?20:skill?18:16;
+         if(w==2)reach=skill?20:16;
+@@ -408,20 +398,11 @@
+             else if(dist<3.9f&&w==4)arc=.86f;
+             if(skill && (w==3||w==6))arc=-1;
+             if(ring&&dist<.85f)arc=-1;
+-            bool follow=returning && GuideWind(i,Round(i+(atSea?8:0)),dist);
+-            if(facing<arc && !follow)continue;
+-            if((dist>3.4f || (follow && dist>.35f)) &&
+-               Physics.Raycast(from,d.normalized,dist-.35f,1,QueryTriggerInteraction.Ignore))continue;
+-            float rating=follow?-100f:dist-facing*(w==4?18:4);
+-            if(rating<score){score=rating;who=i;guided=follow && facing<arc;}
+-        }
+-        if(returning)windMark=-1;
++            if(facing<arc || (dist>3.4f && Physics.Raycast(from,d.normalized,dist-.35f,1,QueryTriggerInteraction.Ignore)))continue;
++            float rating=dist-facing*(w==4?18:4);
++            if(rating<score){score=rating;who=i;}
++        }
+         if(who<0)return false;
+-        if(w==1 && !returning && chapter!=6)
+-        {
+-            windMark=who;windRound=Round(who+(atSea?8:0));
+-        }
+-        if(guided)blade.windRescues++;
+         impact=Target(who);
+         int sparks=0;
+         for(int i=0;i<total;i++)
+@@ -535,7 +516,7 @@
+         {
+             if(journey){Toast("等林庭队伍回驿后再开启演练");return;}
+             if(trainer!=0 && trainer!=myId){Send(70,n-10);Toast("已为同伴拨动训练铜牌");return;}
+-            Send(n,0); return;
++            Send(n,0); return;
+         }
+         if(n==13){Open(n);return;}
+         if(n==22){Send(22,0);return;}
+@@ -553,7 +534,7 @@
+             if(n==29 && !Has(Tilt)){Toast("保险链还没受力");return;}
+         }
+         if(n==31)
+-        {
++        {
+             if(Has(ForgeSword)){ Toast("芽纹剑已定型   ·   青藤纤维 "+Fibers());return; }
+             if(!Has(Span|Warden|Step|Side)){Toast("锻台    青藤纤维 "+Fibers()+"/12   精粹 "+Essence()+"/3   ·   先固定断桥");return;}
+         }
+@@ -801,7 +782,7 @@
+         menu.transform.SetPositionAndRotation(view.position+flat*new Vector3(0,-.06f,1.45f),flat);
+         menu.SetActive(true);
+         DrawMenu();
+-    }
++    }
+     private void DrawMenu()
+     {
+         string t="";
+@@ -815,7 +796,7 @@
+         if(xpTrack.activeSelf!=(pick==69))xpTrack.SetActive(pick==69);
+         smithTab.text=Waiting()>=0?"武库 · 待领取":"武库";
+         settings[0].text=tiers[ActiveTier()]+"难度";
+-        for(int j=0;j<7;j++)navigation[10+j].text=signals[j];
++        for(int j=0;j<7;j++)navigation[10+j].text=signals[j];
+         for(int j=0;j<9;j++)settings[j].fontSize=31;
+         settings[1].text=lightFX?"清爽特效":"完整特效";
+         settings[2].text=blade.leftHanded?"左手主握":"右手主握";
+@@ -1057,7 +1038,7 @@
+         if(!Networking.IsOwner(gameObject))return;
+         if(trainer!=0&&!Utilities.IsValid(VRCPlayerApi.GetPlayerById(trainer)))trainer=0;
+         for(int i=0;i<4;i++)if(ids[i]>0&&!Utilities.IsValid(VRCPlayerApi.GetPlayerById(ids[i])))Remove(i);
+-        RequestSerialization();
++        RequestSerialization();
+     }
+     public override void OnPlayerRespawn(VRCPlayerApi p)
+     {
+@@ -1083,7 +1064,7 @@
+         if(!journey || !Networking.IsOwner(gameObject))return;
+         bool dirty=false;double now=Networking.GetServerTimeInSeconds();
+         if(motion!=0)
+-        {
++        {
+             if(motion==1 && Occupied())
+             {
+                 motion=4;dirty=true;
+@@ -1335,7 +1316,7 @@
+     {
+         Vector3 point=me.GetPosition();
+         if(k==1||k==2)
+-        {
++        {
+             var h=me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+             point+=h.rotation*Vector3.forward*3.5f;
+         }
+@@ -1355,7 +1336,7 @@
+         if(training)return "鹿角桩    ·    "+(trainMode==0?"听铃弹反":(trainMode==1?"踩点闪避":"交替对练"))+"    /    离开训练圈结束";
+         if(!inForest)
+         {
+-            if(journey)return Finished()?"同伴正在收灯    ·    等候回驿":fight?"同伴正在挑战守护者":("同伴在"+v.Title(chapter)+"    ·    点对应灯座加入");
++            if(journey)return Finished()?"同伴正在收灯    ·    等候回驿":fight?"同伴正在挑战守护者":("同伴在"+v.Title(chapter)+"    ·    点对应灯座加入");
+             if((v.lamps&1)!=0)return v.Direction();
+             if(!belled&&resume==0)return "余灯驿站    ·    靠近火塘，敲响头顶的钟";
+             return resume==0?"沿树根走向青色灯门    ·    可在篝火旁组队":"青色灯门    ·    从上次的安全点继续";
+diff --git a/Assets/Dawn/Editor/GrowthProof.cs b/Assets/Dawn/Editor/GrowthProof.cs
+--- a/Assets/Dawn/Editor/GrowthProof.cs
++++ b/Assets/Dawn/Editor/GrowthProof.cs
+@@ -118,17 +118,17 @@
+             raise(t,true);
+             Expect(solo() && Hit(.10f)==2 && b.lanceReady && b.hp==160,"solo parry charges");
+             Expect(Hit(.30f)==1 && b.lanceReady && b.hp==156 && b.lanceSaves==0,"chip preserves charge");
+-            Expect(Hit(.42f,true)==0 && !b.lanceReady && b.hp==145 &&
+-                   b.lanceSaves==1 && b.lanceSaved==7,"consume after defense");
+-            Expect(Hit(.55f,true)==0 && b.hp==127 && b.lanceSaves==1 && b.lanceSaved==7,"single use");
++            Expect(Hit(.42f,true)==0 && !b.lanceReady && b.hp==143 &&
++                   b.lanceSaves==1 && b.lanceSaved==5,"consume after defense");
++            Expect(Hit(.55f,true)==0 && b.hp==125 && b.lanceSaves==1 && b.lanceSaved==5,"single use");
+ 
+             Fresh();
+             Expect(step(t) && Hit(.10f,true)==4 && b.lanceReady,"perfect step charges");
+             raise(t+.4f,true);
+             Expect(Hit(.5f)==2 && b.lanceReady,"refresh without stacking");
+             b.shield=10;
+-            Expect(Hit(.8f)==6 && b.hp==155 && !b.lanceReady && b.lanceSaved==4 && b.lanceSaves==1,"guard break");
+-            Expect(Hit(1f,true)==0 && b.hp==137 && b.lanceSaves==1,"no spare charge");
++            Expect(Hit(.8f)==6 && b.hp==154 && !b.lanceReady && b.lanceSaved==3 && b.lanceSaves==1,"guard break");
++            Expect(Hit(1f,true)==0 && b.hp==136 && b.lanceSaves==1,"no spare charge");
+             Fresh();
+             Expect(step(t) && Hit(.25f,true)==3 && !b.lanceReady,"ordinary dodge");
+             raise(t+.5f,true);
+@@ -161,47 +161,6 @@
+             Fresh();
+             raise(t,true);
+             Expect(Hit(.1f)==2 && !b.lanceReady && step(t+.4f) && Hit(.5f,true)==4 && !b.lanceReady,"tower cannot charge");
+-            // Test held buttons independently of VR tracking, plus the hit
+-            // solver's single-target and shot cadence boundaries.
+-            var recovery=Bind<Func<int,bool,float>>(b,"RecoveryTime");
+-            var arrows=Bind<Func<int,float,int>>(b,"ArrowFalloff");
+-            var flow=Bind<Func<Vector3,bool>>(b,"FlowingCast");
+-            var charge=Bind<Func<float>>(b,"ChargeTime");
+-            var follows=Bind<Func<int,int,float,bool>>(q,"GuideWind");
+-            void Set(object host,string key,object value)=>host.GetType().GetField(key,Local).SetValue(host,value);
+-            bool Held(string key)=>(bool)typeof(Blade).GetField(key,Local).GetValue(b);
+-            void StartStaff(float age)
+-            {
+-                b.Restore(1f);t+=10f;b.weapon=2;b.drawn=true;
+-                Set(b,"holdingKey",true);Set(b,"pressing",true);Set(b,"pressTime",t-age);
+-                Set(b,"queued",true);Set(b,"flowing",true);Set(b,"castStart",Vector3.zero);
+-            }
+-            q.chapter=7;
+-            Set(b,"previousArrow",2f);
+-            Expect(arrows(0,3.499f)==2 && arrows(1,3.499f)==2 && arrows(2,3.5f)==0,"rapid arrow boundary");
+-            for(int i=3;i<6;i++)Expect(arrows(i,2.2f)==0,"counter and charge "+i);
+-            Expect(Mathf.Approximately(recovery(4,false),.76f) && Mathf.Approximately(recovery(4,true),.84f),"bow cadence");
+-            Expect(Mathf.Approximately(recovery(6,false),.52f) && Mathf.Approximately(recovery(6,true),.72f),"lamp cadence");
+-            Set(q,"windMark",3);Set(q,"windRound",17);
+-            Expect(follows(3,17,2.6f) && !follows(3,17,2.61f) && !follows(3,18,1f) && !follows(0,17,1f),"return radius, id, spawn");
+-            StartStaff(.2f);
+-            Expect(flow(Vector3.right*.21f) && !flow(Vector3.right*.19f) && !flow(Vector3.up),"horizontal body travel");
+-            Expect(Mathf.Approximately(charge(),.34f),"moving charge");
+-            Expect(step(t) && Held("pressing") && !Held("queued") && b.flowEvades==1,"hold through step without buffered shot");
+-            Expect(Hit(.45f,true)==0 && !Held("pressing"),"taking damage breaks held charge");
+-            StartStaff(.3f);
+-            Set(b,"holdingKey",false);
+-            Expect(step(t) && !Held("pressing") && b.flowEvades==0,"release cannot auto cast");
+-            StartStaff(5.01f);
+-            Expect(step(t) && !Held("pressing") && b.flowEvades==0,"expired cast does not resume");
+-            q.chapter=6;
+-            StartStaff(.2f);
+-            Set(b,"previousArrow",2f);
+-            Expect(arrows(0,2.6f)==0 && Mathf.Approximately(recovery(4,false),.64f),"tower bow baseline");
+-            Expect(!follows(3,17,1f),"tower wind baseline");
+-            Expect(!flow(Vector3.right) && Mathf.Approximately(charge(),.44f) &&
+-                   step(t) && !Held("pressing") && b.flowEvades==0,"tower staff baseline");
+-            Debug.Log("[PeakProof] PASS bow interval, wind target and generation, moving staff, held dodge, lamp cadence, Tower exclusions");
+             Debug.Log($"[GrowthProof] PASS {checks} checks, 320 level/armor records, reed set, solo lance and Tower");
+         }
+         finally
+@@ -210,4 +169,4 @@
+             if(sink)UnityEngine.Object.DestroyImmediate(sink);
+         }
+     }
+-}
++}
+diff --git a/Assets/Dawn/Editor/DawnPlay.Duel.cs b/Assets/Dawn/Editor/DawnPlay.Duel.cs
+--- a/Assets/Dawn/Editor/DawnPlay.Duel.cs
++++ b/Assets/Dawn/Editor/DawnPlay.Duel.cs
+@@ -95,8 +95,6 @@
+         int w=ChosenWeapon,style=w*3+StyleFor(w)-1,mark=w*5+MarkFor(w);
+         Assert(QI("difficulty")==HighRow/100 && VoyageInt("xp")== (peak?1900:900) && VoyageInt("gear")== (peak?63:27) &&
+                VoyageInt("helm")== (peak?peakHelms[w]:1) && VoyageInt("mail")== (peak?peakMail[w]:1),"high tier save mismatch "+HighRow);
+-        if(peak)Assert(HeroInt("windThrows")==0 && HeroInt("windReturns")==0 && HeroInt("windRescues")==0 &&
+-                       HeroInt("flowCasts")==0 && HeroInt("flowEvades")==0,"stale profile counters");
+         Assert(VoyageInt("lamps")==63 && State()==(31|(511<<10)),"high tier shrine mismatch");
+         Assert(logbook.GetProgramVariable<int[]>("locker")[w]==HighLocker(w) &&
+                HeroInt("model")==w && HeroInt("outfit")==style && HeroInt("markIndex")==mark &&
+@@ -151,6 +149,7 @@
+             }).ToArray();
+             Assert(highRows.Distinct().Count()==highRows.Length,"duplicate DawnHigh trial");
+             defenseCycle=8;imperfect=HighRow%2==1;photoFinal=false;
++            Debug.Log("DAWN CONTROL prior build, no wind / flow counters, pre-update staff hold");
+             Debug.Log($"DAWN DUEL {(peak?"PEAK":"HIGH")} order={string.Join(",",highRows)} cycle=8");
+         }
+         if(High || File.Exists(weapons))
+@@ -183,12 +182,12 @@
+         var legs=new int[8];
+         for(int c=duelChapter;c<=duelEnd;c++)legs[c]=31|(c==7?511<<10:0);
+         logbook.SetProgramVariable("saved",legs);
+-        duelBegin=EditorApplication.timeSinceStartup;
++        duelBegin=EditorApplication.timeSinceStartup;
+         Debug.Log($"DAWN DUEL RUN {duelChapter}..{duelEnd} solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect={imperfect} cycle={(imperfect?defenseCycle:0)} timeScale={Time.timeScale}");
+         wait=Time.time+.65f;
+     }
+     static void DuelStep()
+-    {
++    {
+         int c=duelChapter;
+         wait=Time.time+.48f;
+         switch(duelStage)
+@@ -364,7 +363,7 @@
+             if(until>.48 && until<=.7)
+             {
+                 d.signaturePhotos|=1<<move;
+-                string code="FinalMove"+move+"_W"+d.weapon;
++                string code="FinalMove"+move+"_W"+d.weapon;
+                 Photo(code);
+                 Debug.Log($"DAWN DUEL PHOTO name={code} act={act} move={move} before={until:F3}");
+             }
+@@ -374,7 +373,7 @@
+     {
+         var d=dr;
+         ObserveAct(move);
+-        float hp=HeroFloat("hp"),shield=HeroFloat("shield");
++        float hp=HeroFloat("hp"),shield=HeroFloat("shield");
+         int rivalHP=EnemyInt("hp");
+         if(d.chapter==7 && player.GetPosition().z>=77 && Fighting() && QI("wipe")==d.wipe && hp>0)
+         {
+@@ -386,17 +385,6 @@
+         {
+             d.lanceSaves=Math.Max(d.lanceSaves,HeroInt("lanceSaves"));
+             d.lanceSaved=Math.Max(d.lanceSaved,HeroInt("lanceSaved"));
+-        }
+-        if(peak && d.weapon==1)
+-        {
+-            d.windThrows=Math.Max(d.windThrows,HeroInt("windThrows"));
+-            d.windReturns=Math.Max(d.windReturns,HeroInt("windReturns"));
+-            d.windRescues=Math.Max(d.windRescues,HeroInt("windRescues"));
+-        }
+-        if(peak && d.weapon==2)
+-        {
+-            d.flowCasts=Math.Max(d.flowCasts,HeroInt("flowCasts"));
+-            d.flowEvades=Math.Max(d.flowEvades,HeroInt("flowEvades"));
+         }
+         if(QI("wipe")!=d.wipe)return; // Already restored. Do not count the respawn as healing.
+         int loss=Mathf.RoundToInt(d.prevHP-hp);
+@@ -611,16 +599,10 @@
+         {
+             Button("_inputDrop",false);d.guarding=false;
+         }
+-        if(d.press && now>=d.releaseAt)
+-        {
+-            if(Strafe && d.weapon==2 && blade.GetProgramVariable<bool>("pressing") &&
+-               !blade.GetProgramVariable<bool>("flowing") && now-HeroFloat("pressTime")>=.34f &&
+-               now-HeroFloat("pressTime")<.44f)d.releaseAt=HeroFloat("pressTime")+.46f;
+-            else ReleaseDuelAttack();
+-        }
++        if(d.press && now>=d.releaseAt)ReleaseDuelAttack();
+         if(threat && eta<.44)
+         {
+-            // The telegraph deadline is read only. Defend on a real frame;
++            // The telegraph deadline is read only. Defend on a real frame;
+             // Blade judges late and early inputs with the live contact time.
+             LookDuel(rival.GetProgramVariable<Vector3>("origin")+Vector3.up*1.4f);
+             if(eta>0 && d.defended!=serial)
+@@ -644,7 +626,7 @@
+                 {
+                     if(early)d.early++;
+                     Button("_inputDrop",true);d.guards++;
+-                    d.guarding=true;d.guardUntil=now+(float)eta+.10f;
++                    d.guarding=true;d.guardUntil=now+(float)eta+.10f;
+                     d.defended=serial;
+                     DuelAction($"guard stroke={serial} move={move} eta={eta:F3} early={early}");
+                 }
+@@ -691,12 +673,8 @@
+         float focus=HeroFloat("focus");
+         bool skill=!counter && now>=d.nextField && focus>=blade.GetProgramVariable<int[]>("costs")[d.weapon];
+         if(d.weapon==6 && move==12)skill=false;
+-        // On mobile staff runs, attempt the shorter release, holding to the
+-        // original threshold if movement was interrupted or blocked.
+-        bool mobileStaff=Strafe && d.weapon==2;
+-        if(mobileStaff)charge=.38f;
+-        bool carry=mobileStaff && skill && threat && eta>=.48 && eta<=1.05 &&
+-                   !(move==0 || move==1 || move==5 || move==7 || move==8 || move==19);
++        // Historical staff used normal hold time and canceled casts on evade.
++        bool carry=false;
+         float wind=d.weapon==3?.50f:.33f;
+         if(threat && !carry && eta<charge+wind+.23f)skill=false;
+         if(threat && eta<(d.weapon==3?.80f:.48f))return;

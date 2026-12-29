@@ -1,0 +1,36 @@
+--- a/Assets/Dawn/Editor/DawnPlay.Duel.cs
++++ b/Assets/Dawn/Editor/DawnPlay.Duel.cs
+@@ -79,7 +79,7 @@
+         for(int c=duelChapter;c<=duelEnd;c++)legs[c]=31|(c==7?511<<10:0);
+         logbook.SetProgramVariable("saved",legs);
+         duelBegin=EditorApplication.timeSinceStartup;
+-        Debug.Log($"DAWN DUEL RUN {duelChapter}..{duelEnd} solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect={imperfect} timeScale={Time.timeScale}");
++        Debug.Log($"DAWN DUEL RUN {duelChapter}..{duelEnd} solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; stepOut=True imperfect={imperfect} timeScale={Time.timeScale}");
+         wait=Time.time+.65f;
+     }
+     static void DuelStep()
+@@ -331,7 +331,7 @@
+             }
+             Assert(QI("wipe")>d.wipe,"duel interrupted");
+             DuelLog("WIPE");
+-            if(duelRetry<2){duelRetry++;duelRetries++;duelStage=1;wait+=.8f;return;}
++            if(duelRetry<0){duelRetry++;duelRetries++;duelStage=1;wait+=.8f;return;}
+             duelFailures++;duelStage=7;return;
+         }
+         if(d.prevHP<=0 || d.bossHP<=0 || quest.GetProgramVariable<bool>("dead"))
+@@ -372,6 +372,15 @@
+             Button("_inputDrop",false);d.guarding=false;
+         }
+         if(d.press && now>=d.releaseAt)ReleaseDuelAttack();
++        if(threat && move==6 && eta>0 && d.chapter==6)
++        {
++            // When the target ring locks, walk towards the arena centre.
++            Vector3 bolt=rival.GetProgramVariable<Vector3>("target");
++            Vector3 retreat=Flat(new Vector3(900,0,90)-bolt);
++            if(retreat.sqrMagnitude<.01f)retreat=Vector3.right;
++            WalkDuel(bolt+retreat.normalized*2.55f);
++            if(eta>=.44){LookDuel(chest);return;}
++        }
+         if(threat && eta<.44)
+         {
+             // The telegraph deadline is read only. Defend on a real frame;

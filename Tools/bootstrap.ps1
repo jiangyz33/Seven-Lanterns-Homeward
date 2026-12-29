@@ -6,7 +6,7 @@ param(
     [ValidateSet('Check', 'Restore', 'DownloadEditor', 'InstallEditor', 'Generate')]
     [string]$Action = 'Check',
     [string]$UnityEditor = '',
-    [string]$ExecuteMethod = 'SevenLanternsWorldBuilder.BuildBatch',
+    [string]$ExecuteMethod = 'DawnReview.Rebuild',
     [ValidateRange(60, 7200)][int]$TimeoutSeconds = 1800
 )
 $ErrorActionPreference = 'Stop'
@@ -51,6 +51,7 @@ function Find-Editor {
     $candidates = @()
     if ($UnityEditor) { $candidates += $UnityEditor }
     $candidates += @(
+        "D:/Unity $ExpectedEditor/Editor/Unity.exe",
         "D:/Unity/$ExpectedEditor/Editor/Unity.exe",
         "D:/unity2022.3/$ExpectedEditor/Editor/Unity.exe",
         "C:/Program Files/Unity/Hub/Editor/$ExpectedEditor/Editor/Unity.exe"

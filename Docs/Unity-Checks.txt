@@ -1,0 +1,60 @@
+DAWN references OK, 281 tags / scene Homeward
+[BladeProof] PASS 228 checks
+[FoeProof] PASS · 8 actors, 24 telegraphs · 34272 triangles including sleeping FX
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+[ArmProof] PASS 426 checks · seven weapon families, three starters, wheel and four FX channels
+DAWN FINAL PASS 5 acts / 5 new attacks / 2 light gates / 6 cues / 56 effect layers / tower intact
+六岸敌人验收通过 · 24 种形态，15 种起手，五段终章，四席接触判定与终章血线
+DAWN TIER PASS · 5 distinct boss patterns on I–V and VII, all 5 movements, original VI and non-boss turns, archer reveal, damage and telegraph limits
+DAWN LOCKER PASS 616 checks · 21 models, five marks, ticket cap, deferred claims, duplicate and prototype
+[ArmorArt] PASS · mannequin, 6 independent pieces, 2 shared materials, peak 16992 vertices
+[PeakProof] PASS bow interval, wind target and generation, moving staff, held dodge, lamp cadence, Tower exclusions
+[GrowthProof] PASS 1364 checks, 320 level/armor records, reed set, solo lance and Tower
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+DAWN counters PASS parry + riposte / evade + chase
+DAWN terrain PASS snare, extraction, charge into root, cut heart
+DAWN second phase triggered at 610 player hp=72
+DAWN duel PASS life=0, followup attack inputs=36 player hp=72
+DAWN overlay hit 51 through 互动 45 · 点亮森灯
+DAWN overlay hit 65 through 互动 45 · 点亮森灯
+DAWN CASE PASS family=0 style=2 silver record=8466
+DAWN overlay hit 65 through 互动 13 · 偏好设置
+DAWN CASE PASS difficulty / single grant / prototype
+DAWN overlay hit 66 through 互动 13 · 偏好设置
+DAWN GROWTH PASS forest 130 XP, no duplicate, locked helmet refused, legal save / close
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+DAWN SECRET PASS chapter=2 seals=1 reset, solved, saved, returned
+DAWN CASE PASS family=1 style=2 silver record=8466
+DAWN SECRET PASS chapter=3 seals=3 reset, solved, saved, returned
+DAWN charged 3 hit 31 damage via InputUse
+DAWN CASE PASS family=2 style=3 silver record=8476
+DAWN SECRET PASS chapter=4 seals=7 reset, solved, saved, returned
+DAWN CASE PASS family=3 style=1 silver record=8457
+DAWN SECRET PASS chapter=5 seals=15 reset, solved, saved, returned
+DAWN charged 5 hit 38 damage via InputUse
+DAWN CASE PASS family=4 style=2 silver record=8466
+DAWN SECRET PASS chapter=6 seals=31 reset, solved, saved, returned
+DAWN CASE PASS family=5 style=3 silver record=8476
+DAWN SECRET PASS chapter=7 seals=63 reset, solved, saved, returned
+DAWN CASE PASS family=6 style=1 silver record=8457
+DAWN GROWTH PASS six shores 1020 XP, level 11, six previews, chest and helmet, locked set refused, mixed kit persisted
+DAWN CLIENTSIM PASS II-VII active rays, six accelerated boss battles, 2 wards, deck, 7 lights / weapons / pages / forge and quick draw
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 19788118
+SHA256 Homeward.vrcw 719B0A78CBC5C96CA97C8F3D74765702F0DAD7678FCBAD5EB1B7D971035CA013
+BuildPlayer-Homeward.sharedAssets 0 103641296
+BuildPlayer-Homeward 103641296 1980792
+BuildPlayer-Homeward.resource 105622088 1387872
+DAWN UnityFS PEAK PASS Blade windThrows windRescues flowCasts flowEvades previousArrow lanceSaves ArrowFalloff ChargeTime
+DAWN UnityFS PEAK PASS Quest windMark windRound windRescues GuideWind
+DAWN UnityFS PASS 107009960 bytes, 3 entries. 6 armor parts and their preview, 21 weapons, 5 crests, scene, seven regions, six hidden rooms, five keeper acts and signatures, camp, boss and equipment wheel present.
+DAWN PEAK · Lv20, solo 1x, 56 starts, 54 wins, 2 wipes, zero timeouts.
+Strategy order: range / mistakes / strafe / strafe with mistakes
+Nightmare · 7/7 · 7/7 · 7/7 · 7/7
+Ash · 7/7 · 5/7 · 7/7 · 7/7
+DAWN PEAK · 649 wind throws, 637 return hits including 15 guided hits, 120 moving casts, 12 held dodges, 15 lance wards blocked 201 HP.
+DAWN CONTROL · archived combat scripts, same Lv20 gear and 1x inputs, 8 wins / 0 wipes. Original staff respects pre-update charging.
+DAWN PEAK · Real time vs game time: maximum absolute gap 0.01 s.
+DAWN UI · Local Edge 1480px and 390px widths. Checked 56 entries, 9 comparison metrics, 8 baseline pairs, two detail views and win-only averages.
+DAWN EXPORT · SDK local build only. No VRChat upload, headset or network play.

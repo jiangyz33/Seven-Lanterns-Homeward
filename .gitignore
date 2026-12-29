@@ -34,8 +34,8 @@ sysinfo.txt
 # Local VRChat SDK credentials, cache and test artifacts
 /Assets/VRCSDK/
 /Assets/UdonSharp/
-/Assets/SerializedUdonPrograms/
-/Assets/SerializedUdonPrograms.meta
+# Track only the five scene-referenced programs already in Git.
+/Assets/SerializedUdonPrograms/*
 /Assets/UdonSharp/Editor/CompilerCache/
 /Assets/UdonSharp/Editor/CompilerCache.meta
 /Assets/UdonSharp.meta
@@ -48,3 +48,10 @@ sysinfo.txt
 /Tools/Verification/obj/
 .DS_Store
 Thumbs.db
+*.vrcw
+*.vrca
+*.keystore
+*.pfx
+*.pem
+.env
+.env.*

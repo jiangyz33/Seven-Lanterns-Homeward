@@ -1,0 +1,248 @@
+DAWN DUEL LOADOUT order=5 attemptsPerEntry=1 maxSeconds=300 photos=False
+DAWN DUEL RUN 7..7 solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect=True cycle=8 timeScale=1
+DAWN DUEL CHECKPOINT trial=1/1 chapter=7 requested=5 lamps=63 shrine=523295 refined=0
+DAWN DUEL VERIFY trial=1 player=1 requested=5 equipped=5 hp=160 focus=100 shield=100 potions=2 steps=2 refined=0 timeScale=1 difficulty=1 style=0 emblem=none
+DAWN DUEL START chapter=7 boss=最后的守灯人 attempt=1 weapon=雷索枪 weaponId=5 trial=1 bossHP=2800 maxPlayerHP=160 walk=2.00
+DAWN DUEL ACT chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=0.00 wallSec=0.00 enemyHP=2800/2800 dealt=0 playerHP=160/160 taken=0 healed=0 potions=0 attackInputs=0 attacks=0 skills=0 damageTicks=0 ripostes=0 guardInputs=0 blocks=0 parries=0 dodgeInputs=0 dodged=0 perfect=0 windups=0 resolves=0 openings=0 nodeInputs=0 nodeActivations=0 phase=0 metres=0.0 imperfect=True opportunities=0 intentionalMiss=0 earlyInputs=0 weaponId=5 trial=1 act=0 actMask=1 minGap=99.00 under1m30=0 actSeconds0to4=0.00,0.00,0.00,0.00,0.00 casts15to19=0,0,0,0,0 lamps1=0 lamps2=0 lanceSaves=0 lanceSaved=0
+DAWN DUEL ACTION trial=1 weaponId=5 t=0.867 act=0 phase=0 enemyHP=2800 hp=160 bossMove=18 stroke=3 windup=1.670
+DAWN DUEL ACTION trial=1 weaponId=5 t=1.556 act=0 phase=0 enemyHP=2786 hp=160 swing=1 attack=0 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=2.389 act=0 phase=0 enemyHP=2786 hp=160 dodge stroke=3 move=18 eta=0.148 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=3.167 act=0 phase=0 enemyHP=2761 hp=160 swing=2 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=3.278 act=0 phase=0 enemyHP=2761 hp=160 bossMove=7 stroke=4 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=4.000 act=0 phase=0 enemyHP=2747 hp=160 swing=3 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=4.122 act=0 phase=0 enemyHP=2747 hp=160 dodge stroke=4 move=7 eta=0.316 early=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=4.633 act=0 phase=0 enemyHP=2733 hp=127 swing=4 attack=1 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=5.211 act=0 phase=0 enemyHP=2733 hp=127 bossMove=0 stroke=5 windup=1.790
+DAWN DUEL ACTION trial=1 weaponId=5 t=5.267 act=0 phase=0 enemyHP=2719 hp=127 swing=5 attack=2 focus=77.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=6.333 act=0 phase=0 enemyHP=2694 hp=127 swing=6 attack=5 focus=60.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=6.567 act=0 phase=0 enemyHP=2694 hp=127 skip stroke=5 move=0
+DAWN DUEL ACTION trial=1 weaponId=5 t=7.189 act=0 phase=0 enemyHP=2680 hp=94 swing=7 attack=0 focus=60.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=7.778 act=0 phase=0 enemyHP=2680 hp=94 bossMove=1 stroke=6 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=7.822 act=0 phase=0 enemyHP=2666 hp=94 swing=8 attack=1 focus=60.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=8.456 act=0 phase=0 enemyHP=2652 hp=94 swing=9 attack=2 focus=67.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=8.800 act=0 phase=0 enemyHP=2652 hp=94 guard stroke=6 move=1 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=9.133 act=0 phase=0 enemyHP=2620 hp=94 swing=10 attack=3 focus=90.6
+DAWN DUEL ACTION trial=1 weaponId=5 t=9.711 act=0 phase=0 enemyHP=2620 hp=94 bossMove=7 stroke=7 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=10.200 act=0 phase=0 enemyHP=2595 hp=94 swing=11 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=10.733 act=0 phase=0 enemyHP=2595 hp=94 guard stroke=7 move=7 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=11.067 act=0 phase=0 enemyHP=2563 hp=94 swing=12 attack=3 focus=85.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=11.700 act=0 phase=0 enemyHP=2536 hp=94 swing=13 attack=0 focus=85.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=12.333 act=0 phase=0 enemyHP=2509 hp=94 swing=14 attack=1 focus=92.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=13.400 act=0 phase=0 enemyHP=2461 hp=94 swing=15 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=13.789 act=0 phase=0 enemyHP=2461 hp=94 bossMove=8 stroke=9 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=14.233 act=0 phase=0 enemyHP=2447 hp=94 swing=16 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=14.811 act=0 phase=0 enemyHP=2447 hp=94 guard stroke=9 move=8 eta=0.138 early=False
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=15.00 wallSec=15.00 enemyHP=2447/2800 dealt=353 playerHP=94/160 taken=66 healed=0 potions=0 attackInputs=16 attacks=16 skills=4 damageTicks=16 ripostes=2 guardInputs=3 blocks=0 parries=3 dodgeInputs=2 dodged=0 perfect=0 windups=6 resolves=6 openings=1 nodeInputs=0 nodeActivations=0 phase=0 metres=5.1 imperfect=True opportunities=6 intentionalMiss=1 earlyInputs=1 weaponId=5 trial=1 act=0 actMask=1 minGap=2.51 under1m30=0 actSeconds0to4=15.00,0.00,0.00,0.00,0.00 casts15to19=0,0,0,1,0 lamps1=0 lamps2=0 lanceSaves=0 lanceSaved=0
+DAWN DUEL TRACE player=(1079.37, 1.76, 84.97) look=(0.12, -0.10, 0.99) enemy=(1079.81, 0.00, 88.48) move=8 node=-1 mask=0 attackReady=-0.04 focus=86.20032 held=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=15.144 act=0 phase=0 enemyHP=2415 hp=94 swing=17 attack=3 focus=87.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=15.722 act=0 phase=0 enemyHP=2415 hp=94 bossMove=18 stroke=10 windup=1.670
+DAWN DUEL ACTION trial=1 weaponId=5 t=16.211 act=0 phase=0 enemyHP=2390 hp=94 swing=18 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=17.244 act=0 phase=0 enemyHP=2390 hp=94 dodge stroke=10 move=18 eta=0.148 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=17.589 act=0 phase=0 enemyHP=2363 hp=94 swing=19 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=18.133 act=0 phase=0 enemyHP=2363 hp=94 bossMove=7 stroke=11 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=18.222 act=0 phase=0 enemyHP=2349 hp=94 swing=20 attack=0 focus=86.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=18.856 act=0 phase=0 enemyHP=2335 hp=94 swing=21 attack=1 focus=93.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=19.156 act=0 phase=0 enemyHP=2335 hp=94 guard stroke=11 move=7 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=19.489 act=0 phase=0 enemyHP=2303 hp=94 swing=22 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=20.067 act=0 phase=0 enemyHP=2303 hp=94 bossMove=0 stroke=12 windup=1.790
+DAWN DUEL ACTION trial=1 weaponId=5 t=20.556 act=0 phase=0 enemyHP=2278 hp=94 swing=23 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=21.389 act=0 phase=0 enemyHP=2264 hp=94 swing=24 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=21.722 act=0 phase=0 enemyHP=2264 hp=94 guard stroke=12 move=0 eta=0.134 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=22.033 act=0 phase=0 enemyHP=2204 hp=94 swing=25 attack=3 focus=85.0
+DAWN DUEL ACT chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=22.04 wallSec=22.04 enemyHP=2264/2800 dealt=536 playerHP=94/160 taken=66 healed=0 potions=0 attackInputs=25 attacks=25 skills=6 damageTicks=24 ripostes=6 guardInputs=5 blocks=0 parries=5 dodgeInputs=3 dodged=1 perfect=1 windups=9 resolves=9 openings=2 nodeInputs=0 nodeActivations=0 phase=0 metres=5.1 imperfect=True opportunities=9 intentionalMiss=1 earlyInputs=1 weaponId=5 trial=1 act=1 actMask=3 minGap=2.51 under1m30=0 actSeconds0to4=22.04,0.00,0.00,0.00,0.00 casts15to19=0,0,0,2,0 lamps1=0 lamps2=0 lanceSaves=0 lanceSaved=0
+DAWN DUEL ACTION trial=1 weaponId=5 t=22.589 act=1 phase=0 enemyHP=2204 hp=94 bossMove=15 stroke=15 windup=1.780
+DAWN DUEL ACTION trial=1 weaponId=5 t=22.667 act=1 phase=0 enemyHP=2190 hp=94 swing=26 attack=0 focus=92.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=23.744 act=1 phase=0 enemyHP=2165 hp=94 swing=27 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=24.044 act=1 phase=0 enemyHP=2165 hp=94 dodge stroke=15 move=15 eta=0.324 early=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=24.378 act=1 phase=0 enemyHP=2165 hp=134 heal=1 potions=1
+DAWN DUEL ACTION trial=1 weaponId=5 t=24.578 act=1 phase=0 enemyHP=2151 hp=134 swing=28 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=25.111 act=1 phase=0 enemyHP=2151 hp=134 bossMove=1 stroke=16 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=25.211 act=1 phase=0 enemyHP=2137 hp=134 swing=29 attack=1 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=25.833 act=1 phase=0 enemyHP=2137 hp=134 skip stroke=16 move=1
+DAWN DUEL ACTION trial=1 weaponId=5 t=25.844 act=1 phase=0 enemyHP=2123 hp=134 swing=30 attack=2 focus=77.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=26.911 act=1 phase=0 enemyHP=2098 hp=97 swing=31 attack=5 focus=60.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=27.044 act=1 phase=0 enemyHP=2098 hp=97 bossMove=0 stroke=17 windup=1.790
+DAWN DUEL ACTION trial=1 weaponId=5 t=27.744 act=1 phase=0 enemyHP=2084 hp=97 swing=32 attack=0 focus=60.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=28.378 act=1 phase=0 enemyHP=2070 hp=97 swing=33 attack=1 focus=60.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=28.700 act=1 phase=0 enemyHP=2070 hp=97 guard stroke=17 move=0 eta=0.135 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=29.022 act=1 phase=0 enemyHP=2038 hp=97 swing=34 attack=3 focus=82.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=29.611 act=1 phase=0 enemyHP=2038 hp=97 bossMove=18 stroke=18 windup=1.410
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=30.00 wallSec=30.00 enemyHP=2038/2800 dealt=762 playerHP=97/160 taken=127 healed=64 potions=1 attackInputs=35 attacks=34 skills=8 damageTicks=34 ripostes=7 guardInputs=6 blocks=0 parries=6 dodgeInputs=4 dodged=1 perfect=1 windups=13 resolves=12 openings=2 nodeInputs=0 nodeActivations=0 phase=0 metres=6.2 imperfect=True opportunities=12 intentionalMiss=2 earlyInputs=2 weaponId=5 trial=1 act=1 actMask=3 minGap=2.50 under1m30=0 actSeconds0to4=22.04,7.96,0.00,0.00,0.00 casts15to19=1,0,0,3,0 lamps1=0 lamps2=0 lanceSaves=1 lanceSaved=11
+DAWN DUEL TRACE player=(1079.24, 1.76, 83.89) look=(0.12, -0.04, 0.99) enemy=(1079.68, 0.00, 87.40) move=18 node=-1 mask=0 attackReady=-0.42 focus=94.20119 held=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=30.089 act=1 phase=0 enemyHP=2013 hp=97 swing=35 attack=5 focus=65.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=30.878 act=1 phase=0 enemyHP=2013 hp=97 dodge stroke=18 move=18 eta=0.143 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=31.211 act=1 phase=0 enemyHP=1986 hp=97 swing=36 attack=4 focus=75.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=31.767 act=1 phase=0 enemyHP=1986 hp=97 bossMove=3 stroke=19 windup=1.830
+DAWN DUEL ACTION trial=1 weaponId=5 t=31.844 act=1 phase=0 enemyHP=1972 hp=97 swing=37 attack=0 focus=78.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=32.922 act=1 phase=0 enemyHP=1947 hp=97 swing=38 attack=5 focus=61.4
+DAWN DUEL ACTION trial=1 weaponId=5 t=33.756 act=1 phase=0 enemyHP=1920 hp=97 swing=39 attack=0 focus=61.4
+DAWN DUEL ACTION trial=1 weaponId=5 t=34.389 act=1 phase=0 enemyHP=1893 hp=97 swing=40 attack=1 focus=61.4
+DAWN DUEL ACTION trial=1 weaponId=5 t=35.022 act=1 phase=0 enemyHP=1866 hp=97 swing=41 attack=2 focus=68.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=35.644 act=1 phase=0 enemyHP=1866 hp=97 bossMove=7 stroke=21 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=36.100 act=1 phase=0 enemyHP=1841 hp=97 swing=42 attack=5 focus=51.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=36.667 act=1 phase=0 enemyHP=1841 hp=97 guard stroke=21 move=7 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=37.000 act=1 phase=0 enemyHP=1809 hp=97 swing=43 attack=3 focus=66.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=37.578 act=1 phase=0 enemyHP=1809 hp=97 bossMove=15 stroke=22 windup=1.780
+DAWN DUEL ACTION trial=1 weaponId=5 t=37.633 act=1 phase=0 enemyHP=1795 hp=97 swing=44 attack=0 focus=67.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=38.267 act=1 phase=0 enemyHP=1781 hp=97 swing=45 attack=1 focus=74.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=38.900 act=1 phase=0 enemyHP=1767 hp=97 swing=46 attack=2 focus=82.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=39.211 act=1 phase=0 enemyHP=1767 hp=97 dodge stroke=22 move=15 eta=0.147 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=39.556 act=1 phase=0 enemyHP=1740 hp=97 swing=47 attack=4 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=40.100 act=1 phase=0 enemyHP=1740 hp=97 bossMove=1 stroke=23 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=40.622 act=1 phase=0 enemyHP=1715 hp=97 swing=48 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=41.122 act=1 phase=0 enemyHP=1715 hp=97 guard stroke=23 move=1 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=41.456 act=1 phase=0 enemyHP=1683 hp=97 swing=49 attack=3 focus=85.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=42.033 act=1 phase=0 enemyHP=1683 hp=97 bossMove=0 stroke=24 windup=1.790
+DAWN DUEL ACTION trial=1 weaponId=5 t=42.089 act=1 phase=0 enemyHP=1680 hp=97 swing=50 attack=0 focus=85.0
+DAWN DUEL PHASE chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=42.13 wallSec=42.13 enemyHP=1680/2800 dealt=1120 playerHP=97/160 taken=127 healed=64 potions=1 attackInputs=50 attacks=50 skills=12 damageTicks=50 ripostes=11 guardInputs=8 blocks=0 parries=8 dodgeInputs=6 dodged=3 perfect=3 windups=18 resolves=16 openings=3 nodeInputs=0 nodeActivations=0 phase=1 metres=7.2 imperfect=True opportunities=16 intentionalMiss=2 earlyInputs=2 weaponId=5 trial=1 act=1 actMask=3 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.09,0.00,0.00,0.00 casts15to19=2,0,0,3,0 lamps1=0 lamps2=0 lanceSaves=1 lanceSaved=11
+DAWN DUEL ACTION trial=1 weaponId=5 t=42.311 act=1 phase=1 enemyHP=1680 hp=97 lamp=2 before=1 after=3
+DAWN DUEL ACTION trial=1 weaponId=5 t=42.756 act=1 phase=1 enemyHP=1680 hp=97 lamp=3 before=3 after=7
+DAWN DUEL ACT chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=42.84 wallSec=42.84 enemyHP=1680/2800 dealt=1120 playerHP=97/160 taken=127 healed=64 potions=1 attackInputs=50 attacks=50 skills=12 damageTicks=50 ripostes=11 guardInputs=8 blocks=0 parries=8 dodgeInputs=6 dodged=3 perfect=3 windups=18 resolves=16 openings=3 nodeInputs=2 nodeActivations=2 phase=2 metres=7.2 imperfect=True opportunities=16 intentionalMiss=2 earlyInputs=2 weaponId=5 trial=1 act=2 actMask=7 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,0.00,0.00,0.00 casts15to19=2,0,0,3,0 lamps1=2 lamps2=0 lanceSaves=1 lanceSaved=11
+DAWN DUEL PHASE chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=42.84 wallSec=42.84 enemyHP=1680/2800 dealt=1120 playerHP=97/160 taken=127 healed=64 potions=1 attackInputs=50 attacks=50 skills=12 damageTicks=50 ripostes=11 guardInputs=8 blocks=0 parries=8 dodgeInputs=6 dodged=3 perfect=3 windups=18 resolves=16 openings=3 nodeInputs=2 nodeActivations=2 phase=2 metres=7.2 imperfect=True opportunities=16 intentionalMiss=2 earlyInputs=2 weaponId=5 trial=1 act=2 actMask=7 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,0.00,0.00,0.00 casts15to19=2,0,0,3,0 lamps1=2 lamps2=0 lanceSaves=1 lanceSaved=11
+DAWN DUEL ACTION trial=1 weaponId=5 t=43.578 act=2 phase=2 enemyHP=1655 hp=97 swing=51 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=43.767 act=2 phase=2 enemyHP=1655 hp=97 bossMove=16 stroke=27 windup=1.390
+DAWN DUEL ACTION trial=1 weaponId=5 t=44.411 act=2 phase=2 enemyHP=1641 hp=97 swing=52 attack=0 focus=70.0
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=45.01 wallSec=45.01 enemyHP=1641/2800 dealt=1159 playerHP=97/160 taken=127 healed=64 potions=1 attackInputs=52 attacks=52 skills=13 damageTicks=52 ripostes=11 guardInputs=8 blocks=0 parries=8 dodgeInputs=6 dodged=3 perfect=3 windups=19 resolves=16 openings=3 nodeInputs=2 nodeActivations=2 phase=2 metres=7.4 imperfect=True opportunities=17 intentionalMiss=2 earlyInputs=2 weaponId=5 trial=1 act=2 actMask=7 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,2.17,0.00,0.00 casts15to19=2,1,0,3,0 lamps1=2 lamps2=0 lanceSaves=1 lanceSaved=11
+DAWN DUEL TRACE player=(1079.12, 1.76, 82.96) look=(0.12, -0.09, 0.99) enemy=(1079.62, 0.00, 86.92) move=16 node=-1 mask=0 attackReady=-0.04 focus=70 held=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=45.011 act=2 phase=2 enemyHP=1641 hp=97 dodge stroke=27 move=16 eta=0.146 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=45.344 act=2 phase=2 enemyHP=1614 hp=97 swing=53 attack=4 focus=83.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=45.900 act=2 phase=2 enemyHP=1614 hp=97 bossMove=7 stroke=28 windup=0.950
+DAWN DUEL ACTION trial=1 weaponId=5 t=45.978 act=2 phase=2 enemyHP=1600 hp=97 swing=54 attack=0 focus=90.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=46.533 act=2 phase=2 enemyHP=1600 hp=97 guard stroke=28 move=7 eta=0.317 early=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=47.422 act=2 phase=2 enemyHP=1600 hp=90 bossMove=5 stroke=29 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=47.478 act=2 phase=2 enemyHP=1575 hp=90 swing=55 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=48.144 act=2 phase=2 enemyHP=1575 hp=90 skip stroke=29 move=5
+DAWN DUEL ACTION trial=1 weaponId=5 t=48.589 act=2 phase=2 enemyHP=1575 hp=131 heal=2 potions=0
+DAWN DUEL ACTION trial=1 weaponId=5 t=48.778 act=2 phase=2 enemyHP=1561 hp=131 swing=56 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=49.156 act=2 phase=2 enemyHP=1561 hp=131 bossMove=15 stroke=30 windup=1.780
+DAWN DUEL ACTION trial=1 weaponId=5 t=49.411 act=2 phase=2 enemyHP=1547 hp=131 swing=57 attack=1 focus=75.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=50.044 act=2 phase=2 enemyHP=1533 hp=131 swing=58 attack=2 focus=82.8
+DAWN DUEL ACTION trial=1 weaponId=5 t=50.789 act=2 phase=2 enemyHP=1533 hp=131 dodge stroke=30 move=15 eta=0.147 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=51.122 act=2 phase=2 enemyHP=1506 hp=131 swing=59 attack=4 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=51.678 act=2 phase=2 enemyHP=1506 hp=131 bossMove=18 stroke=31 windup=1.410
+DAWN DUEL ACTION trial=1 weaponId=5 t=52.200 act=2 phase=2 enemyHP=1481 hp=131 swing=60 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=52.944 act=2 phase=2 enemyHP=1481 hp=131 dodge stroke=31 move=18 eta=0.143 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=53.278 act=2 phase=2 enemyHP=1454 hp=131 swing=61 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=53.833 act=2 phase=2 enemyHP=1454 hp=131 bossMove=1 stroke=32 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=53.911 act=2 phase=2 enemyHP=1440 hp=131 swing=62 attack=0 focus=82.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=54.544 act=2 phase=2 enemyHP=1426 hp=131 swing=63 attack=1 focus=90.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=54.856 act=2 phase=2 enemyHP=1426 hp=131 guard stroke=32 move=1 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=55.189 act=2 phase=2 enemyHP=1394 hp=131 swing=64 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=56.267 act=2 phase=2 enemyHP=1346 hp=131 swing=65 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=57.100 act=2 phase=2 enemyHP=1319 hp=131 swing=66 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=57.733 act=2 phase=2 enemyHP=1292 hp=131 swing=67 attack=1 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=57.911 act=2 phase=2 enemyHP=1292 hp=131 bossMove=16 stroke=34 windup=1.390
+DAWN DUEL ACTION trial=1 weaponId=5 t=58.367 act=2 phase=2 enemyHP=1278 hp=131 swing=68 attack=2 focus=77.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=59.156 act=2 phase=2 enemyHP=1278 hp=131 dodge stroke=34 move=16 eta=0.146 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=59.489 act=2 phase=2 enemyHP=1251 hp=131 swing=69 attack=4 focus=100.0
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=60.01 wallSec=60.01 enemyHP=1251/2800 dealt=1549 playerHP=131/160 taken=157 healed=128 potions=2 attackInputs=69 attacks=69 skills=16 damageTicks=69 ripostes=16 guardInputs=10 blocks=1 parries=9 dodgeInputs=10 dodged=7 perfect=7 windups=25 resolves=23 openings=4 nodeInputs=2 nodeActivations=2 phase=2 metres=8.5 imperfect=True opportunities=23 intentionalMiss=3 earlyInputs=3 weaponId=5 trial=1 act=2 actMask=7 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,17.17,0.00,0.00 casts15to19=3,2,0,4,0 lamps1=2 lamps2=0 lanceSaves=2 lanceSaved=21
+DAWN DUEL TRACE player=(1078.99, 1.76, 81.88) look=(0.12, -0.04, 0.99) enemy=(1079.42, 0.00, 85.39) move=16 node=-1 mask=0 attackReady=0.04 focus=100 held=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=60.044 act=2 phase=2 enemyHP=1251 hp=131 bossMove=7 stroke=35 windup=0.950
+DAWN DUEL ACTION trial=1 weaponId=5 t=60.122 act=2 phase=2 enemyHP=1237 hp=131 swing=70 attack=0 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=60.867 act=2 phase=2 enemyHP=1237 hp=131 guard stroke=35 move=7 eta=0.128 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=61.189 act=2 phase=2 enemyHP=1205 hp=131 swing=71 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=61.567 act=2 phase=2 enemyHP=1205 hp=131 bossMove=5 stroke=36 windup=1.160
+DAWN DUEL ACTION trial=1 weaponId=5 t=61.822 act=2 phase=2 enemyHP=1191 hp=131 swing=72 attack=0 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=62.589 act=2 phase=2 enemyHP=1191 hp=131 guard stroke=36 move=5 eta=0.138 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=62.922 act=2 phase=2 enemyHP=1159 hp=131 swing=73 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=63.300 act=2 phase=2 enemyHP=1159 hp=131 bossMove=15 stroke=37 windup=1.780
+DAWN DUEL ACTION trial=1 weaponId=5 t=63.989 act=2 phase=2 enemyHP=1134 hp=131 swing=74 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=64.756 act=2 phase=2 enemyHP=1134 hp=131 dodge stroke=37 move=15 eta=0.324 early=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=65.278 act=2 phase=2 enemyHP=1120 hp=107 swing=75 attack=0 focus=70.0
+DAWN DUEL ACT chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=65.29 wallSec=65.28 enemyHP=1134/2800 dealt=1666 playerHP=107/160 taken=181 healed=128 potions=2 attackInputs=75 attacks=75 skills=17 damageTicks=74 ripostes=18 guardInputs=12 blocks=1 parries=11 dodgeInputs=11 dodged=7 perfect=7 windups=28 resolves=26 openings=4 nodeInputs=2 nodeActivations=2 phase=2 metres=8.5 imperfect=True opportunities=26 intentionalMiss=3 earlyInputs=4 weaponId=5 trial=1 act=3 actMask=15 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,0.00,0.00 casts15to19=4,2,0,4,0 lamps1=2 lamps2=0 lanceSaves=3 lanceSaved=32
+DAWN DUEL ACTION trial=1 weaponId=5 t=65.911 act=3 phase=2 enemyHP=1106 hp=107 swing=76 attack=1 focus=75.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=66.200 act=3 phase=2 enemyHP=1106 hp=107 bossMove=17 stroke=39 windup=1.560
+DAWN DUEL ACTION trial=1 weaponId=5 t=66.978 act=3 phase=2 enemyHP=1081 hp=107 swing=77 attack=5 focus=57.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=67.322 act=3 phase=2 enemyHP=1081 hp=107 skip stroke=39 move=17
+DAWN DUEL ACTION trial=1 weaponId=5 t=67.956 act=3 phase=2 enemyHP=1067 hp=69 swing=78 attack=0 focus=57.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=68.511 act=3 phase=2 enemyHP=1067 hp=69 bossMove=18 stroke=40 windup=1.410
+DAWN DUEL ACTION trial=1 weaponId=5 t=68.589 act=3 phase=2 enemyHP=1053 hp=69 swing=79 attack=1 focus=59.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=69.222 act=3 phase=2 enemyHP=1039 hp=69 swing=80 attack=2 focus=66.8
+DAWN DUEL ACTION trial=1 weaponId=5 t=69.778 act=3 phase=2 enemyHP=1039 hp=69 dodge stroke=40 move=18 eta=0.143 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=70.111 act=3 phase=2 enemyHP=1012 hp=69 swing=81 attack=4 focus=87.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=70.667 act=3 phase=2 enemyHP=1012 hp=69 bossMove=16 stroke=41 windup=1.390
+DAWN DUEL ACTION trial=1 weaponId=5 t=71.178 act=3 phase=2 enemyHP=987 hp=69 swing=82 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=71.911 act=3 phase=2 enemyHP=987 hp=69 dodge stroke=41 move=16 eta=0.146 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=72.244 act=3 phase=2 enemyHP=960 hp=69 swing=83 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=72.800 act=3 phase=2 enemyHP=960 hp=69 bossMove=1 stroke=42 windup=1.040
+DAWN DUEL ACTION trial=1 weaponId=5 t=72.878 act=3 phase=2 enemyHP=946 hp=69 swing=84 attack=0 focus=82.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=73.711 act=3 phase=2 enemyHP=946 hp=69 guard stroke=42 move=1 eta=0.129 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=74.033 act=3 phase=2 enemyHP=914 hp=69 swing=85 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=74.411 act=3 phase=2 enemyHP=914 hp=69 bossMove=17 stroke=43 windup=1.560
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=75.02 wallSec=75.02 enemyHP=914/2800 dealt=1886 playerHP=69/160 taken=219 healed=128 potions=2 attackInputs=86 attacks=85 skills=19 damageTicks=85 ripostes=21 guardInputs=13 blocks=1 parries=12 dodgeInputs=13 dodged=9 perfect=9 windups=33 resolves=30 openings=4 nodeInputs=2 nodeActivations=2 phase=2 metres=10.7 imperfect=True opportunities=30 intentionalMiss=4 earlyInputs=4 weaponId=5 trial=1 act=3 actMask=15 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,9.73,0.00 casts15to19=4,3,2,5,0 lamps1=2 lamps2=0 lanceSaves=3 lanceSaved=32
+DAWN DUEL TRACE player=(1078.99, 1.76, 81.88) look=(0.12, -0.04, 0.99) enemy=(1079.42, 0.00, 85.39) move=17 node=-1 mask=0 attackReady=-0.43 focus=100 held=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=75.100 act=3 phase=2 enemyHP=889 hp=69 swing=86 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=75.822 act=3 phase=2 enemyHP=889 hp=69 dodge stroke=43 move=17 eta=0.149 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=76.167 act=3 phase=2 enemyHP=862 hp=69 swing=87 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=76.711 act=3 phase=2 enemyHP=862 hp=69 bossMove=5 stroke=44 windup=1.040
+DAWN DUEL ACTION trial=1 weaponId=5 t=76.800 act=3 phase=2 enemyHP=848 hp=69 swing=88 attack=0 focus=82.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=77.433 act=3 phase=2 enemyHP=821 hp=69 swing=89 attack=1 focus=90.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=78.511 act=3 phase=2 enemyHP=773 hp=69 swing=90 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=79.344 act=3 phase=2 enemyHP=746 hp=69 swing=91 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=79.522 act=3 phase=2 enemyHP=746 hp=69 bossMove=17 stroke=46 windup=1.560
+DAWN DUEL ACTION trial=1 weaponId=5 t=79.978 act=3 phase=2 enemyHP=732 hp=69 swing=92 attack=1 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=80.611 act=3 phase=2 enemyHP=718 hp=69 swing=93 attack=2 focus=77.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=80.933 act=3 phase=2 enemyHP=718 hp=69 dodge stroke=46 move=17 eta=0.149 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=81.278 act=3 phase=2 enemyHP=691 hp=69 swing=94 attack=4 focus=95.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=81.833 act=3 phase=2 enemyHP=691 hp=69 bossMove=18 stroke=47 windup=1.410
+DAWN DUEL ACTION trial=1 weaponId=5 t=82.344 act=3 phase=2 enemyHP=666 hp=69 swing=95 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=83.100 act=3 phase=2 enemyHP=666 hp=69 dodge stroke=47 move=18 eta=0.143 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=83.433 act=3 phase=2 enemyHP=639 hp=69 swing=96 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=83.989 act=3 phase=2 enemyHP=639 hp=69 bossMove=16 stroke=48 windup=1.390
+DAWN DUEL ACTION trial=1 weaponId=5 t=84.067 act=3 phase=2 enemyHP=625 hp=69 swing=97 attack=0 focus=82.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=84.700 act=3 phase=2 enemyHP=611 hp=69 swing=98 attack=1 focus=90.3
+DAWN DUEL ACTION trial=1 weaponId=5 t=85.056 act=3 phase=2 enemyHP=611 hp=69 dodge stroke=48 move=16 eta=0.323 early=True
+DAWN DUEL ACTION trial=1 weaponId=5 t=86.000 act=3 phase=2 enemyHP=586 hp=45 swing=99 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=86.122 act=3 phase=2 enemyHP=586 hp=45 bossMove=1 stroke=49 windup=1.040
+DAWN DUEL ACTION trial=1 weaponId=5 t=86.733 act=3 phase=2 enemyHP=586 hp=45 skip stroke=49 move=1
+DAWN DUEL ACTION trial=1 weaponId=5 t=87.356 act=3 phase=2 enemyHP=572 hp=8 swing=100 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=87.733 act=3 phase=2 enemyHP=572 hp=8 bossMove=17 stroke=50 windup=1.560
+DAWN DUEL ACTION trial=1 weaponId=5 t=87.989 act=3 phase=2 enemyHP=560 hp=8 swing=101 attack=1 focus=76.0
+DAWN DUEL PHASE chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=88.00 wallSec=88.00 enemyHP=560/2800 dealt=2240 playerHP=8/160 taken=280 healed=128 potions=2 attackInputs=101 attacks=101 skills=23 damageTicks=101 ripostes=24 guardInputs=13 blocks=1 parries=12 dodgeInputs=17 dodged=12 perfect=12 windups=39 resolves=35 openings=5 nodeInputs=2 nodeActivations=2 phase=3 metres=11.2 imperfect=True opportunities=35 intentionalMiss=5 earlyInputs=5 weaponId=5 trial=1 act=3 actMask=15 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,22.71,0.00 casts15to19=4,4,4,6,0 lamps1=2 lamps2=0 lanceSaves=4 lanceSaved=43
+DAWN DUEL ACTION trial=1 weaponId=5 t=88.211 act=3 phase=3 enemyHP=560 hp=8 lamp=1 before=0 after=1
+DAWN DUEL ACTION trial=1 weaponId=5 t=88.778 act=3 phase=3 enemyHP=560 hp=8 lamp=2 before=1 after=3
+DAWN DUEL ACT chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=88.80 wallSec=88.80 enemyHP=560/2800 dealt=2240 playerHP=8/160 taken=280 healed=128 potions=2 attackInputs=101 attacks=101 skills=23 damageTicks=101 ripostes=24 guardInputs=13 blocks=1 parries=12 dodgeInputs=17 dodged=12 perfect=12 windups=39 resolves=35 openings=5 nodeInputs=4 nodeActivations=4 phase=4 metres=11.2 imperfect=True opportunities=35 intentionalMiss=5 earlyInputs=5 weaponId=5 trial=1 act=4 actMask=31 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,23.51,0.00 casts15to19=4,4,4,6,0 lamps1=2 lamps2=2 lanceSaves=4 lanceSaved=43
+DAWN DUEL PHASE chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=88.80 wallSec=88.80 enemyHP=560/2800 dealt=2240 playerHP=8/160 taken=280 healed=128 potions=2 attackInputs=101 attacks=101 skills=23 damageTicks=101 ripostes=24 guardInputs=13 blocks=1 parries=12 dodgeInputs=17 dodged=12 perfect=12 windups=39 resolves=35 openings=5 nodeInputs=4 nodeActivations=4 phase=4 metres=11.2 imperfect=True opportunities=35 intentionalMiss=5 earlyInputs=5 weaponId=5 trial=1 act=4 actMask=31 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,23.51,0.00 casts15to19=4,4,4,6,0 lamps1=2 lamps2=2 lanceSaves=4 lanceSaved=43
+DAWN DUEL ACTION trial=1 weaponId=5 t=89.589 act=4 phase=4 enemyHP=535 hp=8 swing=102 attack=5 focus=65.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=89.722 act=4 phase=4 enemyHP=535 hp=8 bossMove=19 stroke=53 windup=2.150
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=90.02 wallSec=90.02 enemyHP=535/2800 dealt=2265 playerHP=8/160 taken=280 healed=128 potions=2 attackInputs=102 attacks=102 skills=24 damageTicks=102 ripostes=24 guardInputs=13 blocks=1 parries=12 dodgeInputs=17 dodged=12 perfect=12 windups=40 resolves=35 openings=5 nodeInputs=4 nodeActivations=4 phase=4 metres=12.7 imperfect=True opportunities=35 intentionalMiss=5 earlyInputs=5 weaponId=5 trial=1 act=4 actMask=31 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,23.51,1.22 casts15to19=4,4,4,6,1 lamps1=2 lamps2=2 lanceSaves=4 lanceSaved=43
+DAWN DUEL TRACE player=(1079.12, 1.76, 82.96) look=(0.12, -0.04, 0.99) enemy=(1079.62, 0.00, 86.92) move=19 node=-1 mask=0 attackReady=0.33 focus=65.19901 held=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=90.422 act=4 phase=4 enemyHP=521 hp=8 swing=103 attack=0 focus=65.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=91.056 act=4 phase=4 enemyHP=507 hp=8 swing=104 attack=1 focus=65.2
+DAWN DUEL ACTION trial=1 weaponId=5 t=91.744 act=4 phase=4 enemyHP=507 hp=8 guard stroke=53 move=19 eta=0.128 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=92.067 act=4 phase=4 enemyHP=475 hp=8 swing=105 attack=3 focus=92.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=93.000 act=4 phase=4 enemyHP=475 hp=8 bossMove=16 stroke=54 windup=1.390
+DAWN DUEL ACTION trial=1 weaponId=5 t=93.133 act=4 phase=4 enemyHP=450 hp=8 swing=106 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=93.967 act=4 phase=4 enemyHP=436 hp=8 swing=107 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=94.244 act=4 phase=4 enemyHP=436 hp=8 dodge stroke=54 move=16 eta=0.146 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=94.578 act=4 phase=4 enemyHP=409 hp=8 swing=108 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=95.133 act=4 phase=4 enemyHP=409 hp=8 bossMove=7 stroke=55 windup=0.950
+DAWN DUEL ACTION trial=1 weaponId=5 t=95.211 act=4 phase=4 enemyHP=395 hp=8 swing=109 attack=0 focus=86.9
+DAWN DUEL ACTION trial=1 weaponId=5 t=95.956 act=4 phase=4 enemyHP=395 hp=8 guard stroke=55 move=7 eta=0.128 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=96.278 act=4 phase=4 enemyHP=363 hp=8 swing=110 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=96.656 act=4 phase=4 enemyHP=363 hp=8 bossMove=17 stroke=56 windup=1.560
+DAWN DUEL ACTION trial=1 weaponId=5 t=97.344 act=4 phase=4 enemyHP=338 hp=8 swing=111 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=98.067 act=4 phase=4 enemyHP=338 hp=8 dodge stroke=56 move=17 eta=0.149 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=98.411 act=4 phase=4 enemyHP=311 hp=8 swing=112 attack=4 focus=80.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=99.044 act=4 phase=4 enemyHP=284 hp=8 swing=113 attack=0 focus=82.5
+DAWN DUEL ACTION trial=1 weaponId=5 t=99.678 act=4 phase=4 enemyHP=257 hp=8 swing=114 attack=1 focus=90.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=100.745 act=4 phase=4 enemyHP=209 hp=8 swing=115 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=101.222 act=4 phase=4 enemyHP=209 hp=8 bossMove=18 stroke=58 windup=1.410
+DAWN DUEL ACTION trial=1 weaponId=5 t=101.578 act=4 phase=4 enemyHP=195 hp=8 swing=116 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=102.211 act=4 phase=4 enemyHP=181 hp=8 swing=117 attack=1 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=102.489 act=4 phase=4 enemyHP=181 hp=8 dodge stroke=58 move=18 eta=0.143 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=102.822 act=4 phase=4 enemyHP=154 hp=8 swing=118 attack=4 focus=87.1
+DAWN DUEL ACTION trial=1 weaponId=5 t=103.378 act=4 phase=4 enemyHP=154 hp=8 bossMove=1 stroke=59 windup=1.040
+DAWN DUEL ACTION trial=1 weaponId=5 t=103.456 act=4 phase=4 enemyHP=140 hp=8 swing=119 attack=0 focus=94.7
+DAWN DUEL ACTION trial=1 weaponId=5 t=104.289 act=4 phase=4 enemyHP=140 hp=8 guard stroke=59 move=1 eta=0.129 early=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=104.611 act=4 phase=4 enemyHP=108 hp=8 swing=120 attack=3 focus=100.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=104.989 act=4 phase=4 enemyHP=108 hp=8 bossMove=19 stroke=60 windup=2.150
+DAWN DUEL TICK chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=105.03 wallSec=105.03 enemyHP=108/2800 dealt=2692 playerHP=8/160 taken=280 healed=128 potions=2 attackInputs=120 attacks=120 skills=27 damageTicks=120 ripostes=30 guardInputs=16 blocks=1 parries=15 dodgeInputs=20 dodged=15 perfect=15 windups=46 resolves=41 openings=6 nodeInputs=4 nodeActivations=4 phase=4 metres=13.7 imperfect=True opportunities=41 intentionalMiss=5 earlyInputs=5 weaponId=5 trial=1 act=4 actMask=31 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,23.51,16.23 casts15to19=4,5,5,7,2 lamps1=2 lamps2=2 lanceSaves=4 lanceSaved=43
+DAWN DUEL TRACE player=(1079.00, 1.76, 81.99) look=(0.12, -0.04, 0.99) enemy=(1079.42, 0.00, 85.39) move=19 node=-1 mask=0 attackReady=0.14 focus=100 held=False
+DAWN DUEL ACTION trial=1 weaponId=5 t=105.689 act=4 phase=4 enemyHP=83 hp=8 swing=121 attack=5 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=106.522 act=4 phase=4 enemyHP=69 hp=8 swing=122 attack=0 focus=70.0
+DAWN DUEL ACTION trial=1 weaponId=5 t=106.822 act=4 phase=4 enemyHP=69 hp=8 guard stroke=60 move=19 eta=0.317 early=True
+DAWN DUEL WIPE chapter=7 boss=最后的守灯人 weapon=雷索枪 attempt=1 retries=0 seconds=107.20 wallSec=107.20 enemyHP=69/2800 dealt=2731 playerHP=0/160 taken=288 healed=128 potions=2 attackInputs=122 attacks=122 skills=28 damageTicks=122 ripostes=30 guardInputs=17 blocks=2 parries=15 dodgeInputs=20 dodged=15 perfect=15 windups=46 resolves=42 openings=6 nodeInputs=4 nodeActivations=4 phase=0 metres=13.8 imperfect=True opportunities=42 intentionalMiss=5 earlyInputs=6 weaponId=5 trial=1 act=4 actMask=31 minGap=2.50 under1m30=0 actSeconds0to4=22.04,20.80,22.44,23.51,18.40 casts15to19=4,5,5,7,2 lamps1=2 lamps2=2 lanceSaves=4 lanceSaved=43
+DAWN DUEL TOTAL requested=1 completed=1 wins=0 losses=1 results=5:WIPE
+DAWN DUEL COMPLETE wins=0 failed=1 retries=0 total=1 wallSec=110.3
+DAWN CLIENTSIM STOP at 101 · DAWN DUEL COMPLETE wins=0 failed=1 retries=0 total=1 wallSec=110.3

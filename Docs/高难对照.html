@@ -1,0 +1,3180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>七灯归途 · 终章高难度对照</title>
+<script>
+if(location.protocol==="file:" && /\/Logs\/HighChart\.html$/i.test(location.pathname)){
+  const base=document.createElement("base");
+  base.href="../Docs/";
+  document.head.appendChild(base);
+}
+</script>
+<style>
+:root{
+  --gold:#f4cc88;--muted:#a1b7c4;--rule:#ffffff16;--text:#f2f0e7;--loss:#ff998e;--win:#83ddc2;
+  --font:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;--title:"Songti SC","STSong","SimSun",serif;
+  --num:ui-monospace,"Cascadia Mono",Consolas,monospace
+}
+*{box-sizing:border-box}
+html{background:#091320;color:var(--text);font:15px/1.5 var(--font)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 80% 42% at 90% 12%,#243949a1,transparent),linear-gradient(150deg,#102638,#091320 56%)}
+button{font:inherit;color:inherit;background:none;cursor:pointer;border:0;padding:0;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;z-index:1}
+button,a{-webkit-tap-highlight-color:transparent}
+main{width:min(calc(100% - 7vw),1420px);margin:auto;padding:22px 0 38px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--title);font-weight:700;letter-spacing:.07em}
+.top,.tools,.line,.who,.bottom,.mode,.head,.legend,.hero-copy,.caption{display:flex;align-items:center;gap:12px}
+.top,.tools,.head,.bottom,.caption{justify-content:space-between}
+.top{font-size:13px;letter-spacing:.13em;color:var(--muted);margin-bottom:17px}
+.logo{display:flex;gap:13px;align-items:center;color:var(--gold);font:700 21px var(--title);letter-spacing:.19em}
+.logo svg{width:36px;height:36px}
+.top span{display:flex;align-items:center;gap:12px}
+.top span::before,.top span::after{content:"";width:5px;height:5px;transform:rotate(45deg);border:1px solid #e6c185}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #f7dc9e44;background:linear-gradient(105deg,#101d30 29%,#6d5352 71%,#ffca8c);border-radius:14px}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
+.hero::before{background:url("Preview/Overture19.jpg") center 35%/cover no-repeat;left:42%}
+.hero::after{background:linear-gradient(90deg,#101d30 0%,#101d30 37%,#101d30ee 42%,#101d3000 66%),linear-gradient(0deg,#0b19287a,transparent 40%)}
+.engraving{position:absolute;top:50%;left:0;width:380px;transform:translate(-52%,-50%);color:var(--gold);opacity:.16;z-index:0}
+.hero-copy{padding:30px clamp(25px,4vw,64px) 32px;flex-direction:column;align-items:flex-start;gap:7px;position:relative;z-index:1}
+.eyebrow{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.24em;display:flex;align-items:center;gap:13px}
+.eyebrow::before{content:"";height:1px;width:37px;background:currentColor}
+h1{font-size:clamp(34px,3.45vw,53px);color:#fff1ce;line-height:1.33;text-shadow:0 3px 12px #07152077}
+.hero p{font-size:14px;color:#d7e2e8;letter-spacing:.08em}
+.tools{margin:24px 0 18px;flex-wrap:wrap}
+.mode{gap:3px;border:1px solid #385065;background:#0d1a29;padding:4px;border-radius:11px}
+.mode button{padding:8px 22px;border-radius:7px;font-size:14px;letter-spacing:.04em;font-weight:600;color:#bfd0dc}
+.mode button:hover{background:#ffffff11}
+.mode [aria-pressed=true],.mode [aria-pressed=true]:hover{background:linear-gradient(110deg,#ffe2ac,#eaba74);color:#32261a}
+
+
+.win{color:var(--win)}
+.loss{color:var(--loss)}
+.muted{color:var(--muted)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(338px,30%,410px);gap:16px;align-items:start}
+.panel{background:linear-gradient(145deg,#15283b,#101e2e);border:1px solid #93c3d326;border-radius:14px;box-shadow:0 16px 44px #020b171a;overflow:hidden}
+.track{padding:22px clamp(14px,1.8vw,27px) 20px;min-width:0}
+h2{font-size:22px;line-height:1.3}
+.head{flex-wrap:wrap}
+.head small,.helper,.foot{color:var(--muted);font-size:13px}
+.legend{gap:3px;flex-wrap:wrap;margin:17px 0 12px}
+.legend button{color:#bdceda;border:1px solid transparent;border-radius:6px;display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:13px}
+.legend button:hover{background:#ffffff0a}
+.legend button[aria-pressed=true]{color:var(--text);background:#ffffff0c;border-color:#bfd0e23b}
+.dot{width:10px;height:10px;background:var(--ink);border-radius:2px;display:inline-block;box-shadow:0 0 12px color-mix(in srgb,var(--ink) 14%,transparent)}
+.column{display:grid;grid-template-columns:122px minmax(0,1fr) 115px 69px;gap:clamp(12px,1.2vw,22px);align-items:center;text-align:right;padding:0 12px}
+.axis{color:var(--muted);font-size:12px;line-height:1.4;height:31px}
+.axis span:first-child{text-align:left}
+.ticks{position:relative;min-width:0;height:18px;font:12px var(--num)}
+.ticks i{position:absolute;top:3px;font-style:normal;transform:translateX(-50%)}
+.ticks i:first-child{transform:none}
+.ticks i:last-child{transform:translateX(-100%)}
+.choice{width:100%;position:relative;border-top:1px solid var(--rule);height:64px;transition:background-color .15s}
+.choice:hover{background:#ffffff06}
+.choice[aria-pressed=true]{background:linear-gradient(90deg,#e5b36518,#eec47708);border-top-color:#f2c07949;box-shadow:inset 3px 0 var(--gold),inset 0 -1px #f2c07949}
+.choice[aria-pressed=true]+.choice{border-top-color:transparent}
+.who{text-align:left;gap:11px}
+
+.who strong,.who small{display:block}
+.who strong{font-size:15px;letter-spacing:.04em}
+.who small{font-size:12px;color:var(--muted);margin-top:1px}
+.plot{height:100%;position:relative;display:flex;align-items:center;background:linear-gradient(90deg,#d0ebff18 1px,transparent 1px) left center /25% 100%;box-shadow:inset -1px 0 #d0ebff18}
+.plot::before{content:"";position:absolute;inset:calc(50% - 1px) 0 auto;height:1px;background:#bed1da1f}
+.bar{display:flex;height:19px;border-radius:3px;overflow:hidden;position:relative}
+.bar i{background-color:var(--ink);flex:var(--weight);transition:opacity .16s}
+.bar i+i{border-left:1px solid #0f1e2bbd}
+.bar .dim{opacity:.23}
+.bar.down{border-radius:3px 0 0 3px}
+.bar.down::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-55deg,transparent 0 4px,#0818264f 4px 6px);border-right:3px solid #ff9483}
+.stop{display:block;position:absolute;width:3px;height:30px;background:var(--loss);margin-left:-3px}
+.duration,.dps{font:600 17px var(--num);white-space:nowrap}
+.duration{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.duration small{font:500 12px var(--font);min-width:30px}
+.duration small::before{content:"";width:.35em;display:inline-block}
+.dps{color:#ffda9c}
+.foot{border-top:1px solid var(--rule);padding-top:14px;display:flex;align-items:center;gap:10px;line-height:1.6}
+.readout{min-height:41px;display:flex;align-items:center;gap:14px;font-size:13px;border-top:1px solid var(--rule);color:#b9d1de;flex-wrap:wrap;padding:9px 0}
+.readout strong{color:var(--gold);font-weight:500}
+.readout b{font:600 14px var(--num);color:var(--text)}
+.sample{display:inline-block;flex:none;background:repeating-linear-gradient(-55deg,#ff998e33 0 3px,#ff998e88 3px 5px);width:18px;height:12px;border-right:2px solid var(--loss)}
+.detail{padding:22px 22px 17px;scroll-margin-top:12px}
+.detail .head{padding-bottom:15px}
+.detail .icon{width:41px;height:41px}
+.detail h2{color:#ffe0a8}
+.detail .head small{font-size:12px}
+#back{display:none;font-size:13px;color:var(--gold)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:right;margin-top:2px}
+th,td{font-weight:400;height:32px;padding:2px 8px;border-bottom:1px solid var(--rule)}
+td{font:15px var(--num)}
+th{color:var(--muted);font-size:13px}
+th:first-child{text-align:left;padding-left:2px;width:36%}
+thead th{height:34px;white-space:nowrap;font-size:12px}
+tr:last-child>*{border-bottom:0}
+
+
+.result td{font:600 13px var(--font)}
+tr.emphasis td{font-weight:700;color:var(--gold)}
+tbody+tbody tr:first-child>*{border-top:1px solid #9fbbcf44}
+.phaseStart th{color:#e0ebf1;letter-spacing:.09em;text-align:left;height:37px}
+.phaseLabel .dot{width:8px;height:8px;margin-right:8px}
+.focused{background:#ffffff0b}
+.notes{margin-top:16px;display:grid;grid-template-columns:minmax(210px,.7fr) 2fr;overflow:hidden}
+.frame{background:linear-gradient(90deg,transparent 70%,#142638),url("Preview/Break17.jpg") center 43% /cover no-repeat;min-height:150px}
+.copy{padding:20px 24px}
+.copy h3{font-size:18px;color:#f1d39f;margin-bottom:8px}
+.copy p{font-size:13px;line-height:1.8;color:#bdceda;margin-top:3px}
+.bottom{padding:17px 1px 0;font-size:12px;color:#92aabb;letter-spacing:.04em}
+.bottom button{color:var(--gold);white-space:nowrap;padding:4px}
+@media (max-width:1160px){
+  main{width:95%}.board{gap:12px}.column{grid-template-columns:100px minmax(0,1fr) 103px 58px;gap:11px;padding:0 8px}
+  .who{gap:7px}.duration,.dps{font-size:15px}.legend button{padding:5px 8px}.detail{padding:21px 16px 16px}
+}
+@media (max-width:1000px){
+  .board{grid-template-columns:1fr} #back{display:block}.detail th:first-child{width:40%}
+  .hero::before{left:34%}.hero::after{background:linear-gradient(90deg,#101d30 31%,#101d30d9 42%,transparent 67%)}
+  .hero-copy{padding:26px 24px}.notes{grid-template-columns:32% 1fr}
+  .choice{height:60px}.tools{margin:18px 0 14px}.column{grid-template-columns:112px 1fr 113px 60px;gap:15px}
+}
+@media(max-width:660px){
+  main{width:94%;padding-top:14px}.top{margin-bottom:12px;font-size:11px;letter-spacing:.05em}.top span{gap:7px}
+  .logo{font-size:17px;gap:8px;letter-spacing:.12em}.logo svg{width:30px;height:30px}
+  .hero::before{left:0;background-position:center 39%}.hero::after{background:linear-gradient(0deg,#0c192b 5%,#0d1b2bd9 27%,transparent 65%)}
+  .hero-copy{padding:118px 17px 14px;gap:3px}.eyebrow{font-size:11px}.hero p{font-size:12px}.engraving{display:none}h1{font-size:29px}
+  .mode{width:100%;gap:0}.mode button{flex:1;padding:8px 0}.summary{justify-content:center;width:100%}.summary b{font-size:20px}
+  .track{padding:16px 10px 13px}.head{gap:5px}.head small{font-size:12px}h2{font-size:19px}
+  .legend{flex-wrap:nowrap;justify-content:space-between;gap:0;margin:12px -2px 6px}
+  .legend button{font-size:12px;gap:4px;padding:6px 4px}.dot{height:8px;width:8px}
+  .column{grid-template-columns:53px minmax(0,1fr) 52px 41px;gap:8px;padding:0 4px 0 7px}
+  .choice .icon{display:none}.who strong{font-size:14px}.who small{font-size:11px}
+  .choice{height:56px}.duration{flex-direction:column;align-items:flex-end;gap:0}.duration,.dps{font-size:14px}
+  .axis,.ticks{font-size:11px}.bar{height:15px}.stop{height:23px}
+  .ticks i:nth-child(even){display:none}.foot{font-size:12px;padding:11px 3px 0}
+  .readout{font-size:12px;gap:4px 9px}.readout b{font-size:12px}
+  .notes{grid-template-columns:1fr}.frame{background-image:linear-gradient(0deg,#142638,transparent 27%),url("Preview/Break17.jpg");min-height:125px}
+  .copy{padding:12px 16px 16px}.bottom{font-size:11px}.detail{padding:16px 13px}.detail th:first-child{width:35%}
+  td{font-size:14px}th,td{padding:3px 6px}
+}
+@media(max-width:360px){.legend button{font-size:11px;gap:3px;padding:5px 3px}.column{gap:5px}.head small{display:none}.summary{gap:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%}.board{grid-template-columns:1fr}.panel{break-inside:avoid}.bottom button,#back{display:none}}
+
+/* One condition at a time above, all forty-two slots in the matrix below. */
+:root{--selected:#f4cc88}
+#high{scroll-margin-top:12px}
+.tools{gap:10px 20px;margin:19px 0 15px}
+.tools p{margin-right:auto;font-size:13px;color:#bfd1db}
+.jump{font-size:13px;color:var(--gold);padding:6px 0;text-decoration:none;white-space:nowrap}
+.jump:hover{text-decoration:underline;text-underline-offset:5px}
+#tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.tier{border:1px solid #93c3d326;background:linear-gradient(115deg,#172b40,#132233);border-radius:11px;position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:6px 18px;padding:14px 22px}
+.tier:hover{border-color:#b2cbde75}
+.tier[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(110deg,#393634,#17283a 72%);box-shadow:inset 0 2px #f3cf95}
+.tier[aria-pressed=true] .name{color:var(--gold)}
+.tier .name{font:700 23px var(--title);letter-spacing:.08em}
+.tier .vitals{color:#b4c8d4;font-size:12px;margin-left:9px;white-space:nowrap}
+.tier .wins{white-space:nowrap;font-size:13px;color:var(--muted)}
+.wins b{font:600 26px var(--num);color:var(--win);vertical-align:middle}
+.wins em{font:normal 15px var(--num);margin-inline:4px;vertical-align:middle}
+.progress{grid-column:1 / -1;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.progress span{height:4px;border-radius:4px;background:#4c6176}
+.progress .win{background:#77d5bd}
+.progress .loss{background:repeating-linear-gradient(-50deg,#f49b8e 0 4px,#ae685d 4px 6px)}
+.counts{grid-column:1 / -1;color:#b6cad6;font-size:12px;margin-top:1px}
+.counts b{font-family:var(--num);font-weight:600;color:#f0ead9}
+.head small a{color:var(--gold);text-decoration:none}
+.board{grid-template-columns:minmax(0,1fr) clamp(352px,31%,434px)}
+#boardTitle{display:flex;align-items:center;gap:12px}
+#boardTitle span{font:13px var(--font);color:var(--gold)}
+.column{grid-template-columns:166px minmax(0,1fr) 104px 60px 53px;gap:clamp(10px,1vw,17px);padding:0 11px}
+.choice{height:75px}
+.choice .duration,.choice .dps,.life{font:600 16px var(--num)}
+.choice .duration small{min-width:0}
+.choice .duration small::before{display:none}
+.choice .dps{color:#ffda9c}
+.choice .life{color:#dbeaea}
+.choice .life.loss{color:var(--loss)}
+.who .plate{flex:none;width:75px}
+.plate{aspect-ratio:550/238;background-image:url("Preview/Arsenal.jpg");background-repeat:no-repeat;background-size:487.273% auto;background-position:var(--cx) var(--cy);border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff12}
+.who small{white-space:nowrap}
+.who strong{display:inline}
+.sigil{color:var(--glint);font-size:11px;margin-left:7px;white-space:nowrap}
+.profileWrap{display:flex;flex-direction:column;width:100%;gap:7px}
+.profileWrap small{color:#c6d6df}
+#detail{padding:19px 18px}
+#detail .head{padding-bottom:9px;gap:8px}
+#detail .head .who{flex:1;gap:12px}
+#detail .plate{width:112px}
+#detail .head h2{font-size:21px}
+#detail .head small{margin-top:4px}
+#perks{border-top:1px solid var(--rule);font-size:13px;margin:0 0 8px;padding:10px 0 0;color:#c8d5e1}
+#perks span{white-space:nowrap;color:var(--glint)}
+#comparison th:first-child{width:31%}
+#comparison th:not(:first-child),#comparison td{padding:2px 4px}
+#comparison td{font-size:14px}
+#comparison tr.result td{font-size:13px}
+#comparison .here{background:#fece7909}
+#comparison thead th.here{color:var(--gold);box-shadow:inset 0 2px var(--gold);background:#ffdc9b14}
+#comparison th,#comparison td{height:30px}
+#comparison th.section{font-size:13px;color:#f4dfb5;letter-spacing:.07em;height:33px}
+#comparison .stage td{font:13px var(--font)}
+#comparison .guard th,#comparison .guard td{color:#99dfdb}
+#comparison th{white-space:nowrap}
+#comparison thead th{height:34px}
+#comparison tr .tierHead{width:100%;text-align:right;padding:4px 0}
+#comparison tr .tierHead:hover{color:var(--gold)}
+.sideInfo{font-size:12px;color:#acc0ce;margin-top:9px}
+.readout{gap:5px 14px;min-height:49px}
+.readout span{white-space:nowrap}
+.foot{line-height:1.7}
+#matrix{margin-top:16px;padding:20px 25px;scroll-margin-top:14px}
+#views{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#views button{padding:6px 14px;color:#bdceda;font-size:13px;border:1px solid transparent;border-radius:7px}
+#views button:hover{background:#ffffff08}
+#views [aria-pressed=true]{background:#fece7911;color:var(--gold);border-color:#fece7955}
+#overview td,#overview th{text-align:center;padding:2px 6px;height:32px}
+#overview th:first-child{width:16%;text-align:left}
+#overview tbody th{font-size:14px;color:#ebebde;padding-left:10px}
+#overview tbody th small{color:#a1b3c1;font-size:12px;margin-left:10px}
+#overview thead th{font-size:13px}
+#overview thead tr:first-child .timing{background:#88c4db0e;color:#cfe7f0;letter-spacing:.12em}
+#overview thead tr:first-child .timing:last-child{background:#fed78c0e;color:#ffdfad}
+#overview thead tr:nth-child(2) th{width:auto;text-align:center}
+#overview td:nth-child(5),#overview .division{border-left:1px solid #d7d3c232}
+#overview td button{display:block;width:100%;min-height:35px;position:relative;isolation:isolate;overflow:hidden;border-radius:4px;font:15px var(--num)}
+#overview td button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold);background:#ffdf910d}
+#overview td button:hover{background:#e7edd418}
+#overview td button i{display:block;position:absolute;inset:4px auto 4px 0;width:var(--value);background:currentColor;opacity:.1;z-index:-1}
+#overview td button em{font:normal 11px var(--font);margin-right:4px}
+#overview .missing{color:#8199aa}
+#matrixHelp{margin-top:13px;font-size:13px;color:#b7c9d6;line-height:1.75}
+#method p b{color:#efe2c5;font-weight:500}
+.notes{grid-template-columns:minmax(230px,.7fr) 2fr}
+.bottom a{color:#adbfcc;text-decoration:none}
+.bottom a:hover{text-decoration:underline}
+#warning{color:#f3cb96;font-size:13px;margin-bottom:12px}
+@media(max-width:1270px){
+  .column{grid-template-columns:140px minmax(0,1fr) 92px 49px 44px;gap:10px;padding:0 7px}
+  .who .plate{width:61px}.choice .who{gap:7px}
+  .choice .duration,.choice .dps,.life{font-size:14px}
+  .choice .duration{gap:5px}
+  .tier{padding:13px 15px;gap:6px 8px}
+}
+@media(min-width:1001px) and (max-width:1120px){
+  .column{grid-template-columns:90px minmax(0,1fr) 86px 44px 42px;gap:10px}
+  .choice .plate{display:none}
+  .tier .vitals{display:block;margin:2px 0}
+  .tier .name{font-size:20px}
+  #overview tbody th small{display:none}
+}
+@media(max-width:1000px){
+  .board{grid-template-columns:1fr}
+  #detail .head{justify-content:flex-start}
+  #detail .head .who{flex:none}
+  #detail th:first-child{width:29%}
+  #detail .head #back{margin-left:auto}
+  #tiers{gap:9px}
+  .tier .vitals{display:block;margin:2px 0}
+  .tier .name{font-size:20px}
+  .tier .wins b{font-size:23px}
+  .counts{font-size:12px}
+  .choice{height:62px}
+  #overview tbody th small{display:none}
+  #overview th:first-child{width:14%}
+  .tools p{display:none}
+}
+@media(max-width:740px){
+  .counts{display:none}
+  .tier{gap:7px 4px;padding:10px}
+  .tier .name{font-size:18px}
+  .wins em{margin-inline:1px}
+  .tier .wins{font-size:12px}
+  #matrix{padding:15px 12px}
+  #overview th,#overview td{padding:2px}
+  #overview td button{font-size:13px}
+}
+@media(max-width:660px){
+  .tools .mode{width:auto;flex:1}
+  .tools .mode button{font-size:13px}
+  .tools{margin:14px 0 12px;gap:10px}
+  #tiers{gap:6px;margin-bottom:12px}
+  .tier{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:3px;padding:10px 4px 12px}
+  .tier .name{font-size:19px}
+  .tier .vitals{font-size:11px}.tier .wins em{margin-inline:3px}
+  .tier .wins b{font-size:21px}.tier .wins{line-height:1.1}
+  .progress{gap:2px;margin:5px 2px 0}.progress span{height:3px}
+  .column{grid-template-columns:57px minmax(0,1fr) 52px 37px 35px;gap:6px;padding:0 3px 0 6px}
+  .choice .plate,.choice .sigil{display:none}
+  .choice .duration,.choice .dps,.life{font-size:13px}
+  .choice .duration{gap:0}
+  .choice{height:57px}
+  .axis{font-size:11px}
+  #boardTitle{gap:6px}#boardTitle span{font-size:12px}
+  .readout{gap:5px 10px}
+  #detail{padding:16px 13px}
+  #detail .head .who{gap:9px}
+  #detail .plate{width:100px}
+  #detail .head h2{font-size:20px}
+  #comparison td{font-size:13px}
+  #comparison th:not(:first-child),#comparison td{padding:2px}
+  #comparison th{font-size:12px}
+  #comparison th:first-child{width:28%}
+  .notes{grid-template-columns:1fr}
+  #views{gap:3px;margin:10px 0}
+  #views button{padding:5px 6px;font-size:12px}
+  #matrix{padding:15px 8px 14px}
+  #matrix .head{padding:0 4px}
+  #matrix h2{font-size:18px}
+  #overview td,#overview th{padding:1px}
+  #overview th:first-child{width:15%}
+  #overview tbody th{font-size:12px;padding-left:1px}
+  #overview thead th{font-size:11px}
+  #overview td button{font-size:11px;min-height:35px;line-height:1.2}
+  #overview td button em{display:block;margin:0;font-size:10px}
+  #matrixHelp{font-size:12px;padding:0 3px}
+  .jump{font-size:12px}
+}
+@media(max-width:380px){
+  .hero p{letter-spacing:0}.tier .vitals{font-size:10px}
+  .column{grid-template-columns:49px minmax(0,1fr) 47px 33px 32px;gap:4px}
+  .choice .duration,.choice .dps,.choice .life{font-size:12px}
+  #detail .plate{width:76px}
+  #comparison td{font-size:12px}
+  #comparison td,#comparison th{padding-inline:1px}
+  #overview td button{font-size:10px}
+  #overview tbody th{font-size:11px}
+  #matrix{padding:13px 5px}
+}
+
+.board{align-items:stretch}
+#profile small{display:block}
+#casts{border-top:1px solid var(--rule);margin-top:14px;padding:12px 0 2px}
+#casts h3{font:13px var(--font);color:#c4d4dd;letter-spacing:.02em;margin-bottom:9px}
+#casts .spells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#casts .spell{padding:16px 8px 7px;display:flex;align-items:flex-end;justify-content:space-between;gap:4px;font-size:12px;white-space:nowrap;
+  border-radius:5px;color:#feebcd;background:linear-gradient(0deg,#081627fa,#081627cb 42%,#0816273a),var(--image) center 46% / cover}
+#casts .spell b{font:600 16px var(--num);color:#ffdf9d}
+@media(max-width:660px){
+  #casts .spell{flex-direction:column;align-items:center;padding:8px 1px;font-size:11px}
+  #casts .spells{gap:4px}
+  .bottom{flex-wrap:wrap;gap:6px 12px}
+  .bottom span{flex-basis:100%}
+  #profile small{font-size:11px}
+}
+</style>
+</head>
+<body>
+<main id="top">
+  <header class="top">
+    <div class="logo">
+      <svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M4 23a17 17 0 1 1 34 0M2 25l9 10h20l9-10c-10 4-28 4-38 0ZM15 39h12M7 22h28M21 1v5m-6 6 6-4 6 4M15 14l-1 6h14l-1-6z"/>
+        <path d="m21 11-2 6h4z" fill="currentColor"/>
+      </svg>七灯归途
+    </div>
+    <span>第七关 · 归灯圣所</span>
+  </header>
+  <section class="hero">
+    <svg class="engraving" aria-hidden="true" viewBox="-160 -160 320 320" fill="none" stroke="currentColor">
+      <circle r="124"/><circle r="116" stroke-width="13" stroke-dasharray="1 9.12"/><circle r="100"/>
+      <circle r="96"/><circle r="76"/><path d="M150 0 50 20 0 150-50 20-150 0-50-20 0-150 50-20Z"/>
+      <path d="m105 105-99-62-111 62L-43 6l-62-111L6-43l99-62L43 6Z"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">终章高难实测 · 七职业对照</div>
+      <h1>最后的守灯人</h1>
+      <p>单人 LV 10　/　芦叶盔　/　芦叶甲</p>
+    </div>
+  </section>
+  <div id="high">
+    <div class="tools">
+      <div class="mode" role="group" aria-label="防御策略">
+        <button type="button" data-timing="0">准时防御</button>
+        <button type="button" data-timing="1">预设失误</button>
+      </div>
+      <p id="timingNote"></p>
+      <a class="jump" href="#matrix">查看全场对照 ↓</a>
+    </div>
+    <div id="tiers" role="group" aria-label="选择难度"></div>
+    <p id="warning" role="status" hidden></p>
+    <noscript>请在浏览器里启用 JavaScript 查看记录。</noscript>
+    <div class="board">
+      <section class="panel track" id="track">
+        <div class="head">
+          <h2 id="boardTitle">五幕交锋</h2>
+          <small>选职业看配装与三档记录</small>
+        </div>
+        <div class="legend" role="group" aria-label="突出显示一幕" id="legend"></div>
+        <div class="axis column">
+          <span>职业</span><div id="ticks" class="ticks"></div>
+          <span>结局 · 秒</span><span>余血</span><span title="每秒有效伤害">DPS</span>
+        </div>
+        <div id="chart" role="group" aria-label="职业对比"></div>
+        <div class="readout" id="readout" aria-live="polite"></div>
+        <div class="foot"><i class="sample" aria-hidden="true"></i>斜纹表示未通关，只记录坚持时长。余血为角色结算时的生命值。</div>
+        <div id="casts" hidden></div>
+      </section>
+      <aside class="panel detail" id="detail" tabindex="-1" aria-label="三档战斗记录">
+        <div class="head">
+          <div id="profile" class="who" aria-live="polite"></div>
+          <button id="back" type="button">返回 ↑</button>
+        </div>
+        <div id="perks"></div>
+        <table id="comparison"></table>
+      </aside>
+    </div>
+  </div>
+  <section id="matrix" class="panel">
+    <div class="head">
+      <h2>全场对照</h2>
+      <small id="coverage" aria-live="polite"></small>
+    </div>
+    <div id="views" role="group" aria-label="选择全场对照指标"></div>
+    <table id="overview" aria-label="七职业、三种难度、两种防御策略的全部场次"></table>
+    <p id="matrixHelp"></p>
+  </section>
+  <section class="panel notes" id="method">
+    <div class="frame" role="img" aria-label="最后的守灯人在甲板施放六道日轮"></div>
+    <div class="copy">
+      <h3>怎样读这组实测</h3>
+      <p><b>单人 · 1 倍速 · LV 10</b>　七职业都穿芦叶盔和芦叶甲。每个职业固定一件新武器和一枚饰章，切换难度和防御策略时保持配装。点职业名称可查看装备效果。</p>
+      <p><b>防御策略</b>　测试脚本自动瞄准、读取预警并操作灯座，攻击和受伤由游戏里的 Udon 实际结算。准时组按预定窗口防御。失误组每 8 次防御机会提前出手一次、漏防一次。提前格挡仍可能减伤，来袭招式也可能落空。</p>
+      <p><b>计时口径</b>　五幕共用秒数刻度，包括走位、蓄力和点灯。有效秒伤（DPS）按首领实际损失的生命除以整场秒数计算。累计受伤可高于生命上限。每幕独立取两位小数，合计可能与总时长略有出入。</p>
+      <p><b>样本范围</b>　每个职业在每档难度、每种策略下各测一场。未通关场次不参与通关速度比较。通关人数是该组击败首领的职业数，不能据此推算真人胜率。</p>
+    </div>
+  </section>
+  <footer class="bottom">
+    <span>七灯归途　·　VRChat ClientSim 实测</span>
+    <a href="Preview/Arsenal.jpg">查看武库图录 ↗</a>
+    <button id="home" type="button">回到顶部 ↑</button>
+  </footer>
+</main>
+<script>
+"use strict";
+function records(){
+  try{
+    const rows=[
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "89.95",
+  "wallSec": "89.95",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "108",
+  "attacks": "108",
+  "skills": "24",
+  "damageTicks": "108",
+  "ripostes": "30",
+  "guardInputs": "15",
+  "blocks": "0",
+  "parries": "15",
+  "dodgeInputs": "20",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "39",
+  "resolves": "35",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "False",
+  "opportunities": "35",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "0",
+  "trial": "4",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "18.56,18.86,17.76,16.64,18.13",
+  "casts15to19": "5,4,4,6,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "200",
+  "tier": "2",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "93.31",
+  "wallSec": "93.31",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "58/160",
+  "taken": "230",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "113",
+  "attacks": "113",
+  "skills": "24",
+  "damageTicks": "113",
+  "ripostes": "24",
+  "guardInputs": "13",
+  "blocks": "1",
+  "parries": "12",
+  "dodgeInputs": "19",
+  "dodged": "12",
+  "perfect": "12",
+  "windups": "41",
+  "resolves": "37",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "True",
+  "opportunities": "37",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "0",
+  "trial": "6",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "19.88,18.78,17.76,18.77,18.13",
+  "casts15to19": "5,4,4,8,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "201",
+  "tier": "2",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "93.86",
+  "wallSec": "93.86",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "85",
+  "attacks": "85",
+  "skills": "12",
+  "damageTicks": "166",
+  "ripostes": "38",
+  "guardInputs": "19",
+  "blocks": "0",
+  "parries": "19",
+  "dodgeInputs": "19",
+  "dodged": "19",
+  "perfect": "19",
+  "windups": "39",
+  "resolves": "38",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "False",
+  "opportunities": "38",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "1",
+  "trial": "2",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "17.97,19.71,18.42,19.36,18.40",
+  "casts15to19": "4,5,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "210",
+  "tier": "2",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "97.68",
+  "wallSec": "97.68",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "50/160",
+  "taken": "238",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "90",
+  "attacks": "90",
+  "skills": "12",
+  "damageTicks": "176",
+  "ripostes": "29",
+  "guardInputs": "20",
+  "blocks": "3",
+  "parries": "17",
+  "dodgeInputs": "14",
+  "dodged": "12",
+  "perfect": "12",
+  "windups": "42",
+  "resolves": "39",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "True",
+  "opportunities": "39",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "1",
+  "trial": "4",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "19.74,19.53,19.14,19.80,19.47",
+  "casts15to19": "5,5,4,8,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "211",
+  "tier": "2",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "90.03",
+  "wallSec": "90.03",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "111",
+  "attacks": "111",
+  "skills": "24",
+  "damageTicks": "111",
+  "ripostes": "31",
+  "guardInputs": "14",
+  "blocks": "0",
+  "parries": "14",
+  "dodgeInputs": "17",
+  "dodged": "17",
+  "perfect": "17",
+  "windups": "36",
+  "resolves": "31",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.9",
+  "imperfect": "False",
+  "opportunities": "31",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "2",
+  "trial": "3",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.53",
+  "under1m30": "0",
+  "actSeconds0to4": "17.98,18.46,17.03,19.49,17.07",
+  "casts15to19": "4,4,4,7,1",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "220",
+  "tier": "2",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "96.26",
+  "wallSec": "96.25",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "55/160",
+  "taken": "233",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "115",
+  "attacks": "115",
+  "skills": "27",
+  "damageTicks": "115",
+  "ripostes": "25",
+  "guardInputs": "13",
+  "blocks": "3",
+  "parries": "10",
+  "dodgeInputs": "17",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "37",
+  "resolves": "35",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "True",
+  "opportunities": "35",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "2",
+  "trial": "3",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.53",
+  "under1m30": "0",
+  "actSeconds0to4": "18.89,19.50,18.17,20.59,19.11",
+  "casts15to19": "4,4,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "221",
+  "tier": "2",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "88.87",
+  "wallSec": "88.87",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "63",
+  "attacks": "63",
+  "skills": "11",
+  "damageTicks": "63",
+  "ripostes": "32",
+  "guardInputs": "18",
+  "blocks": "0",
+  "parries": "18",
+  "dodgeInputs": "18",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "38",
+  "resolves": "36",
+  "openings": "7",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.4",
+  "imperfect": "False",
+  "opportunities": "36",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "3",
+  "trial": "5",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "18.85,16.07,17.96,18.93,17.07",
+  "casts15to19": "4,4,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "230",
+  "tier": "2",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "91.80",
+  "wallSec": "91.80",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "94/160",
+  "taken": "210",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "61",
+  "attacks": "61",
+  "skills": "17",
+  "damageTicks": "61",
+  "ripostes": "24",
+  "guardInputs": "20",
+  "blocks": "3",
+  "parries": "17",
+  "dodgeInputs": "13",
+  "dodged": "7",
+  "perfect": "7",
+  "windups": "39",
+  "resolves": "38",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.5",
+  "imperfect": "True",
+  "opportunities": "38",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "3",
+  "trial": "8",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "18.68,19.52,17.87,17.60,18.13",
+  "casts15to19": "4,4,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "231",
+  "tier": "2",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "75.99",
+  "wallSec": "75.99",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "79",
+  "attacks": "79",
+  "skills": "16",
+  "damageTicks": "79",
+  "ripostes": "30",
+  "guardInputs": "15",
+  "blocks": "0",
+  "parries": "15",
+  "dodgeInputs": "15",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "30",
+  "resolves": "30",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.7",
+  "imperfect": "False",
+  "opportunities": "30",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "4",
+  "trial": "2",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "15.14,15.33,14.66,16.81,14.05",
+  "casts15to19": "3,3,4,5,1",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "240",
+  "tier": "2",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "81.84",
+  "wallSec": "81.84",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "113/160",
+  "taken": "175",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "85",
+  "attacks": "85",
+  "skills": "17",
+  "damageTicks": "85",
+  "ripostes": "24",
+  "guardInputs": "13",
+  "blocks": "3",
+  "parries": "10",
+  "dodgeInputs": "15",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "34",
+  "resolves": "32",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.7",
+  "imperfect": "True",
+  "opportunities": "32",
+  "intentionalMiss": "4",
+  "earlyInputs": "4",
+  "weaponId": "4",
+  "trial": "4",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "17.68,16.69,16.56,16.87,14.05",
+  "casts15to19": "4,4,4,6,1",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "241",
+  "tier": "2",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "90.22",
+  "wallSec": "90.22",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "102",
+  "attacks": "102",
+  "skills": "23",
+  "damageTicks": "102",
+  "ripostes": "34",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "18",
+  "dodged": "17",
+  "perfect": "17",
+  "windups": "39",
+  "resolves": "35",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "10.7",
+  "imperfect": "False",
+  "opportunities": "36",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "5",
+  "trial": "1",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.50",
+  "under1m30": "0",
+  "actSeconds0to4": "20.44,16.62,16.84,17.91,18.40",
+  "casts15to19": "4,4,4,8,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "250",
+  "tier": "2",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "100.09",
+  "wallSec": "100.09",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "33/160",
+  "taken": "255",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "115",
+  "attacks": "115",
+  "skills": "25",
+  "damageTicks": "115",
+  "ripostes": "28",
+  "guardInputs": "16",
+  "blocks": "1",
+  "parries": "15",
+  "dodgeInputs": "18",
+  "dodged": "13",
+  "perfect": "13",
+  "windups": "44",
+  "resolves": "39",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "11.1",
+  "imperfect": "True",
+  "opportunities": "40",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "5",
+  "trial": "1",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.50",
+  "under1m30": "0",
+  "actSeconds0to4": "21.08,19.37,19.30,20.08,20.27",
+  "casts15to19": "5,6,4,9,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "251",
+  "tier": "2",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "4",
+  "lanceSaved": "41"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "95.45",
+  "wallSec": "95.45",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "131/160",
+  "taken": "29",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "134",
+  "attacks": "134",
+  "skills": "6",
+  "damageTicks": "128",
+  "ripostes": "36",
+  "guardInputs": "18",
+  "blocks": "0",
+  "parries": "18",
+  "dodgeInputs": "20",
+  "dodged": "18",
+  "perfect": "18",
+  "windups": "40",
+  "resolves": "38",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "10.3",
+  "imperfect": "False",
+  "opportunities": "38",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "6",
+  "trial": "7",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.50",
+  "under1m30": "0",
+  "actSeconds0to4": "19.41,18.09,19.64,19.19,19.11",
+  "casts15to19": "5,4,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "260",
+  "tier": "2",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "101.31",
+  "wallSec": "101.31",
+  "enemyHP": "0/2912",
+  "dealt": "2912",
+  "playerHP": "85/160",
+  "taken": "219",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "142",
+  "attacks": "142",
+  "skills": "6",
+  "damageTicks": "136",
+  "ripostes": "30",
+  "guardInputs": "19",
+  "blocks": "3",
+  "parries": "16",
+  "dodgeInputs": "17",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "43",
+  "resolves": "41",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "13.0",
+  "imperfect": "True",
+  "opportunities": "41",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "6",
+  "trial": "5",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.50",
+  "under1m30": "0",
+  "actSeconds0to4": "20.00,19.98,20.76,19.51,21.07",
+  "casts15to19": "5,5,4,9,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "261",
+  "tier": "2",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "90.21",
+  "wallSec": "90.21",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "104",
+  "attacks": "104",
+  "skills": "23",
+  "damageTicks": "104",
+  "ripostes": "32",
+  "guardInputs": "18",
+  "blocks": "0",
+  "parries": "18",
+  "dodgeInputs": "20",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "41",
+  "resolves": "38",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "False",
+  "opportunities": "38",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "0",
+  "trial": "7",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "21.34,18.92,17.50,16.99,15.47",
+  "casts15to19": "5,5,4,8,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "300",
+  "tier": "3",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "94.74",
+  "wallSec": "94.74",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "31/160",
+  "taken": "257",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "110",
+  "attacks": "110",
+  "skills": "24",
+  "damageTicks": "110",
+  "ripostes": "27",
+  "guardInputs": "18",
+  "blocks": "1",
+  "parries": "17",
+  "dodgeInputs": "18",
+  "dodged": "10",
+  "perfect": "10",
+  "windups": "43",
+  "resolves": "41",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "True",
+  "opportunities": "41",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "0",
+  "trial": "6",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "21.17,18.91,18.65,18.14,17.87",
+  "casts15to19": "5,5,4,8,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "301",
+  "tier": "3",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "98.98",
+  "wallSec": "98.99",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "89",
+  "attacks": "89",
+  "skills": "12",
+  "damageTicks": "174",
+  "ripostes": "40",
+  "guardInputs": "19",
+  "blocks": "0",
+  "parries": "19",
+  "dodgeInputs": "23",
+  "dodged": "21",
+  "perfect": "21",
+  "windups": "45",
+  "resolves": "41",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.9",
+  "imperfect": "False",
+  "opportunities": "42",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "1",
+  "trial": "2",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "19.63,18.91,19.87,22.17,18.40",
+  "casts15to19": "5,6,5,7,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "310",
+  "tier": "3",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "96.08",
+  "wallSec": "96.08",
+  "enemyHP": "346/3024",
+  "dealt": "2678",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "84",
+  "attacks": "84",
+  "skills": "11",
+  "damageTicks": "165",
+  "ripostes": "30",
+  "guardInputs": "18",
+  "blocks": "2",
+  "parries": "15",
+  "dodgeInputs": "19",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "45",
+  "resolves": "42",
+  "openings": "4",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "7.0",
+  "imperfect": "True",
+  "opportunities": "43",
+  "intentionalMiss": "6",
+  "earlyInputs": "6",
+  "weaponId": "1",
+  "trial": "8",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "20.33,21.08,21.73,22.18,10.76",
+  "casts15to19": "5,6,5,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "311",
+  "tier": "3",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "92.96",
+  "wallSec": "92.96",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "115",
+  "attacks": "115",
+  "skills": "25",
+  "damageTicks": "115",
+  "ripostes": "33",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "17",
+  "dodged": "16",
+  "perfect": "16",
+  "windups": "38",
+  "resolves": "34",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "False",
+  "opportunities": "34",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "2",
+  "trial": "3",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.53",
+  "under1m30": "0",
+  "actSeconds0to4": "18.01,17.89,18.67,20.17,18.22",
+  "casts15to19": "5,5,4,5,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "320",
+  "tier": "3",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "98.04",
+  "wallSec": "98.04",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "5/160",
+  "taken": "283",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "118",
+  "attacks": "118",
+  "skills": "27",
+  "damageTicks": "118",
+  "ripostes": "25",
+  "guardInputs": "13",
+  "blocks": "2",
+  "parries": "11",
+  "dodgeInputs": "18",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "41",
+  "resolves": "36",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.9",
+  "imperfect": "True",
+  "opportunities": "36",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "2",
+  "trial": "3",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "18.83,19.82,18.51,21.40,19.47",
+  "casts15to19": "5,5,5,7,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "321",
+  "tier": "3",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "93.59",
+  "wallSec": "93.59",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "66",
+  "attacks": "66",
+  "skills": "13",
+  "damageTicks": "66",
+  "ripostes": "34",
+  "guardInputs": "19",
+  "blocks": "0",
+  "parries": "19",
+  "dodgeInputs": "21",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "42",
+  "resolves": "40",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.7",
+  "imperfect": "False",
+  "opportunities": "40",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "3",
+  "trial": "5",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.46",
+  "under1m30": "0",
+  "actSeconds0to4": "20.33,19.74,18.06,19.37,16.09",
+  "casts15to19": "5,5,4,7,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "330",
+  "tier": "3",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "94.12",
+  "wallSec": "94.12",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "55/160",
+  "taken": "249",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "64",
+  "attacks": "64",
+  "skills": "16",
+  "damageTicks": "64",
+  "ripostes": "26",
+  "guardInputs": "16",
+  "blocks": "1",
+  "parries": "15",
+  "dodgeInputs": "19",
+  "dodged": "11",
+  "perfect": "11",
+  "windups": "44",
+  "resolves": "40",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.6",
+  "imperfect": "True",
+  "opportunities": "40",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "3",
+  "trial": "5",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.46",
+  "under1m30": "0",
+  "actSeconds0to4": "21.19,17.73,17.72,20.14,17.33",
+  "casts15to19": "5,5,5,8,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "331",
+  "tier": "3",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "80.54",
+  "wallSec": "80.54",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "85",
+  "attacks": "85",
+  "skills": "17",
+  "damageTicks": "85",
+  "ripostes": "31",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "15",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "35",
+  "resolves": "32",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.9",
+  "imperfect": "False",
+  "opportunities": "32",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "4",
+  "trial": "7",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "15.50,17.40,16.63,15.28,15.73",
+  "casts15to19": "5,4,4,5,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "340",
+  "tier": "3",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "82.39",
+  "wallSec": "82.39",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "96/160",
+  "taken": "192",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "88",
+  "attacks": "88",
+  "skills": "18",
+  "damageTicks": "88",
+  "ripostes": "24",
+  "guardInputs": "14",
+  "blocks": "4",
+  "parries": "10",
+  "dodgeInputs": "16",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "36",
+  "resolves": "34",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "True",
+  "opportunities": "34",
+  "intentionalMiss": "4",
+  "earlyInputs": "5",
+  "weaponId": "4",
+  "trial": "9",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "16.47,16.32,17.76,15.67,16.18",
+  "casts15to19": "5,4,4,5,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "341",
+  "tier": "3",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "94.47",
+  "wallSec": "94.47",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "106",
+  "attacks": "106",
+  "skills": "21",
+  "damageTicks": "106",
+  "ripostes": "40",
+  "guardInputs": "20",
+  "blocks": "0",
+  "parries": "20",
+  "dodgeInputs": "21",
+  "dodged": "20",
+  "perfect": "20",
+  "windups": "41",
+  "resolves": "41",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "14.1",
+  "imperfect": "False",
+  "opportunities": "41",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "5",
+  "trial": "1",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "20.33,20.53,17.41,17.79,18.40",
+  "casts15to19": "5,5,4,7,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "350",
+  "tier": "3",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "80.07",
+  "wallSec": "80.07",
+  "enemyHP": "666/3024",
+  "dealt": "2358",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "86",
+  "attacks": "86",
+  "skills": "21",
+  "damageTicks": "86",
+  "ripostes": "24",
+  "guardInputs": "12",
+  "blocks": "0",
+  "parries": "12",
+  "dodgeInputs": "18",
+  "dodged": "12",
+  "perfect": "12",
+  "windups": "38",
+  "resolves": "35",
+  "openings": "4",
+  "nodeInputs": "2",
+  "nodeActivations": "2",
+  "phase": "0",
+  "metres": "12.8",
+  "imperfect": "True",
+  "opportunities": "35",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "5",
+  "trial": "1",
+  "act": "3",
+  "actMask": "15",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "21.22,24.18,17.86,16.81,0.00",
+  "casts15to19": "6,5,3,8,0",
+  "lamps1": "2",
+  "lamps2": "0",
+  "code": "351",
+  "tier": "3",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "4",
+  "lanceSaved": "41"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "96.92",
+  "wallSec": "96.92",
+  "enemyHP": "0/3024",
+  "dealt": "3024",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "134",
+  "attacks": "134",
+  "skills": "6",
+  "damageTicks": "128",
+  "ripostes": "39",
+  "guardInputs": "19",
+  "blocks": "0",
+  "parries": "19",
+  "dodgeInputs": "21",
+  "dodged": "20",
+  "perfect": "20",
+  "windups": "42",
+  "resolves": "40",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "14.3",
+  "imperfect": "False",
+  "opportunities": "40",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "6",
+  "trial": "7",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "20.89,19.81,18.74,18.45,19.02",
+  "casts15to19": "5,5,4,7,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "360",
+  "tier": "3",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "104.52",
+  "wallSec": "104.52",
+  "enemyHP": "64/3024",
+  "dealt": "2960",
+  "playerHP": "0/160",
+  "taken": "304",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "144",
+  "attacks": "144",
+  "skills": "6",
+  "damageTicks": "138",
+  "ripostes": "30",
+  "guardInputs": "17",
+  "blocks": "2",
+  "parries": "15",
+  "dodgeInputs": "20",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "47",
+  "resolves": "44",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "16.5",
+  "imperfect": "True",
+  "opportunities": "44",
+  "intentionalMiss": "6",
+  "earlyInputs": "6",
+  "weaponId": "6",
+  "trial": "6",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "25.23,21.59,19.76,19.62,18.32",
+  "casts15to19": "6,5,4,8,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "361",
+  "tier": "3",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "92.87",
+  "wallSec": "92.87",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "116",
+  "attacks": "116",
+  "skills": "20",
+  "damageTicks": "116",
+  "ripostes": "36",
+  "guardInputs": "14",
+  "blocks": "0",
+  "parries": "14",
+  "dodgeInputs": "27",
+  "dodged": "22",
+  "perfect": "22",
+  "windups": "43",
+  "resolves": "41",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "False",
+  "opportunities": "41",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "0",
+  "trial": "4",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "19.60,18.79,19.06,18.36,17.07",
+  "casts15to19": "6,6,4,11,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "400",
+  "tier": "4",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "芽纹剑",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "96.88",
+  "wallSec": "96.88",
+  "enemyHP": "258/3136",
+  "dealt": "2878",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "116",
+  "attacks": "116",
+  "skills": "25",
+  "damageTicks": "116",
+  "ripostes": "23",
+  "guardInputs": "10",
+  "blocks": "1",
+  "parries": "9",
+  "dodgeInputs": "27",
+  "dodged": "14",
+  "perfect": "14",
+  "windups": "48",
+  "resolves": "42",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "5.3",
+  "imperfect": "True",
+  "opportunities": "42",
+  "intentionalMiss": "5",
+  "earlyInputs": "6",
+  "weaponId": "0",
+  "trial": "6",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.45",
+  "under1m30": "0",
+  "actSeconds0to4": "22.65,23.48,19.49,21.13,10.13",
+  "casts15to19": "8,6,5,14,1",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "401",
+  "tier": "4",
+  "style": "3",
+  "emblem": "2",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "99.98",
+  "wallSec": "99.98",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "90",
+  "attacks": "90",
+  "skills": "11",
+  "damageTicks": "178",
+  "ripostes": "44",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "27",
+  "dodged": "27",
+  "perfect": "27",
+  "windups": "48",
+  "resolves": "44",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.0",
+  "imperfect": "False",
+  "opportunities": "45",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "1",
+  "trial": "2",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "4.30",
+  "under1m30": "0",
+  "actSeconds0to4": "19.61,20.37,19.31,21.85,18.84",
+  "casts15to19": "7,6,6,12,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "410",
+  "tier": "4",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "回风环",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "74.22",
+  "wallSec": "74.22",
+  "enemyHP": "949/3136",
+  "dealt": "2187",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "68",
+  "attacks": "68",
+  "skills": "8",
+  "damageTicks": "134",
+  "ripostes": "24",
+  "guardInputs": "9",
+  "blocks": "1",
+  "parries": "8",
+  "dodgeInputs": "21",
+  "dodged": "16",
+  "perfect": "16",
+  "windups": "36",
+  "resolves": "35",
+  "openings": "3",
+  "nodeInputs": "2",
+  "nodeActivations": "2",
+  "phase": "0",
+  "metres": "6.2",
+  "imperfect": "True",
+  "opportunities": "35",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "1",
+  "trial": "4",
+  "act": "3",
+  "actMask": "15",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "20.20,22.82,20.21,10.99,0.00",
+  "casts15to19": "7,4,2,12,0",
+  "lamps1": "2",
+  "lamps2": "0",
+  "code": "411",
+  "tier": "4",
+  "style": "1",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "100.17",
+  "wallSec": "100.17",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "120",
+  "attacks": "120",
+  "skills": "24",
+  "damageTicks": "120",
+  "ripostes": "40",
+  "guardInputs": "15",
+  "blocks": "0",
+  "parries": "15",
+  "dodgeInputs": "25",
+  "dodged": "25",
+  "perfect": "25",
+  "windups": "42",
+  "resolves": "40",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "7.0",
+  "imperfect": "False",
+  "opportunities": "40",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "2",
+  "trial": "3",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "21.34,19.27,20.43,20.91,18.23",
+  "casts15to19": "6,6,4,10,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "420",
+  "tier": "4",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "潮汐杖",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "84.26",
+  "wallSec": "84.26",
+  "enemyHP": "668/3136",
+  "dealt": "2468",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "100",
+  "attacks": "100",
+  "skills": "21",
+  "damageTicks": "100",
+  "ripostes": "24",
+  "guardInputs": "9",
+  "blocks": "1",
+  "parries": "8",
+  "dodgeInputs": "21",
+  "dodged": "16",
+  "perfect": "16",
+  "windups": "37",
+  "resolves": "35",
+  "openings": "4",
+  "nodeInputs": "2",
+  "nodeActivations": "2",
+  "phase": "0",
+  "metres": "6.5",
+  "imperfect": "True",
+  "opportunities": "35",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "2",
+  "trial": "9",
+  "act": "3",
+  "actMask": "15",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "22.77,20.42,20.84,20.22,0.00",
+  "casts15to19": "6,5,3,12,0",
+  "lamps1": "2",
+  "lamps2": "0",
+  "code": "421",
+  "tier": "4",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "95.53",
+  "wallSec": "95.54",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "70",
+  "attacks": "70",
+  "skills": "14",
+  "damageTicks": "70",
+  "ripostes": "35",
+  "guardInputs": "14",
+  "blocks": "0",
+  "parries": "14",
+  "dodgeInputs": "28",
+  "dodged": "21",
+  "perfect": "21",
+  "windups": "43",
+  "resolves": "42",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "5.3",
+  "imperfect": "False",
+  "opportunities": "42",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "3",
+  "trial": "5",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.46",
+  "under1m30": "0",
+  "actSeconds0to4": "20.20,19.07,18.38,19.49,18.40",
+  "casts15to19": "6,6,4,10,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "430",
+  "tier": "4",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "炉心锤",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "95.46",
+  "wallSec": "95.46",
+  "enemyHP": "91/3136",
+  "dealt": "3045",
+  "playerHP": "0/160",
+  "taken": "304",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "66",
+  "attacks": "66",
+  "skills": "16",
+  "damageTicks": "66",
+  "ripostes": "27",
+  "guardInputs": "13",
+  "blocks": "1",
+  "parries": "12",
+  "dodgeInputs": "24",
+  "dodged": "15",
+  "perfect": "15",
+  "windups": "44",
+  "resolves": "42",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "5.3",
+  "imperfect": "True",
+  "opportunities": "42",
+  "intentionalMiss": "5",
+  "earlyInputs": "6",
+  "weaponId": "3",
+  "trial": "8",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.46",
+  "under1m30": "0",
+  "actSeconds0to4": "20.64,18.81,20.51,18.33,17.16",
+  "casts15to19": "6,7,4,12,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "431",
+  "tier": "4",
+  "style": "1",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "79.54",
+  "wallSec": "79.54",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "88",
+  "attacks": "88",
+  "skills": "15",
+  "damageTicks": "88",
+  "ripostes": "33",
+  "guardInputs": "12",
+  "blocks": "0",
+  "parries": "12",
+  "dodgeInputs": "21",
+  "dodged": "21",
+  "perfect": "21",
+  "windups": "36",
+  "resolves": "33",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.0",
+  "imperfect": "False",
+  "opportunities": "33",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "4",
+  "trial": "2",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "4.30",
+  "under1m30": "0",
+  "actSeconds0to4": "16.12,14.71,15.76,16.07,16.89",
+  "casts15to19": "6,5,4,8,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "440",
+  "tier": "4",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "照影弓",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "80.79",
+  "wallSec": "80.79",
+  "enemyHP": "263/3136",
+  "dealt": "2873",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "86",
+  "attacks": "86",
+  "skills": "17",
+  "damageTicks": "86",
+  "ripostes": "24",
+  "guardInputs": "7",
+  "blocks": "1",
+  "parries": "6",
+  "dodgeInputs": "23",
+  "dodged": "18",
+  "perfect": "18",
+  "windups": "36",
+  "resolves": "35",
+  "openings": "4",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "6.7",
+  "imperfect": "True",
+  "opportunities": "35",
+  "intentionalMiss": "5",
+  "earlyInputs": "5",
+  "weaponId": "4",
+  "trial": "6",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.54",
+  "under1m30": "0",
+  "actSeconds0to4": "17.01,18.98,17.39,16.57,10.84",
+  "casts15to19": "6,5,4,10,2",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "441",
+  "tier": "4",
+  "style": "2",
+  "emblem": "3",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "94.12",
+  "wallSec": "94.12",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "111",
+  "attacks": "111",
+  "skills": "19",
+  "damageTicks": "111",
+  "ripostes": "42",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "26",
+  "dodged": "25",
+  "perfect": "25",
+  "windups": "43",
+  "resolves": "43",
+  "openings": "6",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "6.8",
+  "imperfect": "False",
+  "opportunities": "43",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "5",
+  "trial": "8",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "19.61,19.67,17.97,18.92,17.96",
+  "casts15to19": "6,6,4,10,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "450",
+  "tier": "4",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIPE",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "雷索枪",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "93.77",
+  "wallSec": "93.76",
+  "enemyHP": "438/3136",
+  "dealt": "2698",
+  "playerHP": "0/160",
+  "taken": "288",
+  "healed": "128",
+  "potions": "2",
+  "attackInputs": "105",
+  "attacks": "105",
+  "skills": "21",
+  "damageTicks": "105",
+  "ripostes": "30",
+  "guardInputs": "12",
+  "blocks": "2",
+  "parries": "10",
+  "dodgeInputs": "25",
+  "dodged": "20",
+  "perfect": "20",
+  "windups": "45",
+  "resolves": "43",
+  "openings": "4",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "0",
+  "metres": "7.3",
+  "imperfect": "True",
+  "opportunities": "43",
+  "intentionalMiss": "6",
+  "earlyInputs": "6",
+  "weaponId": "5",
+  "trial": "1",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.51",
+  "under1m30": "0",
+  "actSeconds0to4": "23.77,21.64,20.24,19.93,8.18",
+  "casts15to19": "7,6,4,14,1",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "451",
+  "tier": "4",
+  "style": "3",
+  "emblem": "1",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "5",
+  "lanceSaved": "51"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "104.59",
+  "wallSec": "104.59",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "160/160",
+  "taken": "0",
+  "healed": "0",
+  "potions": "0",
+  "attackInputs": "143",
+  "attacks": "143",
+  "skills": "6",
+  "damageTicks": "137",
+  "ripostes": "46",
+  "guardInputs": "17",
+  "blocks": "0",
+  "parries": "17",
+  "dodgeInputs": "30",
+  "dodged": "29",
+  "perfect": "29",
+  "windups": "48",
+  "resolves": "47",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "10.8",
+  "imperfect": "False",
+  "opportunities": "47",
+  "intentionalMiss": "0",
+  "earlyInputs": "0",
+  "weaponId": "6",
+  "trial": "7",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "22.50,21.86,20.05,19.91,20.27",
+  "casts15to19": "7,6,5,13,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "460",
+  "tier": "4",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ },
+ {
+  "result": "WIN",
+  "chapter": "7",
+  "boss": "最后的守灯人",
+  "weapon": "归火灯",
+  "attempt": "1",
+  "retries": "0",
+  "seconds": "107.36",
+  "wallSec": "107.36",
+  "enemyHP": "0/3136",
+  "dealt": "3136",
+  "playerHP": "36/160",
+  "taken": "268",
+  "healed": "144",
+  "potions": "2",
+  "attackInputs": "147",
+  "attacks": "147",
+  "skills": "7",
+  "damageTicks": "140",
+  "ripostes": "36",
+  "guardInputs": "15",
+  "blocks": "2",
+  "parries": "13",
+  "dodgeInputs": "28",
+  "dodged": "23",
+  "perfect": "23",
+  "windups": "50",
+  "resolves": "49",
+  "openings": "5",
+  "nodeInputs": "4",
+  "nodeActivations": "4",
+  "phase": "4",
+  "metres": "10.0",
+  "imperfect": "True",
+  "opportunities": "49",
+  "intentionalMiss": "6",
+  "earlyInputs": "6",
+  "weaponId": "6",
+  "trial": "8",
+  "act": "4",
+  "actMask": "31",
+  "minGap": "2.52",
+  "under1m30": "0",
+  "actSeconds0to4": "23.89,22.40,19.84,21.31,19.91",
+  "casts15to19": "8,6,5,14,3",
+  "lamps1": "2",
+  "lamps2": "2",
+  "code": "461",
+  "tier": "4",
+  "style": "2",
+  "emblem": "0",
+  "level": "10",
+  "helm": "1",
+  "mail": "1",
+  "gear": "27",
+  "lanceSaves": "0",
+  "lanceSaved": "0"
+ }
+];
+    return Array.isArray(rows)?rows:[];
+  }catch(e){
+    if(e instanceof ReferenceError)return [];
+    throw e;
+  }
+}
+const jobs=["剑卫","御风者","法师","重卫","射手","枪士","守灯者"];
+const designs=[
+  ["赤羽长锋","青莲流光","玄龟折刃"],["逐风双镰","千叶浮轮","四象铜仪"],
+  ["白浪三叉","沧海月珠","冰晶魔眼"],["赤炭破城","熔星法槌","玄铁狮首"],
+  ["疾隼长弓","流月星弧","螳螂反曲"],["突雷长锥","紫电双戟","金鳞钩镰"],
+  ["燎原风灯","莲华天灯","金刚铜灯"]
+];
+const stylePlan=[3,1,2,1,2,3,2],emblemPlan=[2,1,3,0,3,1,0];
+const emblems=[
+  ["青叶","喝药多恢复 8 生命","#a5deb1"],
+  ["银月","完美化影多回 5 专注","#b6d6ff"],
+  ["金日","弹反多回 8 盾值","#ffd68f"],
+  ["紫星","蓄力施放返还 4 专注","#d7b6ff"],
+  ["烬凰","弹反与化影追击伤害 +4","#ffae94"]
+];
+const timings=["准时防御","预设失误"];
+const tiers=[2,3,4],tierNames={2:"困难",3:"噩梦",4:"归烬"},bossHP={2:2912,3:3024,4:3136};
+const acts=["守渡","逆潮","断帆","蚀月","归昼"];
+const colors=["#76a6e0","#62c9bd","#ed927a","#b49be1","#f6cc7f"];
+const outcome={WIN:"胜利",WIPE:"倒地",TIMEOUT:"超时"};
+const $=id=>document.getElementById(id);
+const num=v=>v==null || String(v).trim()==="" || !Number.isFinite(+v) || +v<0?null:+v;
+const dec=(v,digits=2)=>v==null?"—":Number(v).toFixed(digits);
+const hp=v=>/^\d+\/\d+$/.test(v)?String(v):"—";
+const left=v=>hp(v)==="—"?null:num(String(v).split("/")[0]);
+const dot=i=>'<i class="dot" style="--ink:'+colors[i]+'"></i>';
+// The six columns are keyed by condition. Sorting or missing rows cannot move a result to another group.
+const groups=[0,1].flatMap(mode=>tiers.map(tier=>({mode,tier})));
+const groupKey=(mode,tier)=>3*mode+tier-2;
+const slots=jobs.map(()=>Array(groups.length).fill(null));
+let duplicates=0;
+for(const r of records()){
+  if(!r || !/^[0-6]$/.test(r.weaponId) || !/^(true|false)$/i.test(r.imperfect) ||
+      !tiers.includes(+r.tier) || !Object.hasOwn(outcome,r.result) ||
+      r.chapter!=null && String(r.chapter)!=="7")continue;
+  const id=+r.weaponId,tier=+r.tier,mode=Number(String(r.imperfect).toLowerCase()==="true");
+  const key=groupKey(mode,tier);
+  if(slots[id][key]){duplicates++;continue;}
+  const t=num(r.seconds),dealt=num(r.dealt),mask=num(r.actMask);
+  const split=String(r.actSeconds0to4||"").split(",").map(num);
+  const timed=split.length===5 && split.every(n=>n!=null) && split.some(n=>n>0);
+  const style=[1,2,3].includes(num(r.style))?+r.style:stylePlan[id];
+  const emblem=Number.isInteger(num(r.emblem)) && num(r.emblem)<emblems.length?+r.emblem:emblemPlan[id];
+  const gearIssue=style!==stylePlan[id] || emblem!==emblemPlan[id] ||
+      [["level",10],["helm",1],["mail",1]].some(([field,expected])=>r[field]!=null && num(r[field])!==expected);
+  const act=num(r.act);
+  const last=Number.isInteger(act) && act<5?act:mask>0?Math.floor(Math.log2(mask)):null;
+  slots[id][key]={id,tier,mode,r,t,mask,split,timed,style,emblem,gearIssue,last,
+    win:r.result==="WIN",label:outcome[r.result],dps:t>0 && dealt!=null?dealt/t:null};
+}
+const measured=slots.flat().filter(Boolean);
+const scale=Math.ceil(Math.max(0,...measured.map(f=>f.t||0))/20)*20;
+const initial=groups.find(g=>slots.some(set=>set[groupKey(g.mode,g.tier)]))||groups[0];
+let mode=initial.mode,tier=initial.tier,focusAct=-1,job=0,metric=0;
+const fight=(id,d=tier,m=mode)=>slots[id][groupKey(m,d)];
+job=Math.max(0,jobs.findIndex((_,id)=>fight(id)));
+function loadout(id,f){
+  const style=f?.style??stylePlan[id], emblem=f?.emblem??emblemPlan[id];
+  const [badge,effect,color]=emblems[emblem];
+  const weapon=designs[id][style-1];
+  const bonus=style===1?(id===3?"普攻 +4":"普攻 +2"):style===2?(id===6?"光域 +2 秒":"蓄力 +8"):"追击 +7";
+  // Arsenal.jpg is the editor's 2680 x 2544 sheet. Read the weapon cell without the baked caption.
+  const cx=100*(595+580*style-275)/(2680-550);
+  const cy=100*(352+310*id-119)/(2544-238);
+  const plate='<span class="plate" aria-hidden="true" style="--cx:'+cx+'%;--cy:'+cy+'%"></span>';
+  return {plate,weapon,badge,effect,bonus,color};
+}
+function secondsOf(f,i){
+  if(!f?.timed)return "—";
+  if(f.mask!=null && !(f.mask & (1<<i)))return "未到";
+  if(f.mask==null && f.split[i]===0)return "—";
+  return dec(f.split[i]);
+}
+function result(f){
+  return f?'<span class="'+(f.win?'win':'loss')+'">'+f.label+'</span>':'<span class="muted">缺测</span>';
+}
+function bar(f){
+  if(!f?.t || !scale)return "";
+  const length=100*f.t/scale;
+  let html='<span class="bar'+(f.win?'':' down')+'" style="width:'+length+'%">';
+  if(f.timed){
+    f.split.forEach((v,i)=>{
+      if(v>0)html+='<i class="'+(focusAct!==-1 && i!==focusAct?'dim':'')+'" style="--ink:'+colors[i]+';--weight:'+v+'" title="'+acts[i]+' · '+dec(v)+' 秒"></i>';
+    });
+  }else html+='<i style="--ink:#98a4b1;--weight:1" title="缺少分幕计时"></i>';
+  return html+'</span>'+(f.win?'':'<i class="stop" style="left:'+length+'%"></i>');
+}
+
+function stats(d){
+  const group=slots.map((_,id)=>fight(id,d));
+  const complete=group.filter(Boolean);
+  const wins=complete.filter(f=>f.win);
+  const times=wins.filter(f=>f.t>0).map(f=>f.t).sort((a,b)=>a-b);
+  const mid=Math.floor(times.length/2);
+  const median=times.length?(times[mid]+times[Math.floor((times.length-1)/2)])/2:null;
+  let counts=complete.length===jobs.length?"":'缺测 '+(jobs.length-complete.length)+'　';
+  if(complete.length)counts+='通关用时中位数 <b>'+dec(median)+'</b>'+(median==null?'':' 秒');
+  else counts='等待结算记录';
+  const b=$("tier"+d);
+  const score=complete.length?wins.length:"—";
+  b.setAttribute("aria-pressed",tier===d);
+  b.setAttribute("aria-label",tierNames[d]+"，首领生命 "+bossHP[d]+"，已测 "+complete.length+" 场，通关 "+score+" 人");
+  const total=complete.length||'—';
+  b.innerHTML='<span><span class="name">'+tierNames[d]+'</span><span class="vitals">首领生命 '+bossHP[d]+'</span></span>'+
+    '<span class="wins">通关 <b>'+score+'</b><em>/ '+total+'</em></span>'+
+    '<span class="progress" aria-hidden="true">'+group.map((f,id)=>'<span title="'+jobs[id]+' · '+(f?f.label:'缺测')+'" class="'+(f?(f.win?'win':'loss'):'')+'"></span>').join("")+'</span>'+
+    '<span class="counts">'+counts+'</span>';
+}
+function detail(){
+  const chosen=fight(job), load=loadout(job,chosen), group=tiers.map(d=>fight(job,d));
+  const role=jobs[job];
+  $("profile").innerHTML=load.plate+'<div><h2>'+role+'</h2><small>'+load.weapon+' · '+load.badge+'饰章</small></div>';
+  $("perks").innerHTML='<span style="--glint:'+load.color+'">'+load.bonus+'</span>　'+load.effect+
+     (job===5?'<p class="sideInfo">单人弹反或极限闪避可获得雷护。漏防或破防时消耗，抵消部分伤害。</p>':'');
+  const t=$("comparison");
+  t.setAttribute("aria-label",role+"，"+timings[mode]+"，三档对比");
+  function selected(i){return tiers[i]===tier?' class="here"':'';}
+  function tr(label,read,cls=""){
+    return '<tr class="'+cls+'"><th scope="row">'+label+'</th>'+
+      group.map((f,i)=>'<td'+selected(i)+'>'+(f?(read(f)??"—"):"—")+'</td>').join("")+'</tr>';
+  }
+  function part(title){return '</tbody><tbody><tr><th class="section" colspan="4">'+title+'</th></tr>';}
+  function values(fields){
+    return fields.map(([key,name])=>tr(name,f=>num(f.r[key]))).join("");
+  }
+  let out='<thead><tr><th>'+timings[mode]+'</th>'+tiers.map((d,i)=>'<th scope="col"'+selected(i)+'>'+tierNames[d]+'</th>').join("")+'</tr></thead><tbody>';
+  out+=tr("结局",result,"result")+tr("时长（秒）",f=>dec(f.t))+
+    tr("自身余血",f=>hp(f.r.playerHP))+tr("首领余血",f=>hp(f.r.enemyHP))+
+    tr("有效秒伤",f=>dec(f.dps),"emphasis")+
+    values([["dealt","实际伤害"],["skills","技能施放"],["ripostes","反击"]]);
+  out+=part("守势与恢复");
+  out+=values([["taken","累计受伤"],["potions","喝药次数"],["healed","回复生命"],["opportunities","防御机会"]]);
+  out+=tr("提前 / 漏防",f=>(num(f.r.earlyInputs)??"—")+" / "+(num(f.r.intentionalMiss)??"—"));
+  out+=values([["parries","弹反"],["perfect","极限闪避"]]);
+  if(job===5){
+    out+=tr("雷护触发",f=>num(f.r.lanceSaves),"guard")+
+      tr("雷护减伤",f=>num(f.r.lanceSaved),"guard");
+  }
+  out+=part("分幕耗时（秒）");
+  out+=acts.map((act,i)=>tr('<span class="phaseLabel">'+dot(i)+act+'</span>',f=>secondsOf(f,i),focusAct===i?"focused":"")).join("");
+  t.innerHTML=out+'</tbody>';
+  let info='<strong>'+role+'</strong>';
+  if(!chosen)info+="该场缺测";
+  else if(focusAct!==-1){
+    const dur=secondsOf(chosen,focusAct);
+    info+=dot(focusAct)+acts[focusAct]+'<span><b>'+dur+'</b>'+(num(dur)==null?'':' 秒')+'</span>';
+    if(num(dur)!=null && chosen.t>0)info+='<span>占本场 <b>'+dec(100*chosen.split[focusAct]/chosen.t,1)+'%</b></span>';
+  }else{
+    if(chosen.last!=null && acts[chosen.last])info+='<span>'+(chosen.win?'通关':'止于')+' · '+acts[chosen.last]+'</span>';
+    info+='<span>首领余血 <b>'+hp(chosen.r.enemyHP)+'</b></span><span>喝药 <b>'+(num(chosen.r.potions)??'—')+'</b> 次</span>';
+    if(job===5)info+='<span>雷护减伤 <b>'+(num(chosen.r.lanceSaved)??"—")+'</b></span>';
+  }
+  $("readout").innerHTML=info;
+  const signature=["逆潮环","千帆斩","六道日轮","群灯坠","归昼"];
+  const casts=String(chosen?.r.casts15to19||"").split(",").map(num);
+  const block=$("casts");
+  block.hidden=casts.length!==5 || casts.some(v=>v==null);
+  block.innerHTML=block.hidden?"":'<h3>'+role+'这一场 · 守灯人五种招式的起手次数</h3><div class="spells">'+
+    signature.map((move,i)=>'<span class="spell" style="--image:url(Preview/Overture'+(i+15)+'.jpg)">'+move+'<b>'+casts[i]+'</b></span>').join("")+'</div>';
+}
+function paint(){
+  document.querySelectorAll("button[data-timing]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.timing===mode));
+  document.querySelectorAll("button[data-act]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.act===focusAct));
+  $("timingNote").textContent=mode===0?"按预定窗口防御，自动读取招式预警。":"每 8 次防御机会提前一次、漏防一次。";
+  $("boardTitle").innerHTML='五幕交锋<span>'+tierNames[tier]+' · '+timings[mode]+'</span>';
+  tiers.forEach(stats);
+  jobs.forEach((role,id)=>{
+    const b=$("job"+id),f=fight(id),load=loadout(id,f);
+    b.setAttribute("aria-pressed",id===job);
+    const life=left(f?.r.playerHP);
+    const label=[role,load.weapon,load.badge+"饰章",f?f.label:"缺测"];
+    if(f){
+      label.push(dec(f.t)+" 秒","自身余血 "+(life??"—"),"有效秒伤 "+dec(f.dps));
+      if(f.timed)label.push(...acts.map((a,i)=>a+" "+secondsOf(f,i)));
+    }
+    b.setAttribute("aria-label",label.join("，"));
+    b.innerHTML='<span class="who">'+load.plate+'<span><strong>'+role+'</strong><span class="sigil" style="--glint:'+load.color+'">'+load.badge+'</span><small>'+load.weapon+'</small></span></span>'+
+       '<span class="plot">'+bar(f)+'</span><span class="duration"><small>'+result(f)+'</small>'+dec(f?.t)+'</span>'+
+       '<span class="life'+(life===0?' loss':'')+'">'+(life??"—")+'</span>'+
+       '<span class="dps">'+dec(f?.dps,1)+'</span>';
+  });
+  detail();
+  markSlot();
+}
+const metrics=[
+  {name:"通关用时",read:f=>f.win && f.t>0?f.t:null,digits:2,tip:"只列通关秒数。倒地和超时保留结局标记，点击可查看坚持时长。"},
+  {name:"自身余血",read:f=>left(f.r.playerHP),digits:0,tip:"角色结算时的实际生命值，含喝药回复。"},
+  {name:"首领余血",read:f=>left(f.r.enemyHP),digits:0,tip:"首领结算时的剩余生命。不同难度的初始生命不同。"},
+  {name:"有效秒伤",read:f=>f.dps,digits:1,tip:"含未通关场次，按打掉的生命和实际战斗时长计算。"},
+  {name:"累计受伤",read:f=>num(f.r.taken),digits:0,tip:"记录累计扣除的生命，喝药回复另计。"},
+  {name:"喝药",read:f=>num(f.r.potions),digits:0,tip:"记录实际消耗的药瓶数。"},
+  {name:"弹反",read:f=>num(f.r.parries),digits:0,tip:"记录弹反次数，整场防御机会数见职业详情。"},
+  {name:"极限闪避",read:f=>num(f.r.perfect),digits:0,tip:"记录极限闪避次数，提前出手与漏防单列在职业详情。"}
+];
+function markSlot(){
+  $("overview").querySelectorAll("button").forEach(b=>{
+    b.setAttribute("aria-pressed",+b.dataset.id===job && +b.dataset.group===groupKey(mode,tier));
+  });
+}
+function matrix(){
+  const spec=metrics[metric];
+  document.querySelectorAll("button[data-metric]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.metric===metric));
+  const peak=Math.max(0,...measured.map(f=>spec.read(f)??0));
+  let head='<thead><tr><th rowspan="2" scope="col">职业</th>'+
+    timings.map(name=>'<th class="timing" colspan="3" scope="colgroup">'+name+'</th>').join("")+'</tr><tr>'+
+    groups.map((g,k)=>'<th scope="col"'+(k===3?' class="division"':'')+'>'+tierNames[g.tier]+'</th>').join("")+'</tr></thead>';
+  let body=jobs.map((role,id)=>{
+    const buttons=slots[id].map((f,key)=>{
+      const g=groups[key],value=f?spec.read(f):null;
+      const hint=[role,timings[g.mode],tierNames[g.tier],f?f.label:"缺测"];
+      if(f && value!=null)hint.push(spec.name+" "+dec(value,spec.digits));
+      if(f && !f.win)hint.push("坚持 "+dec(f.t)+" 秒");
+      const text=hint.join("，"),tag=!f?'missing':f.win?'win':'loss';
+      const flag=f && !f.win?(value==null?f.label:'<em>'+(f.r.result==="WIPE"?"倒":"超")+'</em>'):"";
+      const number=(!f || (!f.win && value==null))?"":dec(value,spec.digits);
+      const bar=value>0 && peak>0?'<i style="--value:'+(100*value/peak)+'%"></i>':'';
+      return '<td><button type="button" class="'+tag+'" data-id="'+id+'" data-group="'+key+'" title="'+text+
+        '" aria-label="'+text+'">'+bar+(f?flag+number:"—")+'</button></td>';
+    }).join("");
+    return '<tr><th scope="row">'+role+'<small>'+loadout(id).weapon+'</small></th>'+buttons+'</tr>';
+  }).join("");
+  $("overview").innerHTML=head+'<tbody>'+body+'</tbody>';
+  $("matrixHelp").textContent=spec.tip+" 绿色为通关，红色为倒地或超时，横线表示缺测。点击任意格查看该场记录。";
+  markSlot();
+}
+function jump(el,position="start"){
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:position,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
+function button(parent,label){
+  const b=document.createElement("button");
+  b.type="button"; b.innerHTML=label; $(parent).append(b); return b;
+}
+document.querySelectorAll("button[data-timing]").forEach(b=>{
+  b.onclick=()=>{mode=+b.dataset.timing;paint()};
+});
+tiers.forEach(d=>{
+  const b=button("tiers","");
+  b.className="tier"; b.dataset.tier=d;b.id="tier"+d;
+  b.onclick=()=>{tier=d;paint()};
+});
+jobs.forEach((role,id)=>{
+  const b=button("chart","");
+  b.className="column choice";b.id="job"+id;b.dataset.job=id;
+  b.onclick=()=>{
+    job=id;paint();
+    if(matchMedia("(max-width:1000px)").matches)jump($("detail"));
+  };
+});
+["全部",...acts].forEach((a,i)=>{
+  const b=button("legend",(i?dot(i-1):"")+a);
+  b.dataset.act=i-1;
+  b.onclick=()=>{focusAct=focusAct===i-1?-1:i-1;paint()};
+});
+metrics.forEach((spec,i)=>{
+  const b=button("views",spec.name); b.dataset.metric=i;
+  b.onclick=()=>{metric=i;matrix()};
+});
+$("overview").onclick=e=>{
+  const b=e.target.closest("button");
+  if(!b)return;
+  const g=groups[+b.dataset.group];
+  job=+b.dataset.id;tier=g.tier;mode=g.mode;focusAct=-1;paint();
+  if(matchMedia("(max-width:1000px)").matches)jump($("detail"));
+  else jump($("job"+job),"center");
+};
+$("ticks").innerHTML=scale?[0,1,2,3,4].map(n=>'<i style="left:'+n*25+'%">'+n*scale/4+(n===4?'s':'')+'</i>').join(""):"";
+$("back").onclick=()=>jump($("job"+job),"center");
+$("home").onclick=()=>{document.querySelector('[data-timing="'+mode+'"]').focus({preventScroll:true});window.scrollTo(0,0)};
+$("coverage").textContent="已记录 "+measured.length+" / "+slots.flat().length+" 场";
+const warnings=[];
+if(duplicates)warnings.push("发现 "+duplicates+" 条重复记录，每组只展示首条结算。");
+if(measured.some(f=>f.gearIssue))warnings.push("部分配装与预设不同，请以实际结算记录为准。");
+if(warnings.length){$("warning").hidden=false;$("warning").textContent=warnings.join(" ");}
+document.querySelector(".jump").onclick=e=>{e.preventDefault();$("matrix").scrollIntoView({block:"start"})};
+matrix();paint();
+</script>
+</body>
+</html>

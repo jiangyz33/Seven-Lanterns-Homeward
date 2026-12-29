@@ -1,0 +1,20 @@
+--- a/Assets/Dawn/Editor/DawnPlay.Duel.cs
++++ b/Assets/Dawn/Editor/DawnPlay.Duel.cs
+@@ -79,7 +79,7 @@
+         for(int c=duelChapter;c<=duelEnd;c++)legs[c]=31|(c==7?511<<10:0);
+         logbook.SetProgramVariable("saved",legs);
+         duelBegin=EditorApplication.timeSinceStartup;
+-        Debug.Log($"DAWN DUEL RUN {duelChapter}..{duelEnd} solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect={imperfect} timeScale={Time.timeScale}");
++        Debug.Log($"DAWN DUEL RUN {duelChapter}..{duelEnd} solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; cycle=6 imperfect={imperfect} timeScale={Time.timeScale}");
+         wait=Time.time+.65f;
+     }
+     static void DuelStep()
+@@ -382,7 +382,7 @@
+                 if(d.decision!=serial)
+                 {
+                     d.decision=serial;
+-                    d.response=imperfect?d.opportunities%4:0;
++                    d.response=imperfect?d.opportunities%6:0;
+                     d.opportunities++;
+                 }
+                 if(d.response==2)
