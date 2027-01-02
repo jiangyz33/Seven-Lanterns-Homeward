@@ -1,0 +1,737 @@
+[
+  {
+    "name": "B1_缠根鹿王.glb",
+    "triangles": 26660,
+    "vertices": 17861,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "B2_裂翼石鹫.glb",
+    "triangles": 31348,
+    "vertices": 20033,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "B3_深铃水母.glb",
+    "triangles": 30694,
+    "vertices": 20280,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "B4_废炉巨匠.glb",
+    "triangles": 29400,
+    "vertices": 20034,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "B5_无面舞者.glb",
+    "triangles": 27470,
+    "vertices": 18043,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "B6_断翼雷使.glb",
+    "triangles": 23490,
+    "vertices": 16037,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "B7_最后的守灯人.glb",
+    "triangles": 33614,
+    "vertices": 20499,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "F1_枝偶.glb",
+    "triangles": 16372,
+    "vertices": 18010,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "F2_孢囊.glb",
+    "triangles": 11272,
+    "vertices": 9307,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "F3_树壳守卫.glb",
+    "triangles": 18990,
+    "vertices": 20059,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "F4_孢囊.glb",
+    "triangles": 11350,
+    "vertices": 9344,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "F5_苔甲兽.glb",
+    "triangles": 15502,
+    "vertices": 13948,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "F7_枝偶.glb",
+    "triangles": 17330,
+    "vertices": 18513,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 3,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/2"
+      }
+    ]
+  },
+  {
+    "name": "N0_衔火狐.glb",
+    "triangles": 7474,
+    "vertices": 4617,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N1_风弦鸢.glb",
+    "triangles": 7866,
+    "vertices": 4742,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N2_织潮伞.glb",
+    "triangles": 10518,
+    "vertices": 6868,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N3_铜甲狮.glb",
+    "triangles": 12868,
+    "vertices": 7097,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N4_镜刃蝶.glb",
+    "triangles": 10344,
+    "vertices": 6622,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N5_催阵鼓.glb",
+    "triangles": 9040,
+    "vertices": 8015,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "N6_噬灯螭.glb",
+    "triangles": 13576,
+    "vertices": 7648,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      }
+    ]
+  },
+  {
+    "name": "S20_碎石矿偶.glb",
+    "triangles": 9884,
+    "vertices": 7054,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S21_风翼哨鸟.glb",
+    "triangles": 7482,
+    "vertices": 6425,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S22_巡矿卫长.glb",
+    "triangles": 16270,
+    "vertices": 13285,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S30_潮壳蟹.glb",
+    "triangles": 7676,
+    "vertices": 5828,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S31_雾泡灵.glb",
+    "triangles": 7282,
+    "vertices": 6237,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S32_潮闸守卫.glb",
+    "triangles": 18340,
+    "vertices": 13312,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S40_炉渣团.glb",
+    "triangles": 6948,
+    "vertices": 5186,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S41_炉口机关.glb",
+    "triangles": 10124,
+    "vertices": 8190,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S42_熔铠监工.glb",
+    "triangles": 15382,
+    "vertices": 11979,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S50_面具剑客.glb",
+    "triangles": 9984,
+    "vertices": 7092,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S51_影犬.glb",
+    "triangles": 8452,
+    "vertices": 6062,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S52_镜中剑客.glb",
+    "triangles": 17320,
+    "vertices": 12856,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S60_带电守卫.glb",
+    "triangles": 9224,
+    "vertices": 6672,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S61_导电珠.glb",
+    "triangles": 6578,
+    "vertices": 6603,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S62_追雷骑士.glb",
+    "triangles": 15716,
+    "vertices": 11892,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S70_失色铆甲兵.glb",
+    "triangles": 9942,
+    "vertices": 7113,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S71_失色导电珠.glb",
+    "triangles": 7172,
+    "vertices": 7101,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "S72_守灯残像.glb",
+    "triangles": 17002,
+    "vertices": 14067,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      }
+    ]
+  },
+  {
+    "name": "七灯归途-守护者全员.glb",
+    "triangles": 565956,
+    "vertices": 424531,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 3,
+    "hints": 0,
+    "messages": [
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/0"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/1"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1254x1254.",
+        "severity": 2,
+        "pointer": "/images/2"
+      }
+    ]
+  }
+]

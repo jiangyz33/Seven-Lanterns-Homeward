@@ -153,7 +153,6 @@ public static partial class Places
         Light(b,g,p,1.15f);
         b.Ring(Brass,p+Up*1.24f,.572f,.04f,18,true);
         Tag(b,22,p+Up*.935f,P(1.31f,1.91f,1.14f),"返回余灯驿");
-        Name(b,p+Up*2.26f,"归 驿",1.14f,yaw);
     }
     static void ForestApproach(Transform tr){
         var b=new Batch(tr,"林间驿站 · 断桥南台");var g=Glow(b);
@@ -192,7 +191,7 @@ public static partial class Places
         down.Box(Soot,P(3.59f,.181f,71.3f),1.87f,.052f,1.89f);
         for(int j=0;j<4;j++)down.Box(Cedar,P(3.59f,.213f,70.62f+j*.43f),1.43f,.06f,.142f);
         light.Ring(Turquoise,P(3.59f,.26f,71.3f),.75f,.022f);
-        Name(down,P(3.609f,1.15f,71.3f),"下至根道",1.57f);
+        for(int j=-1;j<=1;j+=2)light.Bar(Cream,P(3.61f,.285f,71.6f),P(3.61f+j*.37f,.285f,71.18f),.024f);
         Tag(down,35,P(3.609f,.745f,71.3f),P(2.26f,1.84f,2.24f),"沿底梯进入根道");
         light.Flush();down.Flush();
         b.Flush();g.Flush();
@@ -294,7 +293,7 @@ public static partial class Places
         b.Pipe(Bark,P(-13,6.15f,82),P(-16,3.11f,86),.376f,.44f);
         Tree(b,P(-17.92f,.12f,86),11,1.24f,true);
         Anvil(b,g,P(2.5f,0,90),31);
-        Name(b,P(2.45f,2.05f,90.47f),"荆 棘 锻 台",1.98f);
+        for(int s=-1;s<=1;s+=2)b.Bar(Brass,P(3.875f,2.13f,90+s*.697f),P(3.875f,3.73f,90+s*.697f),.025f);
         for(int s=-1;s<=1;s+=2){
             b.Drum(Beam,P(2.53f+s*2,0,91),.197f,.148f,3.72f);
             Light(b,g,P(2.53f+s*1.647f,0,90.54f),.81f);
@@ -328,6 +327,10 @@ public static partial class Places
         var deck=Part(9,tr,"桥板 · 锁定状态");
         deck.Block(P(0,-.17f,77),P(4.22f,.34f,8.07f));
         Fence(deck,-2.05f,73,-2.05f,81);Fence(deck,2.05f,73,2.05f,81);
+        // After the pin drops there is no cuttable knot on the hinge.
+        deck.Pipe(Pine,P(2.32f,1.83f,81.37f),P(1.58f,.18f,81.12f),.083f);
+        deck.Pipe(Brass,P(1.58f,.18f,81.12f),P(-1.65f,.18f,81.12f),.073f);
+        for(int s=-1;s<=1;s+=2)deck.Drum(Gold,P(s*1.6f,.189f,81.12f),.126f,.153f,.155f,8);
         deck.Flush();
         var fence=Part(10,tr,"岸边 · 保险链");
         // Until the span is locked, the bonus alcove has a fixed exit to the
@@ -372,7 +375,6 @@ public static partial class Places
         b.Box(Cedar,P(5.147f,1.158f,85.64f),.18f,2.312f,.192f);
         b.Box(Beam,P(4.865f,2.19f,85.64f),1.424f,.184f,.187f);
         Tag(b,29,P(4.724f,1.25f,85.61f),P(1.168f,1.768f,1.24f),"复位铃 · 重新长藤");
-        Name(b,P(4.724f,2.56f,85.61f),"复位铃",1.051f,90);
         var hid=Part(11,tr,"歪桥 · 露出的树洞");var glow=Glow(hid);
         hid.Ring(Bark,P(3.84f,1.08f,81.28f),1.06f,.28f,16,true);
         hid.Box(Soot,P(3.84f,1.08f,81.23f),1.84f,1.82f,.126f);
@@ -412,7 +414,6 @@ public static partial class Places
         }
         for(int s=-1;s<=1;s+=2)b.Box(Cedar,P(s*.712f,-2.17f,71.53f),.164f,3.56f,.19f);
         Tag(b,36,P(0,-2.87f,71.99f),P(1.83f,2.18f,.92f),"攀回断桥南台");
-        Name(b,P(0,-1.72f,71.73f),"南台",.69f,180);
         b.Pipe(Bark,P(1.77f,-4.05f,72.41f),P(1.14f,-.65f,75.23f),.429f,.179f);
         b.Pipe(Bark,P(1.14f,-.65f,75.23f),P(-2.33f,-1.22f,76.12f),.207f,.24f);
         Light(b,g,P(-1.69f,-4,73.01f),.88f);
@@ -425,7 +426,8 @@ public static partial class Places
         b.Box(Beam,P(-7.19f,-2.99f,76.77f),.121f,2.01f,.24f);
         Tag(b,29,P(-6.71f,-2.97f,76.77f),P(1.23f,1.35f,1.21f),"复位铃 · 让桥藤重新生长");
         var chart=Part(26,tr,"六岸修船图");var shimmer=Glow(chart);
-        chart.Box(Beam,P(-3.89f,-3.682f,76.19f),1.79f,.621f,1.072f);
+        b.Box(Beam,P(-3.89f,-3.682f,76.19f),1.79f,.621f,1.072f);
+        b.Box(Cedar,P(-3.89f,-3.365f,76.19f),1.68f,.027f,.987f);
         chart.Box(Cream,P(-3.89f,-3.35f,76.19f),1.431f,.04f,.827f);
         for(int i=-1;i<=1;i+=2)chart.Bar(Brass,P(-3.89f+i*.72f,-3.31f,75.635f),P(-3.89f+i*.72f,-3.31f,76.769f),.111f);
         // The ribs and six brass nail marks on the drawing echo the hatch at camp.
@@ -447,7 +449,7 @@ public static partial class Places
         chart.Box(Red,hull+P(.515f,0,.279f),.118f,.016f,.122f);
         chart.Box(Cream,hull+P(.515f,.014f,.279f),.054f,.014f,.054f,45);
         shimmer.Stone(Gold,P(-3.89f,-2.83f,76.19f),.13f,.24f,.11f);
-        Tag(chart,34,P(-3.89f,-3.01f,76.19f),P(1.95f,1.61f,1.31f),"拾取 · 船工修理图");
+        Tag(chart,34,P(-3.89f,-3.01f,76.19f),P(1.95f,1.61f,1.31f),"收藏 · 船工修理图");
         chart.Flush();shimmer.Flush();
         var rope=Part(14,tr,"掩体 · 封枝");
         Knot(rope,P(1.76f,-2.69f,75.76f),37,"放下枝条 · 隔断孢子",P(1.07f,-.67f,75.38f),P(2.11f,-4.02f,75.59f));
@@ -465,6 +467,16 @@ public static partial class Places
             g.Bar(0xffb753,p,p+P(0,.77f,(j%2==0?.46f:-.46f)),.047f);
         }
         Tag(b,38,P(11.083f,-2.66f,77.97f),P(1.03f,2.381f,2.512f),"轻敲空铃室的裂墙");
+        // Follow the turquoise floor marks from the foot of the ladder to
+        // the ramp. The west alcove holds the optional drawing.
+        for(int j=0;j<8;j++)
+        {
+            Vector3 p=j<2?P(.21f,-3.955f,74.71f+j*1.16f):P(1.73f+(j-2)*1.356f,-3.955f,76.24f);
+            Vector3 along=j==0?Z:j==1?(X+Z).normalized:X;
+            Vector3 across=Vector3.Cross(Up,along);
+            for(int s=-1;s<=1;s+=2)g.Bar(Turquoise,p+along*.14f,p-along*.075f+across*(s*.161f),.029f);
+        }
+        Forge.TraceAt(b.root,b.root.TransformPoint(b.At(P(8.91f,-2.64f,75.56f))),1,"木坡");
         // The ramp rises east of the forge. Actual surface and rendered slope
         // share the same normal, leaving no stair edges for seated locomotion.
         float tilt=-Mathf.Atan2(4,7.5f)*Mathf.Rad2Deg;
@@ -504,10 +516,11 @@ public static partial class Places
         var gate=Part(16,tr,"近道 · 反锁");
         for(int j=0;j<9;j++)gate.Box(WoodTone(),P(6,1.5f,88.54f+.373f*j),.242f,3,.367f);
         gate.Box(Brass,P(6.146f,1.34f,90),.109f,.264f,3.35f);
-        gate.Ring(Gold,P(6.25f,1.29f,90),.242f,.048f,14,true);
+        gate.Push(P(6.25f,1.29f,90),-90);
+        gate.Ring(Gold,P(),.242f,.048f,14,true);
+        gate.Pop();
         gate.Block(P(6,1.55f,90),P(.317f,3.1f,3.54f));
         Tag(gate,39,P(6.28f,1.26f,90),P(.62f,2.456f,3.522f),"推开返回荆棘锻台的门");
-        Name(gate,P(6.231f,2.02f,90),"锻 台 捷 径",1.88f,-90);
         gate.Flush();
         b.Box(Red,P(6,3.27f,90),.34f,.41f,4.5f);
         for(int s=-1;s<=1;s+=2)b.Box(Beam,P(6,1.6f,90+s*1.759f),.376f,3.2f,.26f);
@@ -519,7 +532,6 @@ public static partial class Places
         g.Ring(Cream,altar+Up*.982f,.521f,.015f);
         for(int j=0;j<11;j++)g.Stone(j%2==0?Cream:Turquoise,altar+Up*R(1.04f,1.57f)+Turn(j*137f)*.337f,.032f,.071f,.042f);
         Tag(b,40,altar+Up*1.06f,P(1.74f,1.77f,1.742f),"圣泉 · 休息并记录");
-        Name(b,altar+Up*1.945f,"钟下圣所",1.521f,16);
         Gate(b,g,P(14,0,102.322f),4.86f,5.04f);
         b.Box(Beam,P(14,4.31f,102),2.92f,.625f,.153f);
         Name(b,P(14,4.31f,101.912f),"鹿 王 庭 院",2.61f);
@@ -536,7 +548,6 @@ public static partial class Places
             }
         }
         Tag(door,41,P(14,1.605f,102.18f),P(4.615f,3.5f,.601f),"推门 · 挑战缠根鹿王");
-        Name(door,P(14,1.944f,102.099f),"触门应战",1.47f);
         door.Flush();
         Leaves(b,P(14,0,94.86f),6.5f,7.2f,267);
         b.Flush();g.Flush();
@@ -601,7 +612,6 @@ public static partial class Places
         b.Drum(Brass,altar,1.27f,1.056f,.317f);
         Light(b,g,altar+Up*.32f,1.68f,false,false);
         Tag(b,45,altar+Up*1.485f,P(2.24f,3.215f,2.21f),"点亮森灯");
-        Name(b,altar+Up*3.668f,"森 灯",1.265f);
         var closed=Part(17,tr,"森灯 · 根系封印");
         Tangle(closed,altar-Z*.916f,2.691f,2.452f);
         closed.Flush();

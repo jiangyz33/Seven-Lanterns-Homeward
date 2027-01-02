@@ -61,8 +61,9 @@ public static class FoeProof
             Require(f && f.q==q && all[f.id]==f && f.gameObject.activeInHierarchy,"索引或运行引用");
             Require(f.rig && f.head && f.heart && f.trunk && f.head.IsChildOf(f.trunk),"骨架 "+f.id);
             Require(f.voice && f.sounds.Length==4 && Array.TrueForAll(f.sounds,c=>c && c.samples>0),"声部 "+f.id);
-            Require(f.timers.Length==3 && f.warnings.Length==3,"预警数量 "+f.id);
-            for(int i=0;i<3;i++)
+            int shapes=f.id==2 || f.id==4 ? 5 : f.id==3 || f.id==5 ? 4 : 3;
+            Require(f.timers.Length==shapes && f.warnings.Length==shapes,"预警数量 "+f.id);
+            for(int i=0;i<shapes;i++)
             {
                 var w=f.warnings[i];
                 Require(w && !w.gameObject.activeSelf && f.timers[i].parent==w,"预警初态 "+f.id);

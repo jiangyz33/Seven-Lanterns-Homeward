@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>守护者工坊 · 七灯归途</title>
+<style>/*styles*/</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <defs>
+  <symbol id="lantern" viewBox="0 0 40 56">
+   <g stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round">
+    <path d="M20 1v4l8 5h4v4H8v-4h4l8-5M11 14l-6 7v10l6 7h18l6-7V21l-6-7M17 14l-4 7v10l4 7m6-24 4 7v10l-4 7M8 38v4h24v-4m-12 4v11m-4-8v5m8-5v5"/>
+    <path d="M5 21h8m14 0h8M5 31h8m14 0h8M10 10h20"/>
+   </g><path d="m20 17 4 9-4 9-4-9Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="mesh" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10m0-20v10m-9 5 9-5 9 5"/></symbol>
+  <symbol id="windIcon" viewBox="0 0 24 24"><path d="M2 9h10a3 3 0 1 0-3-3M4 12h15a2.5 2.5 0 1 0-2.5-2.5M2 15h10a3 3 0 1 1-3 3"/></symbol>
+  <symbol id="spin" viewBox="0 0 24 24"><path d="M12 6C6 6 2 8 2 12s5 6 10 6 10-2 10-6q0-2-2-3M9 3l4 3-4 3M12 11v3"/></symbol>
+  <symbol id="resetArt" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></symbol>
+  <symbol id="lens" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5m-5-3a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2m13-6a5.4 5.4 0 1 1-10-4 5.4 5.4 0 1 1 10 4Z"/></symbol>
+  <symbol id="detail" viewBox="0 0 24 24"><path d="M12 3v18C9 18 5 18 2 18V3c5 0 7 .4 10 3 3-2.6 5-3 10-3v15c-3 0-7 0-10 3"/></symbol>
+ </defs>
+</svg>
+<main>
+ <section id="show" aria-label="展台">
+  <header>
+   <div class="mark"><svg aria-hidden="true"><use href="#lantern"/></svg><div><span>七灯归途</span><h1>守护者工坊</h1></div></div>
+   <div id="mode" class="seg" aria-label="观看方式">
+    <button data-kind="model" aria-pressed="true"><svg class="icon"><use href="#mesh"/></svg><span>立体<span class="detail">模型</span></span></button>
+    <button data-kind="photo" aria-label="模型棚拍" title="Unity 棚拍 · 1 到 5 切换角度" aria-pressed="false"><svg class="icon"><use href="#lens"/></svg><span><span class="detail">模型</span>棚拍</span></button>
+    <button data-kind="place" aria-pressed="false" title="关卡实景 · G" aria-label="关卡实景">
+     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 18 6-11 6 11m-5 0 7-12 6 12ZM2 21h20"/><circle cx="5" cy="4" r="1.45"/></svg><span><span class="detail">关卡</span>实景</span>
+    </button>
+   </div>
+   <div class="actions">
+    <button id="try" class="lite" title="近战视角" aria-label="查看近战视角对比">
+     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7ZM15 20l5-5m-1 4 3 3M3 21l3-3M4 15l5 5M7 17l3-3m5-8 3-2 3-1-1 4-4 4"/></svg>
+     <span>实战</span>
+    </button>
+    <button id="help" class="lite" aria-label="查看操作和数据说明"><svg class="icon"><use href="#detail"/></svg><span>说明</span></button>
+   </div>
+  </header>
+  <div id="viewer">
+   <div class="dial" aria-hidden="true">
+    <svg viewBox="0 0 600 600" fill="none"><defs><g id="jewel"><path d="m300 17 4 10-4 10-4-10Z"/><path d="M300 0v13M300 41v10"/></g></defs>
+     <g stroke="currentColor"><circle cx="300" cy="300" r="266" stroke-dasharray="1.05 11.98" stroke-width="5"/>
+      <circle cx="300" cy="300" r="273" opacity=".5"/><circle cx="300" cy="300" r="285" opacity=".46" stroke-dasharray="215.84 8" transform="rotate(0.8 300 300)"/>
+      <path d="M31 300a269 269 0 0 1 538 0M31 300a269 269 0 0 0 538 0" opacity=".27" stroke-dasharray="121 20"/>
+      <use href="#jewel"/><use href="#jewel" transform="rotate(45 300 300)"/><use href="#jewel" transform="rotate(90 300 300)"/><use href="#jewel" transform="rotate(135 300 300)"/>
+      <use href="#jewel" transform="rotate(180 300 300)"/><use href="#jewel" transform="rotate(225 300 300)"/><use href="#jewel" transform="rotate(270 300 300)"/><use href="#jewel" transform="rotate(315 300 300)"/>
+     </g>
+    </svg>
+   </div>
+   <div id="stage" role="group" aria-label="拖动转动模型，滚轮或双指缩放，双击复位" tabindex="0">
+    <canvas id="scene" aria-label="守护者模型"></canvas>
+    <div id="photos" hidden><div><img alt="旧版渲染" id="oldImage"></div><div><img alt="新版渲染" id="newImage"></div></div>
+    <div id="swipe" hidden><div><span>旧</span><span>新</span></div><input type="range" min="0" max="100" value="50" id="divider" aria-label="左右拖动对比新旧模型"></div>
+    <div id="status" role="status">正在取出第一件藏品…</div>
+   </div>
+   <div id="nameplate"><span id="smallTitle"></span><div id="place"></div></div>
+   <div class="rail">
+    <button id="reset" title="复位 · R"><svg class="icon"><use href="#resetArt"/></svg><span>复位</span></button>
+    <button id="rotate" title="转台 · 空格" aria-pressed="false"><svg class="icon"><use href="#spin"/></svg><span>转台</span></button>
+    <button id="sway" title="播放或暂停摆动 · M" aria-pressed="false" hidden><svg class="icon"><use href="#windIcon"/></svg><span>摆动</span></button>
+    <button id="line" title="线框 · W" aria-pressed="false"><svg class="icon"><use href="#mesh"/></svg><span>线框</span></button>
+    <button id="light" title="切换侧光 · L" aria-pressed="false"><svg class="icon"><use href="#sun"/></svg><span>侧光</span></button>
+   </div>
+   <div id="angles" aria-label="观察角度">
+    <button data-deg="0">正面</button><button data-deg="36">斜前</button><button data-deg="90">侧面</button><button data-deg="138">斜后</button><button data-deg="180">背面</button>
+   </div>
+   <div id="once" hidden><span>Unity</span> 同机位拍摄</div>
+   <div class="versions" aria-label="切换版本">
+    <button data-style="old">旧版</button><button data-style="split">对照</button><button data-style="new" aria-pressed="true">新版</button>
+   </div>
+  </div>
+  <div id="notes">
+   <div class="caption">
+    <div class="heading"><h2 id="name" aria-live="polite"></h2><span id="theme"></span></div>
+    <p id="note"></p>
+   </div>
+   <div class="tally">
+    <strong id="quantity"></strong>
+    <div><span id="triangle"></span> 三角面</div>
+    <div><span id="vertices"></span> 顶点</div>
+   </div>
+  </div>
+  <div id="bottom">
+   <span id="hint">拖动旋转　·　滚轮缩放　·　右键平移</span>
+   <span id="source">网页布光预览</span>
+  </div>
+ </section>
+ <aside aria-label="怪物目录">
+  <div class="top"><h2>百相录</h2><span>共三十八像</span></div>
+  <nav aria-label="分册">
+   <button data-group="B" aria-pressed="true">首领</button>
+   <button data-group="F">林庭</button>
+   <button data-group="S">六境</button>
+   <button data-group="N">夜巡</button>
+  </nav>
+  <div id="shelf" aria-label="选择角色"></div>
+  <div id="paging">
+   <button id="prev" aria-label="上一位" title="上一位"><svg class="icon"><use href="#arrow"/></svg></button>
+   <output id="page">01 / 38</output>
+   <button id="next" aria-label="下一位" title="下一位"><svg class="icon"><use href="#arrow"/></svg></button>
+  </div>
+ </aside>
+</main>
+<dialog id="info" aria-labelledby="about">
+ <div class="panel">
+  <button id="close" aria-label="关闭说明"><svg class="icon"><use href="#cross"/></svg></button>
+  <h2 id="about">观像小记</h2>
+  <p>想看厚度，先切到侧面，再点「对照」。从中间拖动金线，左边是旧版，右边是新版。点击「侧光」可以看清起伏和接缝。</p>
+  <p>七位首领、两种孢囊、衔火狐与噬灯螭支持「摆动」。按 M 播放或停住局部动作，按 R 还原。试着绕到鹿王侧面看铜铃，或看水母每根触须如何带动末梢。</p>
+  <h3>操作</h3>
+  <p>按 G 看这位守护者在关卡里的样子，左右拖动金线比较新旧造型。再按 G 返回。同一角色会保留刚才的角度和放大位置。</p>
+  <p>按住左键旋转，右键或按住 Shift 拖动平移。滚轮缩放，双击复位。触屏可用两指捏合、平移。Unity 图片放大后可单指平移。</p>
+  <p>← → 切换角色　1 至 5 切角度　C 对照<br>W 线框　L 侧光　R 复位　空格 转台</p>
+  <h3>贴近战斗</h3>
+  <p>打开「实战」查看十六组第一视角对照。移动分界线，或在下方点「调整前」「调整后」。每一组都标明了拍摄条件。</p>
+  <h3>看哪一种画面</h3>
+  <p>立体模型读取世界里同一批顶点、三角面、法线和纹样，使用网页预览布光。线框按真实三角边绘制。立体预览会隐藏脚下的投影，便于从下方检查模型。</p>
+  <p>「棚拍」把角色放在素色背景前，提供五个角度。「实景」把角色放回关卡，使用场景里的材质、光照和粒子。两组都在 Unity 编辑器里拍摄，使用相同的镜头和姿势，时间固定。原始 JPEG 存放在工程的「守护者工坊原件」压缩包里，网页使用同尺寸 WebP。</p>
+  <p>数据按角色的模型网格统计。林庭原有的脚下阴影也在网格清单里。六境和夜航新增的独立地面阴影只在关卡实景中出现，每处另计 2 个三角面和 4 个顶点。枝偶与孢囊各有两款。六境收录第二至第七关的十八个普通敌人和精英造型。三十八像不会同时出场。</p>
+  <details><summary>字体授权</summary><pre>%%ofl%%</pre></details>
+ </div>
+</dialog>
+<dialog id="field" aria-labelledby="fieldTitle">
+ <div class="fieldIn">
+  <div class="fieldHead">
+   <h2 id="fieldTitle">近战视角</h2>
+   <span>Unity ClientSim　/　第一视角</span>
+   <button id="fieldClose" aria-label="关闭实战对照"><svg class="icon"><use href="#cross"/></svg></button>
+  </div>
+  <div id="takes" role="group" aria-label="战斗镜头">
+   <button data-take="0">鹿王</button>
+   <button data-take="1" aria-label="铜甲狮" title="铜甲狮">甲狮</button>
+   <button data-take="2" aria-label="衔火狐" title="衔火狐">火狐</button>
+   <button data-take="3" aria-label="镜刃蝶" title="镜刃蝶">镜蝶</button>
+   <button data-take="4">矿卫</button>
+   <button data-take="5">雷骑</button>
+   <button data-take="6">石鹫</button>
+   <button data-take="7">舞者</button>
+   <button data-take="8">雷使</button>
+   <button data-take="9">破架</button>
+   <button data-take="10">剑影</button>
+   <button data-take="11">舞影</button>
+   <button data-take="12">落灯</button>
+   <button data-take="13">光帆</button>
+   <button data-take="14">灯笼</button>
+   <button data-take="15">日轮</button>
+  </div>
+  <div id="fieldshot" style="--reveal:0%">
+   <img id="fieldNew" alt="调整后">
+   <img id="fieldOld" alt="调整前">
+   <span id="fieldRule"><i aria-hidden="true">‹　›</i></span>
+   <input id="reveal" type="range" min="0" max="100" step="1" value="0" aria-label="调整前画面的占比">
+  </div>
+  <div class="fieldBottom">
+   <h3 id="fieldName"></h3>
+   <div id="fieldModes" role="group" aria-label="调整前后对照">
+    <button data-pct="100">调整前</button>
+    <button data-pct="50">对照</button>
+    <button data-pct="0">调整后</button>
+   </div>
+  </div>
+  <p id="fieldCopy" aria-live="polite"></p>
+  <div id="fieldHint"><span>拖动画面移动分界线</span><span>左边调整前　/　右边调整后</span></div>
+ </div>
+</dialog>
+<!--blocks-->
+<script>const figures=/*catalog*/;
+/*logic*/</script>
+</body>
+</html>

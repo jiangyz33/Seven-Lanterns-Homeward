@@ -125,6 +125,43 @@ public static partial class DawnPlay
     {
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)Photo("Grip"+tag);
     }
+    static Vector3 gripFrozen,gripBlank,gripBeforeStep,gripStepDir;
+    static Quaternion gripFrozenTurn;
+    static bool gripWasStill;
+    static GameObject GripPanel()=>quest.GetProgramVariable<GameObject>("menu");
+    static void GripBag(float axis)=>quest.RunInputEvent("_inputLookVertical",new UdonInputEventArgs(axis,RightGrip));
+    static void GripPanelClick(HandType side,int code,int menu=13)
+    {
+        var panel=GripPanel();
+        GripCheck(panel.activeSelf && QI("pick")==menu,"expected panel "+menu);
+        GripRestPose();
+        Transform controller=side==LeftGrip?gripLeft:gripRight;
+        Vector3 target;
+        if(code<0)
+        {
+            // The ledger above the button grid is visible but not clickable.
+            target=panel.transform.TransformPoint(new Vector3(side==LeftGrip?-.12f:.12f,.19f,0));
+            gripBlank=target;
+        }
+        else
+        {
+            int index=Array.IndexOf(quest.GetProgramVariable<int[]>("codes"),code,QI("panelFirst"));
+            GripCheck(index>=0,"no panel button "+code);
+            var button=quest.GetProgramVariable<Collider[]>("targets")[index];
+            GripCheck(button.gameObject.activeInHierarchy && button.transform.IsChildOf(panel.transform),"hidden button "+code);
+            target=button.transform.position;
+        }
+        controller.rotation=Quaternion.LookRotation(target-controller.position,Vector3.up);
+        GripTrigger(side,true);GripTrigger(side,false);
+    }
+    static void CheckGripBlank(bool left)
+    {
+        var dot=quest.GetProgramVariable<Transform>("pointer");
+        GripCheck(GripPanel().activeSelf && QI("aimed")==-1 && quest.GetProgramVariable<bool>("menuLeft")==left &&
+            dot.gameObject.activeInHierarchy && Vector3.Distance(dot.position,gripBlank)<.018f,
+            "blank click closed bag or lost "+(left?"left":"right")+" cursor");
+        GripCheck(!GripFlag("pressing") && !GripFlag("blocking") && !GripFlag("heldUse"),"UI leaked into combat");
+    }
     static void GripStep()
     {
         if(Time.frameCount<gripFrame){wait=Time.time;return;}
@@ -258,6 +295,75 @@ public static partial class DawnPlay
             case 37:
                 GripCheck(!GripFlag("drawn") && GripFlag("shieldGrip") && blade.GetProgramVariable<Transform>("buckler").gameObject.activeInHierarchy,"independent shield after sword release");
                 GrabHand(RightGrip,false);
+                // Catch the suspended staff above its old grip with the other
+                // controller turned around, before its 1.25 s recall timer.
+                gripFrozen=gripModel.position;gripFrozenTurn=gripModel.rotation;
+                gripRight.SetPositionAndRotation(gripFrozen+gripModel.up*.19f,
+                    gripFrozenTurn*Quaternion.AngleAxis(135f,Vector3.forward));
+                GripNext(38);break;
+            case 38:
+                GripCheck(gripModel.gameObject.activeInHierarchy && Time.time<HeroFloat("looseUntil") &&
+                    Vector3.Distance(gripModel.position,gripFrozen)<.015f,"staff did not hover");
+                GrabHand(RightGrip,true);GripNext(39,.18f);break;
+            case 39:
+                var correction=blade.GetProgramVariable<Quaternion>("gripOffset");
+                GripCheck(GripFlag("drawn") && !GripFlag("mainLeft") && !GripFlag("shieldGrip") &&
+                    Mathf.Abs(HeroFloat("gripSlide")-.19f)<.015f &&
+                    Quaternion.Angle(gripRight.rotation*correction,gripFrozenTurn)<1f &&
+                    Quaternion.Angle(gripFrozenTurn,gripModel.rotation)<1f &&
+                    Vector3.Distance(gripModel.position,gripFrozen)<.025f,"regrip changed the staff pose");
+                gripRight.rotation=Quaternion.AngleAxis(28f,Vector3.up)*gripRight.rotation;
+                GripNext(40,.19f);break;
+            case 40:
+                var expectedTurn=Quaternion.AngleAxis(28f,Vector3.up)*gripFrozenTurn;
+                var staffTip=gripModel.TransformPoint(gripTips[29]);
+                var aimDir=blade.GetProgramVariable<Vector3>("pointDir");
+                var aimFrom=blade.GetProgramVariable<Vector3>("pointFrom");
+                GripCheck(Quaternion.Angle(gripModel.rotation,expectedTurn)<1f &&
+                    Vector3.Distance(gripModel.position+gripModel.up*.19f,gripRight.position)<.025f &&
+                    Vector3.Dot(aimDir,expectedTurn*Vector3.up)>.998f &&
+                    Vector3.Cross(staffTip-aimFrom,aimDir).magnitude<.025f,"regripped staff tip or sight axis");
+                Debug.Log($"DAWN GRIP REGRIP PASS slide={HeroFloat("gripSlide"):F3} angle={Quaternion.Angle(gripRight.rotation,gripModel.rotation):F1} tip={staffTip:F3}");
+                gripWasStill=GripFlag("stillEvade");
+                GripBag(1f);GripNext(41,.65f);break;
+            case 41:
+                GripBag(0f);GripPanelClick(LeftGrip,-1);GripNext(42,.15f);break;
+            case 42:
+                CheckGripBlank(true);GripPanelClick(RightGrip,-1);GripNext(43,.15f);break;
+            case 43:
+                CheckGripBlank(false);GripPhoto("Panel");GripPanelClick(RightGrip,70);GripNext(44,.30f);break;
+            case 44:
+                GripCheck(GripFlag("stillEvade")!=gripWasStill,"step option ignored");
+                GripPanelClick(LeftGrip,70);GripNext(45,.30f);break;
+            case 45:
+                GripCheck(GripFlag("stillEvade")==gripWasStill,"step option not restored");
+                GripPanelClick(LeftGrip,69);GripNext(46,.28f);break;
+            case 46:
+                GripHeld(2,false);
+                GripCheck(!GripPanel().activeSelf && Mathf.Abs(HeroFloat("gripSlide"))<.001f &&
+                    Quaternion.Angle(blade.GetProgramVariable<Quaternion>("gripOffset"),Quaternion.identity)<.1f &&
+                    Quaternion.Angle(gripModel.rotation,gripRight.rotation)<1f,"recenter button");
+                Debug.Log("DAWN GRIP PANEL PASS both blank cursors, step toggle and restore, grip recentered");
+                GrabHand(RightGrip,false);Port(-6,1);GripNext(47,.42f);break;
+            case 47:
+                GripRestPose();Use(10);GripNext(48,.86f);break;
+            case 48:
+                GripCheck(quest.GetProgramVariable<bool>("training") && player.IsPlayerGrounded() &&
+                    Vector3.Distance(player.GetPosition(),new Vector3(-11,0,1.8f))<.4f,"not grounded at training start");
+                gripBeforeStep=player.GetPosition();
+                gripStepDir=Quaternion.Euler(0,player.GetRotation().eulerAngles.y,0)*Vector3.right;
+                blade.RunInputEvent("_inputMoveHorizontal",new UdonInputEventArgs(1f,LeftGrip));
+                Button("_inputJump",true);Button("_inputJump",false);
+                blade.RunInputEvent("_inputMoveHorizontal",new UdonInputEventArgs(0f,LeftGrip));
+                GripCheck(HeroInt("steps")==1 && GripFlag("stepping")!=gripWasStill,"directional step input");
+                GripNext(49,.44f);break;
+            case 49:
+                var movement=player.GetPosition()-gripBeforeStep;
+                float travel=Vector3.Dot(gripStepDir,movement);
+                GripCheck(!GripFlag("stepping") && (gripWasStill?movement.magnitude<.08f:
+                    travel>.68f && travel<1.08f && (movement-travel*gripStepDir).magnitude<.12f),
+                    "unexpected training step "+movement);
+                Debug.Log($"DAWN GRIP STEP PASS still={gripWasStill} displacement={movement:F3} forwardAlongInput={travel:F3}");
                 End(true,$"GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds={Time.time-gripStart:F2}");
                 break;
             default:throw new InvalidOperationException("Bad grip test stage");

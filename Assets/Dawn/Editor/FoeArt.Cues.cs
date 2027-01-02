@@ -21,8 +21,11 @@ public static partial class FoeArt
     static void CreateMagic(GroveFoe f)
     {
         var pivot=f.transform;
-        f.warnings=new Transform[3]; f.timers=new Transform[3];
-        for(int i=0;i<3;i++)
+        bool buds=f.id==2 || f.id==4;
+        int shapes=buds?5:f.id==3 || f.id==5?4:3;
+        f.warnings=new Transform[shapes]; f.timers=new Transform[shapes];
+        f.seeds=new Transform[buds?2:0];f.splashes=new Transform[buds?2:0];
+        for(int i=0;i<shapes;i++)
         {
             var anchor=Pivot(pivot,"危险边界 "+i,Vector3.zero);
             f.warnings[i]=anchor; f.timers[i]=Pivot(anchor,"收束",V(0,.014f,0));
@@ -49,7 +52,20 @@ public static partial class FoeArt
                     }
                 }
             }
-            if(i==2)
+            if(i==3 && !buds)
+            {
+                const float inside=1.35f/3.65f;
+                Band(line,Warning,0,360,1,.033f,64,false);
+                Band(line,Spirit,0,360,inside+.014f,.014f,56,false);
+                Band(pulse,White,0,360,1,.02f,64,true);
+                for(int k=0;k<24;k++)
+                {
+                    float a=k*15f;
+                    line.Tri(Ember,Polar(a-2.1f,.964f),Polar(a,.65f),Polar(a+2.1f,.964f));
+                    line.Tri(Warning,Polar(a-2f,.41f),Polar(a+2f,.41f),Polar(a,.58f));
+                }
+            }
+            if(i==2 || i>2 && buds)
             {
                 Band(line,Warning,0,360,1,.047f,56,true);
                 Band(line,Ember,0,360,.8f,.016f,48,true);
@@ -85,6 +101,13 @@ public static partial class FoeArt
         orb.Rim(White,Vector3.zero,.237f,.015f);
         for(int j=0;j<5;j++) orb.Point(Light,Polar(j*72,.217f),.038f,.114f,.038f);
         orb.Hang(f.bolt);
+        if(buds)for(int j=0;j<2;j++)
+        {
+            f.seeds[j]=UnityEngine.Object.Instantiate(f.bolt,pivot,false);
+            f.splashes[j]=UnityEngine.Object.Instantiate(f.slam,pivot,false);
+            f.seeds[j].localScale=Vector3.one*.72f;
+            f.seeds[j].gameObject.SetActive(false);f.splashes[j].gameObject.SetActive(false);
+        }
 
         f.panel=Pivot(pivot,"体力与架势",V(0,2.22f,0));
         f.panel.localScale=Vector3.one*(f.id==6 ? 1.85f : f.id==3 ? 1.36f : .95f);

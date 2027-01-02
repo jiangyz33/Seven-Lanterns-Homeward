@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 
-// The scenery is drawn directly into vertex-coloured meshes. Only the floor,
+// Batches carry per-face surface indices in vertex alpha. Only the floor,
 // architecture and actual barriers receive colliders. Leaves do not block rays.
 public static partial class Places
 {
@@ -34,6 +34,15 @@ public static partial class Places
         readonly Stack<Matrix4x4> frames=new Stack<Matrix4x4>();
         int part;
         readonly bool glow;
+        public Grain grain=Grain.Auto;
+        Color32 Surface(int color)
+        {
+            var tint=Tint(color);
+            if(grain==Grain.Auto && glow)return tint;
+            var slot=grain==Grain.Auto?DawnSurfaces.Timber(color):grain;
+            tint.a=(byte)(slot==Grain.Water?239:240+(int)slot);
+            return tint;
+        }
         public Batch(Transform tr,bool emissive=false){root=tr;glow=emissive;}
         public Batch(Transform tr,string name,bool emissive=false):this(Root(tr,name),emissive){}
         public void Push(Vector3 p,float yaw=0,float scale=1) {
@@ -49,7 +58,7 @@ public static partial class Places
         }
         public void Tri(int color,Vector3 a,Vector3 b,Vector3 d,bool both=false){
             if(v.Count>64000)Flush();
-            var col=Tint(color); int i=v.Count;
+            var col=Surface(color); int i=v.Count;
             v.Add(At(a));v.Add(At(b));v.Add(At(d));
             c.Add(col);c.Add(col);c.Add(col);
             t.Add(i);t.Add(i+1);t.Add(i+2);
@@ -57,7 +66,7 @@ public static partial class Places
         }
         public void Quad(int color,Vector3 a,Vector3 b,Vector3 d,Vector3 e,bool both=false){
             if(v.Count>64000)Flush();
-            var col=Tint(color);int i=v.Count;
+            var col=Surface(color);int i=v.Count;
             v.Add(At(a));v.Add(At(b));v.Add(At(d));v.Add(At(e));
             c.Add(col);c.Add(col);c.Add(col);c.Add(col);
             t.Add(i);t.Add(i+1);t.Add(i+2);t.Add(i);t.Add(i+2);t.Add(i+3);
@@ -117,6 +126,13 @@ public static partial class Places
                 lo2=p+P(Mathf.Cos(a+step*1.5f)*x,-y*.42f,Mathf.Sin(a+step*1.5f)*z);
                 Tri(color,top,hi2,hi);Tri(color,hi,hi2,lo);Tri(color,lo,hi2,lo2);Tri(color,bot,lo,lo2);
             }
+        }
+        public Mesh BakedMesh(string title)
+        {
+            var mesh=new Mesh{name=title};
+            mesh.SetVertices(v);mesh.SetColors(c);mesh.SetTriangles(t,0);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            return Forge.Save(mesh);
         }
         public void Flush(){
             if(v.Count==0)return;

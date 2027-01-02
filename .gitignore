@@ -34,7 +34,7 @@ sysinfo.txt
 # Local VRChat SDK credentials, cache and test artifacts
 /Assets/VRCSDK/
 /Assets/UdonSharp/
-# Track only the five scene-referenced programs already in Git.
+# Keep generated SDK programs out. Only scene-referenced project programs are tracked.
 /Assets/SerializedUdonPrograms/*
 /Assets/UdonSharp/Editor/CompilerCache/
 /Assets/UdonSharp/Editor/CompilerCache.meta
@@ -55,3 +55,12 @@ Thumbs.db
 *.pem
 .env
 .env.*
+
+# Curated gameplay captures used by the linked documentation.
+!/Docs/Preview/Atelier.mp4
+!/Docs/Preview/Coast.mp4
+!/Docs/Preview/Guardians.mp4
+!/Docs/Preview/LakeTour.mp4
+!/Docs/Preview/Night.mp4
+__pycache__/
+*.pyc

@@ -1,0 +1,90 @@
+七灯归途 · 双人试玩修订
+Unity 2022.3.22f1 / VRChat Worlds SDK 3.10.7 / Windows
+以下为编辑器与 ClientSim 测试摘录。队友使用模拟数据，未进行双头显联网测试。
+正常伤害单人战见 coast 和 coastImperfect。tour 采用加速首领流程。
+场景中间日志与最终报告分别见 reportChecked，reportDelivery 是独立进程的本地载入结果。
+
+[gripRelease]
+DAWN GRIP ATTACK weapon=0 side=R braced=False charged=False source=(0.250, 1.555, -0.391) tip=(0.250, 1.555, -0.391) axis=(0.000, 0.000, 1.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP ATTACK weapon=0 side=L braced=False charged=False source=(0.469, 1.605, -0.980) tip=(0.469, 1.605, -0.980) axis=(1.000, 0.000, 0.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP HANDS PASS hold, separate shield, transfer, cancellation, recall
+DAWN GRIP ATTACK weapon=2 side=R braced=False charged=False source=(0.250, 1.555, -0.358) tip=(0.250, 1.555, -0.358) axis=(0.000, 0.000, 1.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP ATTACK weapon=2 side=R braced=True charged=True source=(-0.602, 1.555, -1.210) tip=(-0.602, 1.555, -1.210) axis=(-1.000, 0.000, 0.000) gap=0.0000 aimGap=0.0000 angle=0.00
+DAWN GRIP REGRIP PASS slide=0.190 angle=135.0 tip=(0.001, 1.515, -0.455)
+DAWN GRIP PANEL PASS both blank cursors, step toggle and restore, grip recentered
+DAWN GRIP STEP PASS still=False displacement=(0.918, 0.000, 0.000) forwardAlongInput=0.918
+DAWN CLIENTSIM PASS GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds=19.06
+
+[peer]
+DAWN CLIENTSIM PASS PEER ClientSim remote player, decoded samples, left sword + guard 78/120, bow 26/120, down, removal
+
+[lesson]
+DAWN CLIENTSIM PASS LESSON left hand, actual hit, missed and successful dodge, block, early guard, parry, restart, exit
+
+[grove2]
+DAWN duel PASS life=0, followup attack inputs=36 player hp=72
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+
+[tour]
+DAWN tour initiating 292 actions
+DAWN CHIMES PASS chapter=2 synchronized score=47 relay and XP
+DAWN SECRET PASS chapter=2 seals=1 reset, solved, saved, returned
+DAWN CHIMES PASS chapter=3 synchronized score=31 relay and XP
+DAWN SECRET PASS chapter=3 seals=3 reset, solved, saved, returned
+DAWN SECRET PASS chapter=4 seals=7 reset, solved, saved, returned
+DAWN SECRET PASS chapter=5 seals=15 reset, solved, saved, returned
+DAWN SECRET PASS chapter=6 seals=31 reset, solved, saved, returned
+DAWN SECRET PASS chapter=7 seals=63 reset, solved, saved, returned
+DAWN CLIENTSIM PASS II-VII active rays, six accelerated boss battles, 2 wards, deck, 7 lights / weapons / pages / forge and quick draw
+
+[coast]
+DAWN DUEL RUN 2..3 solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect=False cycle=0 timeScale=1
+DAWN DUEL WIN chapter=2 boss=裂翼石鹫 weapon=回风环 attempt=1 retries=0 seconds=46.94 wallSec=46.94 enemyHP=0/1320 dealt=1320 playerHP=110/110 taken=0 healed=0 potions=0 attackInputs=31 attacks=31 skills=6 damageTicks=62 ripostes=2 guardInputs=7 blocks=0 parries=6 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=7 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=22.5 imperfect=False opportunities=7 intentionalMiss=0 earlyInputs=0 weaponId=1 trial=1
+DAWN DUEL WIN chapter=3 boss=深铃水母 weapon=潮汐杖 attempt=1 retries=0 seconds=61.69 wallSec=61.69 enemyHP=0/1466 dealt=1466 playerHP=120/120 taken=0 healed=0 potions=0 attackInputs=51 attacks=51 skills=14 damageTicks=51 ripostes=0 guardInputs=3 blocks=0 parries=3 dodgeInputs=8 dodged=5 perfect=5 windups=15 resolves=11 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=40.1 imperfect=False opportunities=11 intentionalMiss=0 earlyInputs=0 weaponId=2 trial=1
+DAWN DUEL COMPLETE wins=2 failed=0 retries=0 total=2 wallSec=116.5
+
+[coastImperfect]
+DAWN DUEL RUN 2..3 solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect=True cycle=4 timeScale=1
+DAWN DUEL WIN chapter=2 boss=裂翼石鹫 weapon=回风环 attempt=1 retries=0 seconds=48.00 wallSec=48.00 enemyHP=0/1320 dealt=1320 playerHP=76/110 taken=34 healed=0 potions=0 attackInputs=32 attacks=32 skills=6 damageTicks=64 ripostes=2 guardInputs=6 blocks=2 parries=3 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=8 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=23.0 imperfect=True opportunities=8 intentionalMiss=2 earlyInputs=2 weaponId=1 trial=1
+DAWN DUEL WIN chapter=3 boss=深铃水母 weapon=潮汐杖 attempt=1 retries=0 seconds=61.40 wallSec=61.40 enemyHP=0/1466 dealt=1466 playerHP=107/120 taken=109 healed=96 potions=2 attackInputs=50 attacks=50 skills=14 damageTicks=50 ripostes=0 guardInputs=2 blocks=1 parries=1 dodgeInputs=6 dodged=2 perfect=2 windups=15 resolves=11 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=39.8 imperfect=True opportunities=11 intentionalMiss=3 earlyInputs=3 weaponId=2 trial=1
+DAWN DUEL COMPLETE wins=2 failed=0 retries=0 total=2 wallSec=117.3
+
+[reportChecked]
+Build Finished, Result: Failure.
+DAWN REPORT PASS result=Succeeded target=StandaloneWindows64 errors=0 warnings=0 worldBytes=20220088
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 20220088
+
+[reportDelivery]
+DAWN references OK, 286 tags / scene Homeward
+DAWN GRIP geometry PASS 612 checks / 31 sockets / 6 poses
+DAWN CLOCK PASS · 2-player II/III opening attacks, contact, 6.5s exposure, signed time, zero, wrap, VII ward
+DAWN PATROL PASS · II/III west gallery and forge, floor, one wave per milestone, optional, no XP, clear before boss
+DAWN POINTER PASS 83 checks including both hands, contact, weapon axes and grove progression
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+DAWN FINAL PASS 5 acts / 5 new attacks / 2 light gates / 6 cues / 56 effect layers / tower intact
+DAWN TIER PASS · 5 distinct boss patterns on I–V and VII, all 5 movements, original VI and non-boss turns, archer reveal, damage and telegraph limits
+DAWN LOCKER PASS 616 checks · 21 models, five marks, ticket cap, deferred claims, duplicate and prototype
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+
+[Unity 2022.3.22f1 control / no VRChat SDK]
+PROBE Homeward report=Succeeded platform=StandaloneWindows64 began=2026-12-29T13:26:35.4789937 ended=2026-12-29T13:27:06.6047767 bytes=20223938 warnings=0 errors=0
+PROBE BEGIN asset
+PROBE asset report=Succeeded platform=StandaloneWindows64 began=2026-12-29T13:35:28.4297411 ended=2026-12-29T13:35:29.5227302 bytes=2455 warnings=0 errors=0
+PROBE LOAD asset valid=True scenes=
+PROBE BEGIN scene
+Build Finished, Result: Failure.
+PROBE scene report=Succeeded platform=StandaloneWindows64 began=2026-12-29T13:35:29.5340544 ended=2026-12-29T13:35:30.7100628 bytes=13322 warnings=1 errors=0
+PROBE LOAD scene valid=True scenes=Assets/Empty.unity
+
+[SHA-256]
+ff723293f26cfab184b784b896297ac5409ec4fca938fd746672d22fb97dd867  Builds/Homeward.vrcw
+1f9e0d4965c38b0fb9e7e6305f902d608a4939ec8a61c8180da0148abac53877  Assets/Dawn/World/Homeward.unity
+9105b27944488250781e3e80deb54719ef71b05105751fc7717c9929f0fa2202  Assets/Dawn/Scripts/Blade.cs
+b8d7e4cdbfa331e20b9efdaf638edf21f0ee0500947d819001e4853cb655eb2d  Assets/Dawn/Scripts/Crown.cs
+1b31c9aebc513cb85fdc70efa9e00556a2e66b27f1eb88b0980779f1feda9293  Assets/Dawn/Scripts/GroveFoe.cs
+6b68276eab5db428a131291ca2d34aeeb147245213a92afcbda1ff1b8d8afd90  Assets/Dawn/Scripts/Quest.cs
+1465d46b83f484028d2c84546f4e606dd608f55f0e39571fdc59db798896d904  Assets/Dawn/Scripts/Voyage.cs

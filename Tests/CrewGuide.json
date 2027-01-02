@@ -1,0 +1,378 @@
+[
+  {
+    "code": "zh",
+    "name": "简体中文",
+    "title": "一起上船",
+    "intro": "同一房间能坐六桌，每桌一至四人。每次只有一队闯关，其他人可以去湖边玩。",
+    "controls": "桌面按 B，VR 上推右摇杆约半秒，打开[行囊]，选[组队]。",
+    "tap": "点图中的按钮查看用法",
+    "next": "下一页",
+    "prev": "上一页",
+    "sections": [
+      [
+        "入队",
+        "和朋友坐同一桌",
+        "进世界后先选自己的语言。到余灯驿的火塘旁，或直接打开[组队大厅]。",
+        "点空桌建队，点已有人的桌子加入。请朋友选相同的桌号。",
+        "第一位是队长。带 × 的桌子已锁，4/4 表示满员。"
+      ],
+      [
+        "出发",
+        "确认好这一趟",
+        "队长用左右箭头选目的地，点中间的难度切换档位。",
+        "队员点[准备]，队长点[本局出发]。改关或改难度后要重新准备。",
+        "单人玩时自己开桌，点[锁队]再出发。锁桌只限制入队。"
+      ],
+      [
+        "私房",
+        "各队单独闯关",
+        "同一桌的每个人都先点[私人实例]，再点[存船票]。",
+        "队长在当前世界详情选 New Instance → Invite，进新房再邀请队友。想限制加入时，别开 Join Me。",
+        "存票后 15 分钟内，各自点[会合]。先点的人带队，大家重新准备。"
+      ],
+      [
+        "规则",
+        "出发前看这里",
+        "点左上角的[规则]，看完点[返回]，桌位和队友都保留。",
+        "每个房间同时只有一队闯关。已有队伍在打时，可以先去湖边漫游，或另开私人实例。",
+        "如果还是不能出发，检查每个人是否已点亮前置界灯，再让队员点[准备]。"
+      ],
+      [
+        "漫游",
+        "去湖边等人",
+        "选[漫游]到水榭。金环收景，红火接个人邀战。只逛风景也可以。",
+        "在[游记]看地图，粉圈标出同队玩家，青框是队友信号。",
+        "选月夜，再点[放天灯]。合影时选[摄影]，按 B 或上推右摇杆恢复界面。"
+      ]
+    ]
+  },
+  {
+    "code": "en",
+    "name": "English",
+    "title": "Meet at the pier",
+    "intro": "Six tables seat 1–4 players each. One party can start a run per instance while everyone else explores the lake.",
+    "controls": "Press B on desktop or hold the right stick up for half a second in VR. In [行囊], choose [组队].",
+    "tap": "Tap a control in the picture for help",
+    "next": "Next",
+    "prev": "Back",
+    "sections": [
+      [
+        "Join",
+        "Find your table",
+        "Choose your own language on arrival. Visit the campfire or open [组队大厅].",
+        "Choose an empty table to lead, or join one with a free seat. Give your friends the same table number.",
+        "The first person leads. A × means locked. A table at 4/4 is full."
+      ],
+      [
+        "Start",
+        "Agree on a route",
+        "The leader picks a destination with the arrows. Tap the difficulty between them to change it.",
+        "Everyone else selects [准备]. The leader selects [本局出发]. A route or difficulty change resets readiness.",
+        "Going solo? Claim an empty table, choose [锁队] and start. This only closes your party."
+      ],
+      [
+        "Private",
+        "Run in your own instance",
+        "Everyone at your table chooses [私人实例] and then [存船票] before leaving.",
+        "The leader opens this world’s details, chooses New Instance → Invite and invites the others after joining. Turn off Join Me for stricter access.",
+        "Select [会合] within 15 minutes of saving. The first to rejoin leads. Ready up again."
+      ],
+      [
+        "Rules",
+        "Why can’t we start?",
+        "Tap [规则] at the top left, then [返回] to see your table again. You keep your seat.",
+        "One party can run at a time in each instance. If another group is playing, explore the lake or start a private instance.",
+        "Check that everyone has unlocked the stage. Each teammate then taps [准备]."
+      ],
+      [
+        "Roam",
+        "Wait by the water",
+        "Choose [漫游] for the lakeside pavilion. Gold rings collect views. Red flames start optional solo hunts.",
+        "Open [游记] to find your party on the map. Pink circles show teammates. A mint frame marks a ping.",
+        "Switch to moonlight and choose [放天灯]. Use [摄影] for a clean shot. Press B or hold the right stick up to restore the UI."
+      ]
+    ]
+  },
+  {
+    "code": "ja",
+    "name": "日本語",
+    "title": "渡し場で待ち合わせ",
+    "intro": "卓は全部で6つ。1卓に1～4人座れます。同じインスタンスで攻略できるのは一度に1組です。待つ間は湖畔を散策できます。",
+    "controls": "PCは B、VRは右スティックを上に約0.5秒倒し、[行囊]から[组队]を選びます。",
+    "tap": "画像内のボタンを押すと使い方がわかります",
+    "next": "次へ",
+    "prev": "前へ",
+    "sections": [
+      [
+        "参加",
+        "同じ卓に集まろう",
+        "到着したら自分の言語を選択。たき火のそばに行くか、[组队大厅]を開きます。",
+        "空の卓を選ぶと隊長に。空席のある卓を選ぶと参加できます。仲間には卓の番号を伝えましょう。",
+        "最初の人が隊長です。× は施錠中、4/4 は満席です。"
+      ],
+      [
+        "出発",
+        "行き先を決めよう",
+        "隊長は左右の矢印で行き先を選び、その間の難易度を押して切り替えます。",
+        "仲間が[准备]を押し、隊長が[本局出发]を押します。行き先や難易度を変えたら再度準備してください。",
+        "一人なら空の卓で[锁队]を押して出発。施錠で制限できるのは卓への参加だけです。"
+      ],
+      [
+        "貸切",
+        "仲間だけの部屋へ",
+        "移動前に全員が同じ卓で[私人实例]を開き、[存船票]を押します。",
+        "隊長はこのワールドの詳細から New Instance → Invite を選び、移動後に仲間を招待します。入室を制限する場合は Join Me を解除してください。",
+        "保存から15分以内に各自[会合]を選択。最初に合流した人が隊長です。全員で再度準備します。"
+      ],
+      [
+        "ルール",
+        "出発できないときは",
+        "左上の[规则]を開き、[返回]で席の一覧に戻ります。席はそのままです。",
+        "同じインスタンスで攻略できるのは一度に一組です。先客がいれば湖を散策するか、別の招待制インスタンスを作りましょう。",
+        "全員が目的のステージを解放済みか確認し、隊長以外は[准备]を押してください。"
+      ],
+      [
+        "散策",
+        "湖畔で待とう",
+        "[漫游]を選ぶと水辺のあずまやへ。金の輪で景色を記録し、赤い炎で一人用の腕試しに挑めます。",
+        "[游记]の地図で、桃色の丸は仲間の位置、青緑の枠は合図を示します。",
+        "月夜に変えて[放天灯]を選択。[摄影]で画面表示を消し、B か右スティック上で元に戻せます。"
+      ]
+    ]
+  },
+  {
+    "code": "ko",
+    "name": "한국어",
+    "title": "나루터에서 만나요",
+    "intro": "탁자 6개에 각각 1~4명이 앉을 수 있어요. 한 인스턴스에서 한 파티가 모험하는 동안 다른 사람은 호숫가를 둘러볼 수 있어요.",
+    "controls": "PC에서는 B, VR에서는 오른쪽 스틱을 위로 0.5초 밀어 [行囊]에서 [组队]를 선택하세요.",
+    "tap": "그림 속 버튼을 눌러 사용법을 확인하세요",
+    "next": "다음",
+    "prev": "이전",
+    "sections": [
+      [
+        "참가",
+        "같은 탁자에 모여요",
+        "들어오면 언어를 고르세요. 모닥불 옆으로 가거나 [组队大厅]를 여세요.",
+        "빈 탁자를 고르면 파티장이 되고, 빈자리가 있는 탁자를 고르면 참가할 수 있어요. 친구에게 탁자 번호를 알려 주세요.",
+        "먼저 앉은 사람이 파티장이에요. ×는 잠긴 탁자, 4/4는 만석이에요."
+      ],
+      [
+        "출발",
+        "목적지를 정해요",
+        "파티장은 좌우 화살표로 목적지를 고르고 가운데 난이도를 눌러 변경할 수 있어요.",
+        "파티원이 [准备]를 누르면 파티장은 [本局出发]을 눌러요. 목적지나 난이도가 바뀌면 다시 준비해 주세요.",
+        "혼자라면 빈 탁자에서 [锁队]을 누른 후 출발하세요. 잠금은 파티 참가만 제한해요."
+      ],
+      [
+        "비공개",
+        "친구끼리만 떠나요",
+        "방을 옮기기 전에 같은 탁자의 모두가 [私人实例]에서 [存船票]을 눌러요.",
+        "파티장이 이 월드 상세 화면에서 New Instance → Invite를 선택해 들어간 뒤 친구를 초대해요. 입장을 제한하려면 Join Me를 끄세요.",
+        "저장한 뒤 15분 안에 각자 [会合]를 눌러요. 먼저 합류한 사람이 파티장이 돼요. 다시 준비하세요."
+      ],
+      [
+        "규칙",
+        "출발할 수 없나요?",
+        "왼쪽 위 [规则]을 누르고 [返回]를 누르면 자리 목록으로 돌아가요. 자리는 그대로예요.",
+        "한 방에서는 한 번에 한 파티만 도전할 수 있어요. 다른 파티가 플레이 중이라면 호수를 둘러보거나 초대 전용 방을 만드세요.",
+        "모두 해당 스테이지를 열었는지 확인한 뒤 파티장 외의 팀원은 [准备]를 눌러 주세요."
+      ],
+      [
+        "산책",
+        "호숫가에서 기다려요",
+        "[漫游]을 누르면 물가 정자로 가요. 금빛 고리에서 풍경을 기록하고 붉은 불꽃에서 혼자 도전할 수 있어요.",
+        "[游记] 지도에서 분홍 원은 파티원, 민트색 테두리는 신호를 표시해요.",
+        "달밤으로 바꿔 [放天灯]를 누르세요. [摄影]으로 화면 표시를 숨기고 B나 오른쪽 스틱 위로 복구해요."
+      ]
+    ]
+  },
+  {
+    "code": "ru",
+    "name": "Русский",
+    "title": "Встреча у причала",
+    "intro": "В зале шесть столов на 1–4 игроков каждый. Пока одна группа проходит уровень, остальные могут гулять у озера.",
+    "controls": "На ПК нажмите B, в VR удерживайте правый стик вверх полсекунды. Откройте [行囊] и выберите [组队].",
+    "tap": "Нажмите кнопку на снимке, чтобы узнать её назначение",
+    "prev": "Назад",
+    "next": "Далее",
+    "sections": [
+      [
+        "Сбор",
+        "Сядьте за один стол",
+        "Выберите свой язык при входе. Подойдите к костру или откройте [组队大厅].",
+        "За пустым столом вы станете лидером. За неполным можно присоединиться к другим. Сообщите друзьям номер стола.",
+        "Ведёт тот, кто сел первым. Значок × означает, что стол закрыт. При 4/4 мест нет."
+      ],
+      [
+        "Старт",
+        "Согласуйте маршрут",
+        "Лидер выбирает цель стрелками. Нажатие между ними меняет сложность.",
+        "Участники нажимают [准备], затем лидер нажимает [本局出发]. После смены цели или сложности подтвердите готовность ещё раз.",
+        "Играете в одиночку? Займите пустой стол, нажмите [锁队] и отправляйтесь. Закрывается только набор в группу."
+      ],
+      [
+        "Свой зал",
+        "Соберитесь отдельно",
+        "Перед уходом каждый участник за столом выбирает [私人实例], затем [存船票].",
+        "Лидер открывает страницу этого мира, выбирает New Instance → Invite и приглашает друзей после входа. Для ограничения доступа отключите Join Me.",
+        "В течение 15 минут с момента сохранения нажмите [会合]. Кто вернулся первым, тот и лидер. Снова подтвердите готовность."
+      ],
+      [
+        "Правила",
+        "Почему мы не можем начать?",
+        "Нажмите [规则] слева вверху, затем [返回]. Вы вернётесь к списку столов и сохраните своё место.",
+        "В одной комнате испытание проходит только одна группа. Пока другие играют, погуляйте у озера или создайте закрытую комнату.",
+        "Проверьте, что этап открыт у всех. Затем все, кроме лидера, нажимают [准备]."
+      ],
+      [
+        "Озеро",
+        "Погуляйте у воды",
+        "Выберите [漫游], чтобы попасть в беседку. Золотые кольца открывают виды. Красный огонь запускает одиночное испытание.",
+        "Откройте [游记]. На карте розовые круги показывают товарищей, а бирюзовая рамка обозначает сигнал.",
+        "Включите лунную ночь и выберите [放天灯]. Для снимка нажмите [摄影]. Вернуть интерфейс можно кнопкой B или правым стиком вверх."
+      ]
+    ]
+  },
+  {
+    "code": "es",
+    "name": "Español",
+    "title": "Nos vemos en el muelle",
+    "intro": "Hay seis mesas de 1 a 4 personas. En cada instancia sale un grupo a la vez. Los demás pueden explorar el lago.",
+    "controls": "En PC pulsa B. En VR mantén la palanca derecha hacia arriba medio segundo. En [行囊], elige [组队].",
+    "tap": "Toca un botón de la imagen para ver cómo funciona",
+    "prev": "Atrás",
+    "next": "Siguiente",
+    "sections": [
+      [
+        "Grupo",
+        "Buscad la misma mesa",
+        "Elige tu idioma al entrar. Ve a la hoguera o abre [组队大厅].",
+        "Elige una mesa vacía para liderar o una con plazas libres para unirte. Comparte el número con tus amigos.",
+        "Lidera quien se sienta primero. Una × indica que la mesa está cerrada. Si ves 4/4, está llena."
+      ],
+      [
+        "Salida",
+        "Acordad la ruta",
+        "Quien lidera usa las flechas para elegir el destino y pulsa en el centro para cambiar la dificultad.",
+        "El resto pulsa [准备]. Luego el líder pulsa [本局出发]. Si cambia el destino o la dificultad, hay que volver a confirmar.",
+        "¿Vas a solas? Elige una mesa vacía, pulsa [锁队] y sal. Así solo cierras el grupo."
+      ],
+      [
+        "Privado",
+        "Jugad por separado",
+        "Antes de salir, cada persona de la mesa elige [私人实例] y pulsa [存船票].",
+        "El líder abre la ficha de este mundo, elige New Instance → Invite, entra e invita a los demás. Para limitar el acceso, desactiva Join Me.",
+        "Pulsa [会合] antes de que pasen 15 minutos desde que guardaste el billete. Lidera quien se reúna primero. Confirmad de nuevo."
+      ],
+      [
+        "Reglas",
+        "¿Por qué no podemos salir?",
+        "Pulsa [规则] arriba a la izquierda y luego [返回] para volver a la lista de mesas sin perder tu sitio.",
+        "Solo un grupo puede jugar la aventura a la vez en cada instancia. Si ya hay otro grupo, explora el lago o crea una instancia privada.",
+        "Comprueba que todos tengan la fase desbloqueada. Después, todos menos el líder deben pulsar [准备]."
+      ],
+      [
+        "Lago",
+        "Espera junto al agua",
+        "Pulsa [漫游] para ir al pabellón. Los aros dorados registran vistas. Las llamas rojas inician desafíos individuales opcionales.",
+        "Abre [游记]. Los círculos rosas señalan a tus compañeros en el mapa. El marco verde indica una señal.",
+        "Elige la noche de luna y pulsa [放天灯]. Usa [摄影] para una foto sin interfaz. Pulsa B o mueve la palanca derecha hacia arriba para volver."
+      ]
+    ]
+  },
+  {
+    "code": "fr",
+    "name": "Français",
+    "title": "Rendez-vous au ponton",
+    "intro": "Six tables de 1 à 4 joueurs. Une seule équipe part à la fois dans chaque instance. Les autres peuvent se promener au bord du lac.",
+    "controls": "Sur PC, appuyez sur B. En VR, poussez le stick droit vers le haut une demi-seconde. Dans [行囊], choisissez [组队].",
+    "tap": "Touchez un bouton de l’image pour voir son rôle",
+    "prev": "Retour",
+    "next": "Suite",
+    "sections": [
+      [
+        "Groupe",
+        "À la même table",
+        "Choisissez votre langue à votre arrivée. Rendez-vous près du feu ou ouvrez [组队大厅].",
+        "Choisissez une table vide pour mener le groupe ou une table avec une place libre pour le rejoindre. Donnez son numéro à vos amis.",
+        "La première personne assise mène le groupe. Une × indique une table verrouillée. À 4/4, la table est complète."
+      ],
+      [
+        "Départ",
+        "Choisir la destination",
+        "Le chef utilise les flèches pour choisir la destination. Il peut modifier la difficulté en appuyant entre les flèches.",
+        "Les équipiers choisissent [准备], puis le chef choisit [本局出发]. Après un changement de destination ou de difficulté, confirmez à nouveau.",
+        "En solo, prenez une table libre, choisissez [锁队], puis partez. Seul le groupe est fermé."
+      ],
+      [
+        "En privé",
+        "Partir entre amis",
+        "Avant de partir, chaque personne à table ouvre [私人实例] puis choisit [存船票].",
+        "Le chef ouvre la fiche de ce monde, choisit New Instance → Invite, entre et invite ses amis. Pour limiter l’accès, désactivez Join Me.",
+        "Choisissez [会合] dans les 15 minutes suivant la sauvegarde. La première personne à rejoindre la table mène le groupe. Confirmez à nouveau."
+      ],
+      [
+        "Règles",
+        "Pourquoi le départ est-il bloqué ?",
+        "Ouvrez [规则] en haut à gauche, puis choisissez [返回]. Vous gardez votre place à table.",
+        "Un seul groupe à la fois peut partir par instance. Si une partie est en cours, explorez le lac ou créez une instance privée.",
+        "Vérifiez que tout le monde a débloqué le niveau. Chaque membre, sauf le chef, appuie ensuite sur [准备]."
+      ],
+      [
+        "Lac",
+        "Attendre au bord du lac",
+        "Choisissez [漫游] pour rejoindre le pavillon. Les anneaux dorés enregistrent les vues. Les flammes rouges lancent des défis solo facultatifs.",
+        "Ouvrez [游记]. Sur la carte, les cercles roses indiquent vos coéquipiers et le cadre turquoise indique un signal.",
+        "Passez au clair de lune et choisissez [放天灯]. Utilisez [摄影] pour masquer l’interface. Appuyez sur B ou poussez le stick droit vers le haut pour la rétablir."
+      ]
+    ]
+  },
+  {
+    "code": "de",
+    "name": "Deutsch",
+    "title": "Treffpunkt am Steg",
+    "intro": "An sechs Tischen sitzen je 1–4 Personen. Pro Instanz kann eine Gruppe aufbrechen. Die anderen können derweil den See erkunden.",
+    "controls": "Drücke am PC B oder halte in VR den rechten Stick eine halbe Sekunde nach oben. Wähle im Menü [行囊] den Punkt [组队].",
+    "tap": "Tippe im Bild auf eine Schaltfläche für mehr Informationen",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "sections": [
+      [
+        "Gruppe",
+        "Findet euren Tisch",
+        "Wähle beim Betreten eine Sprache. Geh zum Lagerfeuer oder öffne die [组队大厅].",
+        "An einem leeren Tisch übernimmst du die Leitung. Du kannst dich auch an einen Tisch mit freien Plätzen setzen. Gib die Tischnummer weiter.",
+        "Wer zuerst sitzt, führt die Gruppe. Ein × bedeutet gesperrt. Bei 4/4 ist der Tisch voll."
+      ],
+      [
+        "Start",
+        "Die Route festlegen",
+        "Die Gruppenleitung wählt mit den Pfeilen das Ziel aus. In der Mitte lässt sich der Schwierigkeitsgrad ändern.",
+        "Alle anderen drücken [准备], dann wählt die Leitung [本局出发]. Ändert sich Ziel oder Schwierigkeit, müsst ihr erneut bestätigen.",
+        "Allein unterwegs? Setz dich an einen leeren Tisch, wähle [锁队] und starte. Das sperrt nur die Gruppe."
+      ],
+      [
+        "Privat",
+        "Unter euch bleiben",
+        "Alle am Tisch wählen vor dem Wechsel [私人实例] und dann [存船票].",
+        "Die Leitung öffnet die Details dieser Welt, wählt New Instance → Invite und lädt nach dem Beitritt die anderen ein. Schalte Join Me aus, um den Zugang zu beschränken.",
+        "Wähle innerhalb von 15 Minuten nach dem Speichern [会合]. Wer zuerst zurück ist, übernimmt die Leitung. Bestätigt eure Bereitschaft erneut."
+      ],
+      [
+        "Regeln",
+        "Warum können wir nicht starten?",
+        "Tippe links oben auf [规则] und dann auf [返回]. Du behältst deinen Platz am Tisch.",
+        "Pro Instanz kann jeweils eine Gruppe aufbrechen. Spielt schon eine andere Gruppe, erkundet den See oder öffnet eine private Instanz.",
+        "Prüft, ob alle die Etappe freigeschaltet haben. Dann tippen alle außer der Gruppenleitung auf [准备]."
+      ],
+      [
+        "See",
+        "Am Ufer warten",
+        "Wähle [漫游] für den Pavillon am See. Goldene Ringe speichern Ausblicke. An roten Flammen starten optionale Einzelkämpfe.",
+        "Öffne das [游记]. Rosa Kreise zeigen deine Gruppe auf der Karte. Ein türkisfarbener Rahmen markiert ein Signal.",
+        "Wechsle ins Mondlicht und wähle [放天灯]. [摄影] blendet die Oberfläche aus. Mit B oder dem rechten Stick nach oben holst du sie zurück."
+      ]
+    ]
+  }
+]

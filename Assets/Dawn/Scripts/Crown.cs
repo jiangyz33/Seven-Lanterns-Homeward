@@ -142,6 +142,17 @@ public class Crown : UdonSharpBehaviour
             glint.gameObject.SetActive(false);
             voice.PlayOneShot(notes[7],.67f);
             voice.PlayOneShot(finalNotes[5],move==Sun?.97f:.52f);
+            if(!q.lightFX)
+            {
+                Vector3 p=move==FallingLights?target+Vector3.up*.19f:Center();
+                q.blade.Echo(p,7,move==Sun?36:21,false);
+                if(move==FallingLights)
+                {
+                    Vector3 across=Vector3.Cross(Vector3.up,heading)*3.6f;
+                    q.blade.Echo(p+across,7,13,false);
+                    q.blade.Echo(p-across,7,13,false);
+                }
+            }
         }
     }
 
@@ -167,36 +178,54 @@ public class Crown : UdonSharpBehaviour
     public string Status()
     {
         if(!Fresh() || region<2 || region>7) return "";
-        string msg=titles[region-2]+"  "+hp+"/"+cap+"  架势 "+posture;
-        if(hp<=0)return titles[region-2]+"  ·  已解封";
-        if(move==Wait || q.v.Ward(id)) return msg+"   解开灯印";
-        if(move==Open) return msg+"   ◆ 灯核暴露";
-        if(move==Bind) return msg+"   凝结";
+        string msg=q.L(titles[region-2])+"  "+hp+"/"+cap+q.L("  架势 ")+posture;
+        if(hp<=0)return q.L(titles[region-2])+q.L("  ·  已解封");
+        if(move==Wait || q.v.Ward(id)) return msg+q.L("   解开灯印");
+        if(move==Open) return msg+q.L("   ◆ 灯核暴露");
+        if(move==Bind) return msg+q.L("   凝结");
         if(elapsed<0)
         {
-            if(LinkedBlow())msg+="   连招";
-            if(move==TideRing)return msg+"   逆潮环 · 进内圈或退远";
-            if(move==Sails)return msg+"   千帆斩 · 走入空隙";
-            if(move==Spokes)return msg+"   六道日轮 · 闪向暗面";
-            if(move==FallingLights)return msg+"   群灯坠 · 离开三圈";
-            if(move==Sun)return msg+"   归昼 · 正面弹反或化影";
-            if(move==Feint) return msg+"   单翼虚晃";
-            if(move==Fan) return msg+(region==5?"   镜斩 · 看实环":"   横扫 · 可弹");
-            if(move==Line) return msg+(region==2?"   双翼俯冲 · 可弹":"   突进 · 横移");
-            if(move==Circle) return msg+(region==4?"   重砸 · 引向冷却区":"   震地 · 闪避");
-            if(move==Mark) return msg+(region==6?"   引雷 · 躲开落点":"   落点 · 离开圆圈");
-            if(move==Thrust) return msg+"   刺击 · 侧闪或弹反";
-            if(move==Cross) return msg+"   交叉斩 · 避开双线";
-            if(move==Heat) return msg+"   炉火 · 离开扇区";
-            if(move==Wave) return msg+"   环浪 · 走缺口";
-            if(move==Fire) return msg+(region==2?"   风刃 · 可弹回":"   飞矢 · 可挡");
+            if(LinkedBlow())msg+=q.L("   连招");
+            if(move==TideRing)return msg+q.L("   逆潮环 · 进内圈或退远");
+            if(move==Sails)return msg+q.L("   千帆斩 · 走入空隙");
+            if(move==Spokes)return msg+q.L("   六道日轮 · 闪向暗面");
+            if(move==FallingLights)return msg+q.L("   群灯坠 · 离开三圈");
+            if(move==Sun)return msg+q.L("   归昼 · 正面弹反或化影");
+            if(move==Feint) return msg+q.L("   单翼虚晃");
+            if(move==Fan) return msg+(region==5?q.L("   镜斩 · 看实环"):q.L("   横扫 · 可弹"));
+            if(move==Line) return msg+(region==2?q.L("   双翼俯冲 · 可弹"):q.L("   突进 · 横移"));
+            if(move==Circle) return msg+(region==4?q.L("   重砸 · 引向冷却区"):q.L("   震地 · 闪避"));
+            if(move==Mark) return msg+(region==6?q.L("   引雷 · 躲开落点"):q.L("   落点 · 离开圆圈"));
+            if(move==Thrust) return msg+q.L("   刺击 · 侧闪或弹反");
+            if(move==Cross) return msg+q.L("   交叉斩 · 避开双线");
+            if(move==Heat) return msg+q.L("   炉火 · 离开扇区");
+            if(move==Wave) return msg+q.L("   环浪 · 走缺口");
+            if(move==Fire) return msg+(region==2?q.L("   风刃 · 可弹回"):q.L("   飞矢 · 可挡"));
         }
         return msg;
     }
 
+    private bool AtPost(int c)
+    {
+        return id<2 && (c==2 || c==3) && c==q.chapter && q.v.Patrol(id);
+    }
     private Vector3 Anchor(int c)
     {
+        if(AtPost(c))
+        {
+            // The west galleries are at different elevations. The other
+            // patrol guards the anvil from the open side of the gateway.
+            if(id==1)return q.v.Origin(c)+new Vector3(-19.5f,c==2?3f:2.4f,45.25f);
+            return q.v.Origin(c)+new Vector3(c==2?-1.55f:1.55f,0,60.25f);
+        }
         return new Vector3((c-1)*180+(id==0 ? -3 : id==1 ? 3 : 0),0,id<2?14:id==2?35:90);
+    }
+    private bool PostTarget(Vector3 feet,Vector3 post)
+    {
+        // Do not project a gallery telegraph onto the deck below it, or
+        // pursue a player into the sanctuary through the forge gate.
+        if(id==1)return Mathf.Abs(feet.y-post.y)<.6f;
+        return feet.z>=53f && feet.z<63f;
     }
     private int HealthFor(int vitality,int count)
     {
@@ -247,6 +276,7 @@ public class Crown : UdonSharpBehaviour
     // Called by the builder for region previews as well as by the local presenter.
     public void DisplayForm(int c)
     {
+        ReleaseForm();
         int next=c-2;
         for(int k=0;k<6;k++) models[k].gameObject.SetActive(k==next);
         HideEffects(); gauge.gameObject.SetActive(false);
@@ -313,7 +343,8 @@ public class Crown : UdonSharpBehaviour
         if(parry)
         {
             if(attack!=stroke || !Parryable(move) || (same && deflections[slot]==stroke)) return;
-            if(clock<deadline-.12 || clock>deadline+.87) return;
+            double lag=DawnClock.Delta(clock,deadline);
+            if(lag<-.12 || lag>.87) return;
             deflections[slot]=stroke; stagger=36;
         }
         else if(damage<=0)return;
@@ -321,14 +352,14 @@ public class Crown : UdonSharpBehaviour
         bool elite=id>=2, boss=id==3;
         bool front=Vector3.Dot(relative.normalized,transform.forward)>.48f;
         bool special=skill && !parry;
-        if(special && weapon==4) revealedUntil=clock+5.2;
-        if(special && weapon==2)slowUntil=clock+4.5;
+        if(special && weapon==4) revealedUntil=DawnClock.After(clock,5.2);
+        if(special && weapon==2)slowUntil=DawnClock.After(clock,4.5);
         if(!parry)
         {
-            hunter=pid; alerted=clock+11; searchAt=0;
+            hunter=pid; alerted=DawnClock.After(clock,11); searchAt=0;
             int power=Mathf.Clamp(damage,1,128);
             if(move==Open) power+=power/2;
-            else if(clock<revealedUntil) power=RevealedPower(power,weapon);
+            else if(DawnClock.Active(clock,revealedUntil)) power=RevealedPower(power,weapon);
             else if(Armoured() && front && !special) power=Mathf.Max(1,power/2);
             else if(boss) power=Mathf.Max(1,power*4/5);
             // A conductor visibly shields its companion until it is dispatched.
@@ -360,7 +391,7 @@ public class Crown : UdonSharpBehaviour
         {
             // The new casts bank a posture break until impact. Attacks still
             // deal normal damage and can advance the phase or finish the fight.
-            if(Keeper() && move>=TideRing && clock<deadline+.28)
+            if(Keeper() && move>=TideRing && DawnClock.Delta(clock,deadline)<.28)
             {
                 RequestSerialization();return;
             }
@@ -385,28 +416,37 @@ public class Crown : UdonSharpBehaviour
 
     private void SetPlan(int next,Vector3 endpoint,Vector3 look,float seconds)
     {
+        Plan(next,endpoint,look,seconds);
+        RequestSerialization();
+    }
+
+    private void Plan(int next,Vector3 endpoint,Vector3 look,float seconds)
+    {
         move=next; origin=transform.position; target=endpoint;
         heading=look.sqrMagnitude<.0001f ? Vector3.back : look.normalized;
-        duration=seconds; deadline=clock+seconds; elapsed=-seconds; stroke++;
-        RequestSerialization();
+        duration=seconds; deadline=DawnClock.After(clock,seconds); elapsed=-seconds; stroke++;
     }
 
     private VRCPlayerApi Focus()
     {
         VRCPlayerApi result=null;
         float best=29f;
+        Vector3 post=Anchor(region);
+        bool patrol=AtPost(region);
         for(int i=0;i<4;i++)
         {
             int pid=q.ids[(i+beat)%4];
             if(pid<=0 || !q.Eligible(pid,8+id))continue;
             VRCPlayerApi p=VRCPlayerApi.GetPlayerById(pid);
             if(!Utilities.IsValid(p))continue;
-            Vector3 rel=p.GetPosition()-Anchor(region);
+            Vector3 feet=p.GetPosition();
+            Vector3 rel=feet-post;
+            if(patrol&&!PostTarget(feet,post))continue;
             if(Mathf.Abs(rel.y)>3.4f)continue;
-            if(pid==hunter && clock<alerted && (transform.position-p.GetPosition()).sqrMagnitude<=729f)return p;
+            if(pid==hunter && DawnClock.Active(clock,alerted) && (transform.position-feet).sqrMagnitude<=729f)return p;
             if(rel.magnitude>(id>=2?13f:10f))continue;
             if(id==3 && beat%2==0)return p;
-            float d=(transform.position-p.GetPosition()).magnitude;
+            float d=(transform.position-feet).magnitude;
             if(d<best){result=p;best=d;}
         }
         return result;
@@ -415,6 +455,22 @@ public class Crown : UdonSharpBehaviour
     // Phase two uses distinct sequences, not a global speed multiplier.
     private int Pattern(int c,int seat,int turn,bool second)
     {
+        if(c==2 || c==3)
+        {
+            int k=turn%4;
+            if(seat==0)
+            {
+                if(c==2)return k==0?Fan:k==1?Thrust:k==2?Line:second?Fire:Fan;
+                return k==0?Fan:k==1?Line:k==2?Circle:Thrust;
+            }
+            if(seat==1)
+            {
+                if(c==2)return k==0?Fire:k==1?Mark:k==2?Thrust:second?Fan:Fire;
+                return k==0?Mark:k==1?Thrust:k==2?Fire:second?Circle:Mark;
+            }
+            if(seat==2 && c==3)return k==0?Thrust:k==1?Fan:k==2?Mark:Circle;
+            if(seat==2 && c==2 && second && k==1)return Thrust;
+        }
         if(seat==0)
         {
             if(c==3 || c==5) return turn%2==0 ? Fan : Line;
@@ -564,7 +620,9 @@ public class Crown : UdonSharpBehaviour
     private Vector3 Inside(Vector3 p)
     {
         Vector3 center=Anchor(region);
-        return center+Vector3.ClampMagnitude(p-center,Keeper()?5.15f:id==3 ? 9.1f : id==2 ? 5.8f : 4.4f);
+        Vector3 end=center+Vector3.ClampMagnitude(p-center,Keeper()?5.15f:id==3 ? 9.1f : id==2 ? 5.8f : 4.4f);
+        if(id==0 && AtPost(region))end.z=Mathf.Clamp(end.z,55.5f,62.1f);
+        return end;
     }
 
     private Vector3 ChargeStop()
@@ -592,11 +650,27 @@ public class Crown : UdonSharpBehaviour
             if(move!=Rest) SetPlan(Rest,transform.position,heading,.36f);
             searchAt=Time.time+.32f; return;
         }
-        Vector3 aim=p.GetPosition(); aim.y=origin.y;
+        PlanAttack(p.GetPosition());
+        RequestSerialization();
+    }
+
+    // Plan from the owner's sampled position before publishing the move.
+    private void PlanAttack(Vector3 aim)
+    {
+        aim.y=origin.y;
         Vector3 v=aim-transform.position;
         float d=v.magnitude; Vector3 face=d<.01f ? Vector3.back : v.normalized;
         bool second=hp*2<=cap;
         int next=EncounterPattern(region,id,beat,second);
+        if((region==2 || region==3) && id<3)
+        {
+            // Retreating from the bow or jellyfish changes its next tell.
+            // Keep posted sentries on their ledges, even at knife range.
+            if(id==1 && d<2.18f && next!=Mark)next=region==2 ? Fan : Circle;
+            else if(id==1 && d>6.2f && next==Fan)next=Thrust;
+            if(id==0 && d>5f && next==Fan && beat>0)next=region==2 ? Thrust : Fire;
+            if(id==2 && d<2.05f && next==Mark)next=Fan;
+        }
         bool turret=(id==3 && (region==3 || region==4)) || (id==1 && region!=5);
         bool close=next==Fan || (next==Circle && id==0);
         if(close && d>Reach()-.43f)
@@ -604,18 +678,19 @@ public class Crown : UdonSharpBehaviour
             Vector3 destination=Inside(transform.position+face*Mathf.Min(4f,d-(Keeper()?2.75f:1.6f)));
             if(!turret && Vector3.Distance(destination,transform.position)>.35f)
             {
-                SetPlan(Walk,destination,face,clock<slowUntil ? 1.55f : .95f);return;
+                Plan(Walk,destination,face,DawnClock.Active(clock,slowUntil) ? 1.55f : .95f);return;
             }
             next=id==3 ? Circle : Fire;
         }
         if(d>11 && (next==Line || next==Thrust || next==Cross || next==Heat || next==Wave)) next=Fire;
         float wind=next==Feint?.93f:next==Mark?1.34f:next==Heat?1.82f:next==Wave?1.85f:1.24f;
+        if(id<3 && (region==2 || region==3) && next==Circle)wind=1.57f;
         if(Keeper())wind=KeeperWind(next);
         else if(region==7 && next==Fan && beat%5==1)wind=1.89f;
         if(region==5 && next==Fan && beat%4==1)wind=1.03f;
         wind=TierWind(wind,next);
         if(aid)wind*=1.3f;
-        if(clock<slowUntil)wind*=1.17f;
+        if(DawnClock.Active(clock,slowUntil))wind*=1.17f;
         Vector3 end=aim;
         if(next==Line)end=Keeper()?aim+face*1.7f:Inside(aim+face*1.7f);
         if(next==Thrust)
@@ -626,9 +701,9 @@ public class Crown : UdonSharpBehaviour
         if(next==Wave || next==Heat || next==Fan || next==Cross || next==Feint || (next>=TideRing && next!=FallingLights))
             end=transform.position;
         if(next==Wave || next==Heat)face=Quaternion.Euler(0,SideAngle(next),0)*face;
-        if(id==0 && region==4 && next==Circle)end=transform.position;
+        if(next==Circle && (id==0 && region==4 || id<2 && region==3))end=transform.position;
         beat++;
-        SetPlan(next,end,face,wind);
+        Plan(next,end,face,wind);
     }
 
 
@@ -640,6 +715,7 @@ public class Crown : UdonSharpBehaviour
     private bool InZone(Vector3 feet)
     {
         if(Mathf.Abs(feet.y-origin.y)>2.75f)return false;
+        if(AtPost(region) && !PostTarget(feet,origin))return false;
         feet.y=origin.y;
         if(move>=TideRing)return InFinalZone(feet);
         if(move==Circle || move==Mark || move==Fire)return Vector3.Distance(feet,target)<=Blast();
@@ -672,7 +748,7 @@ public class Crown : UdonSharpBehaviour
 
     private bool CheckWard()
     {
-        if(id>=2 && q.v.Boost(id))
+        if(id>=2 && q.v.BoostAt(id,clock))
         {
             if(!granted)
             {
@@ -723,7 +799,7 @@ public class Crown : UdonSharpBehaviour
             RequestSerialization();
         }
         if(region==5 && id>=2 && (hp*2<=cap || tier>=3) && elapsed>=.74f && move==Cross &&
-           clock>revealedUntil && locked!=stroke)
+           !DawnClock.Active(clock,revealedUntil) && locked!=stroke)
         {
             locked=stroke;
             Vector3 end=Reflection(beat%2);
@@ -736,6 +812,8 @@ public class Crown : UdonSharpBehaviour
         if(!Utilities.IsValid(me))me=Networking.LocalPlayer;
         if(!Utilities.IsValid(me) || Time.time<restCheck)return;
         int c=q.chapter;
+        if(visible && !posed && hp<=0 && c==region && q.playing && !q.lightFX && Fresh())
+            q.blade.Echo(Center(),c,id==3?31:12,true);
         if(c<2 || c>7 || !q.v.Active(id))
         {
             if(c>=2 && c<=7 && id==3 && Slain() && q.playing)
@@ -775,7 +853,7 @@ public class Crown : UdonSharpBehaviour
             if(!own){restCheck=Time.time+.16f;return;}
         }
         clock=Networking.GetServerTimeInSeconds();
-        elapsed=(float)(clock-deadline);
+        elapsed=(float)DawnClock.Delta(clock,deadline);
         float t=Mathf.Clamp01(1+elapsed/Mathf.Max(.01f,duration));
         if(move==Walk) transform.position=Vector3.Lerp(origin,target,t);
         else if(move==Line) transform.position=Vector3.Lerp(origin,ChargeStop(),Mathf.SmoothStep(0,1,(elapsed+.14f)/.31f));
@@ -828,6 +906,16 @@ public class Crown : UdonSharpBehaviour
         if(finale==null || finale.Length<56)return;
         int n=(move-15)*8;
         if(finale[n]==null)return;
+        bool airborne=(move==FallingLights && elapsed<0) || (move==Sun && elapsed<.089f);
+        bool tracked=airborne && Utilities.IsValid(me);
+        Vector3 eye=tracked ? me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position : Vector3.zero;
+        DrawLastLayers(n,tracked,eye);
+    }
+
+    // Only the local falling decoration contracts around the viewer. The
+    // attack centre, painted floor, countdown, contact and recovery stay put.
+    private void DrawLastLayers(int n,bool tracked,Vector3 eye)
+    {
         if(!finale[n].gameObject.activeSelf)HideFinale();
         Vector3 forward=heading;
         forward.y=0;
@@ -893,8 +981,14 @@ public class Crown : UdonSharpBehaviour
                 float radius=.16f+.84f*(1f-ease);
                 float spin=(side==0?1f:-1f)*drop*137f;
                 LastLayer(k+2,wind,up*.032f,up*spin,new Vector3(radius,1,radius));
-                LastLayer(k+3,wind,up*height,up*spin,one*(full?.91f:.62f));
-                LastLayer(k+4,wind&&full,up*(height-.24f),up*(-spin*1.3f),one*(.92f+.068f*beat));
+                float room=1f;
+                if(tracked)
+                {
+                    float distance=Vector3.Distance(eye,root.position+up*(height-.12f));
+                    room=Mathf.SmoothStep(0f,1f,(distance-.63f)/1.68f);
+                }
+                LastLayer(k+3,wind&&room>.002f,up*height,up*spin,one*(full?.91f:.62f)*room);
+                LastLayer(k+4,wind&&full&&room>.002f,up*(height-.24f),up*(-spin*1.3f),one*(.92f+.068f*beat)*room);
                 float bloom=.42f+blast*.58f;
                 LastLayer(k+5,!wind,zero,up*(blast*71f),new Vector3(bloom,lift*end*amount,bloom));
                 LastLayer(k+6,!wind&&full,up*(.39f*lift),up*(-blast*52f),one*(lift*end));
@@ -907,8 +1001,14 @@ public class Crown : UdonSharpBehaviour
                 float radius=1f-.931f*charge;
                 LastLayer(k+2,wind,up*.047f,up*(-96f*ease),new Vector3(radius,1,radius));
                 float s=wind ? (.58f+.42f*ease+.023f*beat):Mathf.Max(.001f,1f-7f*tail);
-                LastLayer(k+3,wind||tail<.143f,up*y,new Vector3(0,0,charge*67f+blast*48f),one*s*(full?1f:.71f));
-                LastLayer(k+4,wind&&full,up*y,new Vector3(-24f+12f*beat,charge*263f,19f),one*(.67f+.4f*ease));
+                float room=1f;
+                if(tracked)
+                {
+                    float distance=Vector3.Distance(eye,root.position+up*y);
+                    room=Mathf.SmoothStep(0f,1f,(distance-.56f)/4.12f);
+                }
+                LastLayer(k+3,(wind||tail<.143f)&&room>.002f,up*y,new Vector3(0,0,charge*67f+blast*48f),one*s*(full?1f:.71f)*room);
+                LastLayer(k+4,wind&&full&&room>.002f,up*y,new Vector3(-24f+12f*beat,charge*263f,19f),one*(.67f+.4f*ease)*room);
                 float reach=.26f+.74f*blast;
                 LastLayer(k+5,!wind,zero,up*(34f*blast),new Vector3(reach,lift*end*amount,reach));
                 LastLayer(k+6,!wind&&full,up*(lift*.36f),up*(-29f*blast),one*(.24f+.76f*blast)*end);
@@ -946,16 +1046,48 @@ public class Crown : UdonSharpBehaviour
         if(!edge.gameObject.activeSelf)edge.gameObject.SetActive(true);
     }
 
+    // A reflection can stand still while the viewer walks through it.
+    // Fold just its shell into the broken floor ring. The two shells share
+    // the posed meshes, but have no damage, collision or network state.
+    private float MirrorRoom(Transform imprint,Vector3 eye)
+    {
+        Vector3 p=imprint.InverseTransformPoint(eye);
+        p.y=0;
+        float d2=p.sqrMagnitude;
+        if(d2>=12.25f)return 1f;
+        if(d2<=.81f)return 0f;
+        float d=Mathf.Sqrt(d2);
+        // Both copies keep a fixed pose. Intersect the support of its
+        // horizontal bounds with a cylinder. Include the swaying hem.
+        float lateral=id==2?1.69f:2.51f;
+        float depth=p.z>=0f?.72f:1.36f;
+        float radius=id==2?1.79f:2.60f;
+        float reach=Mathf.Min(radius,(Mathf.Abs(p.x)*lateral+Mathf.Abs(p.z)*depth)/d);
+        return Mathf.SmoothStep(0f,1f,(d-.90f)/reach);
+    }
+
     private void PlaceShadows()
     {
         if(region!=5 || id<2)return;
-        bool show=clock>=revealedUntil && move!=Open && move!=Wait;
+        bool show=!DawnClock.Active(clock,revealedUntil) && move!=Open && move!=Wait;
+        bool tracked=show && Utilities.IsValid(me);
+        ArrangeMirrors(show,tracked,tracked?me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position:Vector3.zero);
+    }
+
+    private void ArrangeMirrors(bool show,bool tracked,Vector3 eye)
+    {
         for(int i=0;i<2;i++)
         {
-            if(echoes[i].gameObject.activeSelf!=show) echoes[i].gameObject.SetActive(show);
+            Transform imprint=echoes[i];
+            if(imprint.gameObject.activeSelf!=show)imprint.gameObject.SetActive(show);
             if(!show)continue;
-            echoes[i].position=Reflection(i);
-            echoes[i].rotation=transform.rotation;
+            imprint.position=Reflection(i);
+            imprint.rotation=transform.rotation;
+            // CrownTheatre builds the ring first and the shell second.
+            Transform copy=imprint.GetChild(1);
+            float size=tracked?MirrorRoom(imprint,eye):1f;
+            if(size>0f && copy.localScale.x!=size)copy.localScale=Vector3.one*size;
+            if(copy.gameObject.activeSelf!=(size>0f))copy.gameObject.SetActive(size>0f);
         }
         if(!mirrorRing.gameObject.activeSelf)mirrorRing.gameObject.SetActive(true);
         mirrorRing.position=transform.position+Vector3.up*.093f;
@@ -976,6 +1108,7 @@ public class Crown : UdonSharpBehaviour
             {
                 fracture.gameObject.SetActive(true);
                 voice.PlayOneShot(notes[8],.8f);
+                if(!q.lightFX)q.blade.Echo(Center(),region,id==3?21:9,false);
             }
             if(region==6 && id==1 && q.v.foes[0].Available()) tether.gameObject.SetActive(true);
         }
@@ -1038,6 +1171,7 @@ public class Crown : UdonSharpBehaviour
                 shock.position=(move==Fan?origin+heading*Reach()*.6f:target)+Vector3.up*.07f;
                 if(!q.lightFX)
                 {
+                    q.blade.Echo(shock.position,region,id==3?17:7,false);
                     streaks[index].gameObject.SetActive(true);
                     streaks[index].position=shock.position;
                     streaks[index].rotation=Quaternion.LookRotation(heading);
@@ -1063,6 +1197,69 @@ public class Crown : UdonSharpBehaviour
             lightning.gameObject.SetActive(false); surfaces[move].gameObject.SetActive(false);
             glint.gameObject.SetActive(false); shot.gameObject.SetActive(false);
         }
+    }
+
+    // During a line charge the combat root passes straight through its
+    // target. Only the suit contracts into its own pivot for a near pass.
+    // The telegraph, arc, contacts, hit point and gauge remain on the root.
+    private bool folding;
+    private int measuredForm=-1;
+    private Transform[] movingShell=new Transform[7];
+    private Bounds[] shellBounds=new Bounds[7];
+
+    private void ReleaseForm()
+    {
+        if(!folding)return;
+        models[index].localScale=Vector3.one;
+        models[index].localPosition=Vector3.zero;
+        folding=false;
+    }
+
+    private void PassEye(Vector3 eye)
+    {
+        ReleaseForm();
+        Transform rig=models[index];
+        Vector3 pivot=torso[index].position;
+        Vector3 ray=eye-pivot;
+        // No Model below can reach the outer bound. Cache each form once.
+        if(ray.sqrMagnitude>(id==3?42.25f:10.24f))return;
+        if(measuredForm!=index)
+        {
+            movingShell[0]=torso[index];
+            movingShell[1]=heads[index];
+            movingShell[2]=left[index];
+            movingShell[3]=right[index];
+            movingShell[4]=emblems[index];
+            movingShell[5]=halos[index];
+            movingShell[6]=skirts[index];
+            for(int k=0;k<7;k++)
+                shellBounds[k]=movingShell[k].GetComponent<MeshRenderer>().localBounds;
+            measuredForm=index;
+        }
+        float distance=ray.magnitude;
+        Vector3 n=ray/Mathf.Max(.0001f,distance);
+        float reach=.05f;
+        // Project each part in its own axes. A world-aligned box grows
+        // as the wing turns and makes a charging bird shrink too early.
+        for(int j=0;j<7;j++)
+        {
+            Transform bone=movingShell[j];
+            Bounds box=shellBounds[j];
+            Vector3 axis=Vector3.Scale(bone.InverseTransformDirection(n),bone.lossyScale);
+            Vector3 e=new Vector3(Mathf.Abs(axis.x),Mathf.Abs(axis.y),Mathf.Abs(axis.z));
+            float tip=Vector3.Dot(bone.position-pivot,n)+Vector3.Dot(box.center,axis)+Vector3.Dot(box.extents,e);
+            reach=Mathf.Max(reach,tip);
+        }
+        // Plane between both eyes and the closest posed mesh. Round the
+        // join with the unmodified silhouette before and after contact.
+        float limit=(distance-.52f)/reach;
+        if(limit>=1.16f)return;
+        float knee=Mathf.Max(0,1-Mathf.Abs(limit-1)/.16f);
+        float scale=Mathf.Max(0,Mathf.Min(limit,1)-.04f*knee*knee);
+        if(scale>=1)return;
+        rig.localScale=Vector3.one*scale;
+        rig.localPosition=torso[index].localPosition*(1-scale);
+        folding=true;
     }
 
     private void DrawRig(float t,Vector3 local)
@@ -1122,6 +1319,11 @@ public class Crown : UdonSharpBehaviour
         halos[index].localRotation=Quaternion.Euler(0,0,Time.time*(down?57f:Keeper()?14f+act*11f:11.3f));
         skirts[index].localRotation=Quaternion.Euler(0,region==3?Time.time*21f:-lean*.5f,breathe*4.1f);
         emblems[index].localScale=Vector3.one*(1f+force*.38f+tilt*.62f+.074f*lift);
+        // A charge can end next to the viewer, especially against a
+        // wall. Let distance, not the end of an attack timer, release it.
+        if((folding || (move==Line && !Keeper())) && Utilities.IsValid(me))
+            PassEye(me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position);
+        else ReleaseForm();
         Vector3 toward=local-transform.position;toward.y=0;
         if(!gauge.gameObject.activeSelf)gauge.gameObject.SetActive(true);
         gauge.position=transform.position+Vector3.up*(id==3?4.46f:id==2?3f:2.3f);

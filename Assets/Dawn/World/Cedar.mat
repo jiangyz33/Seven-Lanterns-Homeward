@@ -22,9 +22,46 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _Brocade:
+        m_Texture: {fileID: 2800000, guid: 0182c01594abaeb4aa0c41c692220cf2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Courts:
+        m_Texture: {fileID: 18700000, guid: 08571034596b25245adff1522f4d8222, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Crests:
+        m_Texture: {fileID: 2800000, guid: a09aa802ed305fe46a738c075ff69c8e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Ginkgo:
+        m_Texture: {fileID: 2800000, guid: 2dd8d42bb2512cd498596885ca62fa15, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GoldFoil:
+        m_Texture: {fileID: 2800000, guid: 3f60c95a360f112418d30cc8e746949f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LakeLight:
+        m_Texture: {fileID: 2800000, guid: dbd0410af611fda45b46a0d7a892acd6, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Pigment:
+        m_Texture: {fileID: 18700000, guid: c0865215d94d7e546b07387168df3507, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Plumage:
+        m_Texture: {fileID: 2800000, guid: 28ea6e28f9496ca47a8ef9da45812539, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Relief:
+        m_Texture: {fileID: 18700000, guid: a18377cb11219bc4ba6e062c44659160, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Hour: 0
     - _Lit: 1
     m_Colors: []
   m_BuildTextureStacks: []

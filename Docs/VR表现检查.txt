@@ -1,0 +1,74 @@
+[修复前的副本 · SDK 引用按渲染器计数]
+HARBOR BASE ps=108 roll=29 voices=16 audio3d=12 cover=0 mipBox=125 Text=373 panels=299 tmp=0
+
+[修复前的副本 · 同一渲染测试]
+HARBOR TILT controls rollOn=37.014 rollOff=0.044
+HARBOR TILT systems=108 views=648 headRoll=+/-37 nonstable=29 maxError=37.037 stableMax=0.047
+
+[副本 · 重新生成场景与编译 Udon]
+DAWN SDK prepared
+HARBOR TYPE glyphs=1330 atlas=2048x2048 size=48 pages=1
+DAWN BUILT 1172 meshes · 288 interactions
+HARBOR CHECK PASS billboard=108 rolling=0 audio3D=12 local2D=4 kaiser=88 box=0 tmp=373 worldSigns=299 overlay=59 legacy=0 alphabet=1330 missing=0
+DAWN verified
+
+[ClientSim 副本 · 七种武器与特效开关]
+DAWN CLIENTSIM PASS WEAVE seven Udon weapons, 14 normal/charged actions, hit and field, no optional effects in light mode
+
+[ClientSim 副本 · 第一关、武库、护具、个人进度]
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+
+[ClientSim 副本 · 夜航短程]
+DAWN CLIENTSIM PASS NIGHT waves=3 peak=3 masks=9 jobs=13 attacks=10 skills=2 chains=5 parries=6 evadeInputs=0 damageTaken=0 missed=0 cracks=1 wipes=0 grossOil=20 spent=12 xp=30 seconds=35.18
+
+[ClientSim 副本 · 模拟远端玩家]
+DAWN CLIENTSIM PASS PEER ClientSim remote player, decoded samples, left sword + guard 78/120, bow 26/120, down, removal
+
+[ClientSim 副本 · 双手和轮盘]
+DAWN CLIENTSIM PASS GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds=19.05
+
+[ClientSim 副本 · 夜航手柄]
+DAWN CLIENTSIM PASS NIGHT HANDS simulated VR left sword, right parry, empty wheel, right staff 3/3, mastery 1+1, both menu hands
+
+[ClientSim 副本 · 新手教程与防御]
+DAWN CLIENTSIM PASS LESSON left hand, actual hit, missed and successful dodge, block, early guard, parry, restart, exit
+
+[主工程 · 合并后]
+HARBOR CHECK PASS billboard=108 rolling=0 audio3D=12 local2D=4 kaiser=88 box=0 tmp=373 worldSigns=299 overlay=59 legacy=0 alphabet=1330 missing=0
+WEAVE AUDIT PASS sites=11 photos=13 shaders=9 meshes=113 textileParts=17 triangles=353113 peakTris=82926 peakBatches=20 ambient=57 weatherCap=657 bursts=38 sceneSystems=108
+DAWN references OK, 288 tags / scene Homeward
+DAWN GRIP geometry PASS 612 checks / 31 sockets / 6 poses
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+
+[主工程 · 固定倾角渲染]
+HARBOR TILT controls rollOn=37.014 rollOff=0.044
+HARBOR TILT systems=108 views=648 headRoll=+/-37 nonstable=0 maxError=0.047 stableMax=0.047
+
+[主工程 · 本地 Windows SDK 导出。保留打包过程的中间状态和最终报告]
+DAWN SDK local validation and build
+Serialized binary data for shader TextMeshPro/Mobile/Distance Field Overlay in 0.00s
+Serialized binary data for shader TextMeshPro/Mobile/Distance Field in 0.00s
+Build Finished, Result: Failure.
+WEAVE PACKED files=303 bytesBeforeContainerCompression=72271128
+DAWN REPORT PASS result=Succeeded target=StandaloneWindows64 errors=0 warnings=0 worldBytes=64157830
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 64157830
+
+[主工程 · 独立进程重新校验并读取世界包]
+HARBOR CHECK PASS billboard=108 rolling=0 audio3D=12 local2D=4 kaiser=88 box=0 tmp=373 worldSigns=299 overlay=59 legacy=0 alphabet=1330 missing=0
+DAWN verified
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+
+[主工程 · 主场景与成品]
+Scene GUID · unchanged
+World binding · unchanged
+Network IDs · 18 / 18 matched
+SHA256 9ec848f3be6340c814c549a7f35acae1d0d7bbc616b887e6b8d3e9e1f0cc1c8e  Builds/Homeward.vrcw
+
+[Unity Editor · Builder 面板目视复核]
+Review Any Alerts (0)
+Everything looks good
+Platform(s) · Windows

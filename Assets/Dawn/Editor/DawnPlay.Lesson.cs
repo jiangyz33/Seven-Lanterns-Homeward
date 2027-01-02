@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -20,7 +21,7 @@ public static partial class DawnPlay
     static float lessonStart,lessonHealth;
     static int LStage()=>quest.GetProgramVariable<int>("lesson");
     static float LessonTime()=>quest.GetProgramVariable<float>("lessonHitAt");
-    static string Reply()=>quest.GetProgramVariable<Text>("note").text;
+    static string Reply()=>quest.GetProgramVariable<TextMeshProUGUI>("note").text;
     static void BeginLesson()
     {
         SessionState.EraseBool(Key+".lesson");
@@ -96,7 +97,7 @@ public static partial class DawnPlay
                 GripTrigger(RightGrip,true);wait=now+.25f;break;
             case 8:
                 Require(GripFlag("blocking"),"sustained guard");
-                Require(quest.GetProgramVariable<Text>("prompt").text.Contains("格挡中"),"guard cue");
+                Require(quest.GetProgramVariable<TextMeshProUGUI>("prompt").text.Contains("格挡中"),"guard cue");
                 Photo("LessonGuard");wait=LessonTime()+.23f;break;
             case 9:
                 Require(LStage()==5 && HeroFloat("shield")<100,"early guard");

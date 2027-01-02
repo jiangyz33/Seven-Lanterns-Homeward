@@ -16,7 +16,7 @@ public static partial class FoeArt
         d.Rig(V(0,w+.131f,0),V(-w,.277f,0),V(w,.277f,0),
             V(0,.031f,w*.963f),V(0,.529f,-.384f),V(0,-.217f,0),w*.341f);
         var b=d.body;
-        b.Lathe(shell,Vector3.zero,8,Vector3.zero,V(0,-.489f,0),V(w,-.398f,.311f),
+        b.Armour(k==0?1:k==1?0:k==2?1:k==5?3:k==4?6:2,2,shell,Vector3.zero,12,Vector3.zero,V(0,-.489f,0),V(w,-.398f,.311f),
             V(w*.796f,-.114f,w*.717f),V(w*1.159f,.302f,w*.901f),V(w*.621f,w*.881f,w*.643f),V(0,w*.984f,0));
         b.Bar(Bark,V(0,-.223f,0),V(0,-.146f,0),w*.969f,w*.976f);
         b.Bar(edge,V(0,-.149f,0),V(0,-.119f,0),w*.978f,.956f*w);

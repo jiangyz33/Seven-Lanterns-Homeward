@@ -1,0 +1,550 @@
+七灯归途 · 巡岸与夜航 · Unity / ClientSim
+片段按测试场次整理。实机录像另跑。脚本操作，未启动在线 VRChat。
+
+[DawnReview.Inspect]
+NIGHT LANDING PASS 2784 trajectories retain full contact, split stacked attackers
+NIGHT RUSH PASS 1200 companies and placements, unique symbols, 100 masks per circuit
+NIGHT HUNT RULES PASS carriers, relay, deadline, seal pairs, no repeats, 5 charms and 4 sockets
+NIGHT RULES PASS 1800 wave/party/tier cases, deadlines, 14 action volumes, 3 storms and 30 road gates
+NIGHT CHECK 24 patrols (68 masks), 6 bounties (23 masks), 35 parts, 3 venues, 7 flares, personal log, HUD, atlas
+[BladeProof] PASS 228 checks
+[FoeProof] PASS · 8 actors, 24 telegraphs · 34424 triangles including sleeping FX
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+[ArmProof] PASS 426 checks · seven weapon families, three starters, wheel and four FX channels
+[PeakProof] PASS bow interval, wind target and generation, moving staff, held dodge, lamp cadence, Tower exclusions
+[GrowthProof] PASS 1364 checks, 320 level/armor records, reed set, solo lance and Tower
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+
+[NightProof.Walk]
+NIGHT LANDING PASS 2784 trajectories retain full contact, split stacked attackers
+NIGHT RUSH PASS 1200 companies and placements, unique symbols, 100 masks per circuit
+NIGHT HUNT RULES PASS carriers, relay, deadline, seal pairs, no repeats, 5 charms and 4 sockets
+NIGHT RULES PASS 1800 wave/party/tier cases, deadlines, 14 action volumes, 3 storms and 30 road gates
+NIGHT CHECK 24 patrols (68 masks), 6 bounties (23 masks), 35 parts, 3 venues, 7 flares, personal log, HUD, atlas
+NIGHT WALK samples=11575 starts=91 blocked=0 issues=0
+
+[NightProof.Frames]
+NIGHT SHELF PASS 31 arms, 7 creatures, 5 trinkets, 1832252 chars
+NIGHT SCENE venue=1 visibleShores=1 pool=5 renderers=54 triangles=89772 preCull
+NIGHT CLEARANCE near=0.279 far=1.000 solid=1.000
+NIGHT SCENE venue=2 visibleShores=1 pool=5 renderers=53 triangles=67198 preCull
+NIGHT SCENE venue=3 visibleShores=1 pool=5 renderers=55 triangles=141526 preCull
+NIGHT CONTACT PASS shield 67/100 -> 42/100 -> break, no early text, bar or shatter
+NIGHT FRAMES READY
+
+[DawnPlay.Grip]
+DAWN CLIENTSIM PASS GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds=19.05
+
+[DawnPlay.Peers]
+DAWN CLIENTSIM PASS PEER ClientSim remote player, decoded samples, left sword + guard 78/120, bow 26/120, down, removal
+
+[DawnPlay.Lesson]
+DAWN CLIENTSIM PASS LESSON left hand, actual hit, missed and successful dodge, block, early guard, parry, restart, exit
+
+[DawnPlay.Run]
+DAWN counters PASS parry + riposte / evade + chase
+DAWN terrain PASS snare, extraction, charge into root, cut heart
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+
+[DawnPlay.Tour]
+DAWN SECRET PASS chapter=2 seals=1 reset, solved, saved, returned
+DAWN SECRET PASS chapter=3 seals=3 reset, solved, saved, returned
+DAWN SECRET PASS chapter=4 seals=7 reset, solved, saved, returned
+DAWN SECRET PASS chapter=5 seals=15 reset, solved, saved, returned
+DAWN SECRET PASS chapter=6 seals=31 reset, solved, saved, returned
+DAWN SECRET PASS chapter=7 seals=63 reset, solved, saved, returned
+DAWN CLIENTSIM PASS II-VII active rays, six accelerated boss battles, 2 wards, deck, 7 lights / weapons / pages / forge and quick draw
+
+[DawnPlay.NightPatrol]
+NIGHT START mode=3 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT PATROLS Solo, standard, seeded chapter milestones, real aim/walk and Udon combat
+NIGHT CLEAR road=0 wave=0 crew=1 job=2 seconds=1.43 attacks=1 guard=1 chains=0 hp=84.0 gained=2 oil=2 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=1 wave=0 crew=2 job=2 seconds=1.94 attacks=2 guard=1 chains=1 hp=92.0 gained=2 oil=4 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=2 wave=0 crew=3 job=4 seconds=2.61 attacks=2 guard=2 chains=1 hp=100.0 gained=2 oil=6 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=3 wave=0 crew=2 job=2 seconds=2.61 attacks=2 guard=1 chains=1 hp=108.0 gained=2 oil=8 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=4 wave=0 crew=3 job=2 seconds=6.23 attacks=6 guard=3 chains=2 hp=135.0 gained=15 oil=23 xp=30 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=5 wave=0 crew=2 job=2 seconds=2.09 attacks=2 guard=1 chains=1 hp=144.0 gained=2 oil=25 xp=30 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=6 wave=0 crew=3 job=4 seconds=3.94 attacks=3 guard=1 chains=1 hp=132.0 gained=2 oil=27 xp=30 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=7 wave=0 crew=2 job=2 seconds=2.81 attacks=3 guard=1 chains=1 hp=120.0 gained=2 oil=29 xp=30 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=8 wave=0 crew=3 job=2 seconds=3.68 attacks=4 guard=0 chains=1 hp=128.0 gained=2 oil=31 xp=30 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=9 wave=0 crew=4 job=2 seconds=4.16 attacks=4 guard=2 chains=1 hp=155.0 gained=15 oil=46 xp=60 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=10 wave=0 crew=2 job=4 seconds=2.69 attacks=2 guard=1 chains=1 hp=144.0 gained=2 oil=48 xp=60 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=11 wave=0 crew=3 job=2 seconds=3.01 attacks=3 guard=1 chains=1 hp=84.0 gained=2 oil=50 xp=60 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=12 wave=0 crew=3 job=2 seconds=4.21 attacks=5 guard=1 chains=1 hp=112.0 gained=2 oil=52 xp=60 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=13 wave=0 crew=3 job=4 seconds=3.14 attacks=3 guard=1 chains=2 hp=100.0 gained=2 oil=54 xp=60 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=14 wave=0 crew=4 job=2 seconds=4.49 attacks=5 guard=0 chains=1 hp=127.0 gained=15 oil=69 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=15 wave=0 crew=2 job=2 seconds=3.29 attacks=3 guard=1 chains=1 hp=156.0 gained=2 oil=71 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=16 wave=0 crew=3 job=2 seconds=4.01 attacks=4 guard=1 chains=2 hp=152.0 gained=2 oil=73 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=17 wave=0 crew=3 job=4 seconds=3.01 attacks=3 guard=1 chains=1 hp=124.0 gained=2 oil=75 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=18 wave=0 crew=4 job=2 seconds=2.68 attacks=3 guard=1 chains=2 hp=120.0 gained=2 oil=77 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=19 wave=0 crew=4 job=2 seconds=6.36 attacks=8 guard=0 chains=2 hp=147.0 gained=15 oil=92 xp=120 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=20 wave=0 crew=2 job=2 seconds=3.36 attacks=3 guard=2 chains=1 hp=156.0 gained=2 oil=94 xp=120 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=21 wave=0 crew=3 job=4 seconds=3.01 attacks=3 guard=2 chains=2 hp=144.0 gained=2 oil=96 xp=120 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=22 wave=0 crew=3 job=2 seconds=4.14 attacks=4 guard=1 chains=2 hp=96.0 gained=2 oil=98 xp=120 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=23 wave=0 crew=4 job=2 seconds=2.81 attacks=3 guard=1 chains=1 hp=144.0 gained=2 oil=100 xp=120 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=24 wave=0 crew=4 job=2 seconds=4.96 attacks=5 guard=2 chains=2 hp=160.0 gained=15 oil=115 xp=150 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=30 wave=0 crew=3 job=2 seconds=4.69 attacks=6 guard=1 chains=2 hp=132.0 gained=2 oil=117 xp=150 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=31 wave=0 crew=4 job=2 seconds=2.94 attacks=4 guard=0 chains=1 hp=128.0 gained=2 oil=119 xp=150 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=32 wave=0 crew=4 job=4 seconds=4.41 attacks=4 guard=1 chains=2 hp=116.0 gained=2 oil=121 xp=150 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=33 wave=0 crew=4 job=2 seconds=5.48 attacks=7 guard=0 chains=2 hp=124.0 gained=2 oil=123 xp=150 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=34 wave=0 crew=4 job=2 seconds=7.36 attacks=9 guard=0 chains=2 hp=151.0 gained=15 oil=138 xp=180 bookPeak=0 wipes=0 menu=False
+DAWN CLIENTSIM PASS NIGHT PATROL packs=24 bounties=6 units=68+23 masks=127 oil=138 xp=180 skills=23 parries=24 evades=17 seconds=190.9
+
+[DawnPlay.Night]
+NIGHT START mode=1 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.71 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=2.79 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=8.93 attacks=5 guard=5 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=6.79 attacks=6 guard=0 chains=1 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=1 seconds=4.49 attacks=4 guard=1 chains=2 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=6 seconds=13.45 attacks=16 guard=0 chains=4 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=4 job=5 seconds=2.49 attacks=2 guard=1 chains=1 hp=100.0 gained=3 oil=43 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=7.46 attacks=6 guard=3 chains=3 hp=100.0 gained=3 oil=46 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=16.33 attacks=19 guard=3 chains=6 hp=100.0 gained=14 oil=60 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT CLEAR road=-1 wave=10 crew=5 job=1 seconds=6.99 attacks=6 guard=1 chains=2 hp=100.0 gained=3 oil=63 xp=90 bookPeak=10 wipes=0 menu=False
+NIGHT HUNT wave=10 hunt=5 stars=1
+NIGHT PERSONAL PASS clears=10 clean=10 bestStreak=10 counter=12 sidestep=7 finishers=24
+DAWN CLIENTSIM PASS NIGHT waves=10 peak=10 masks=40 jobs=127 attacks=70 skills=16 chains=24 parries=12 evadeInputs=16 damageTaken=0 missed=0 cracks=4 wipes=0 grossOil=63 spent=12 xp=90 seconds=127.63
+
+[DawnPlay.NightGuide]
+NIGHT START mode=6 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=2 seconds=4.13 attacks=5 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=3.73 attacks=3 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=2 seconds=7.73 attacks=9 guard=2 chains=4 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=2 seconds=5.10 attacks=6 guard=1 chains=2 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=2 seconds=5.47 attacks=7 guard=2 chains=2 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=2 seconds=13.33 attacks=16 guard=1 chains=4 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT PERSONAL PASS clears=6 clean=6 bestStreak=6 counter=7 sidestep=1 finishers=15
+NIGHT GUIDE PASS six earned mage waves, three techniques, tracking, mastery, activation and removal
+DAWN CLIENTSIM PASS NIGHT waves=6 peak=6 masks=21 jobs=4 attacks=46 skills=13 chains=15 parries=7 evadeInputs=4 damageTaken=0 missed=0 cracks=2 wipes=0 grossOil=40 spent=12 xp=60 seconds=77.17
+
+[DawnPlay.NightWipe]
+NIGHT START mode=4 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.73 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT WIPE wave=2 hp=100 retry=0 oil=3
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.67 attacks=3 guard=1 chains=1 hp=100.0 gained=0 oil=3 xp=0 bookPeak=1 wipes=1 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=4.63 attacks=6 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=1 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=7.67 attacks=5 guard=4 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=1 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=4.20 attacks=4 guard=0 chains=1 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=1 menu=False
+NIGHT PERSONAL PASS clears=4 clean=4 bestStreak=3 counter=5 sidestep=1 finishers=7
+DAWN CLIENTSIM PASS NIGHT waves=5 peak=4 masks=19 jobs=29 attacks=21 skills=4 chains=8 parries=6 evadeInputs=1 damageTaken=92 missed=0 cracks=1 wipes=1 grossOil=23 spent=12 xp=30 seconds=70.85
+
+[DawnPlay.NightCircuit]
+NIGHT START mode=5 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.71 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=5.08 attacks=6 guard=1 chains=1 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=6.21 attacks=4 guard=2 chains=2 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=7.17 attacks=7 guard=1 chains=2 hp=96.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=1 seconds=4.89 attacks=4 guard=0 chains=1 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=6 seconds=14.26 attacks=12 guard=1 chains=3 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=4 job=5 seconds=2.99 attacks=2 guard=1 chains=1 hp=100.0 gained=3 oil=43 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=6.33 attacks=5 guard=2 chains=2 hp=98.0 gained=3 oil=46 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=19.60 attacks=23 guard=4 chains=9 hp=100.0 gained=14 oil=60 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT CLEAR road=-1 wave=10 crew=5 job=1 seconds=6.00 attacks=5 guard=0 chains=2 hp=100.0 gained=3 oil=63 xp=90 bookPeak=10 wipes=0 menu=False
+NIGHT HUNT wave=10 hunt=5 stars=1
+NIGHT CLEAR road=-1 wave=11 crew=5 job=3 seconds=6.89 attacks=4 guard=0 chains=1 hp=100.0 gained=3 oil=66 xp=90 bookPeak=11 wipes=0 menu=False
+NIGHT HUNT wave=11 hunt=5 stars=2
+NIGHT CLEAR road=-1 wave=12 crew=5 job=4 seconds=10.01 attacks=9 guard=4 chains=4 hp=100.0 gained=8 oil=74 xp=90 bookPeak=12 wipes=0 menu=False
+NIGHT HUNT wave=12 hunt=5 stars=3
+NIGHT SEALS wave=12 raised=1 brokenTotal=5
+NIGHT CLEAR road=-1 wave=13 crew=5 job=6 seconds=11.89 attacks=7 guard=2 chains=3 hp=100.0 gained=3 oil=77 xp=90 bookPeak=13 wipes=0 menu=False
+NIGHT HUNT wave=13 hunt=5 stars=4
+NIGHT CLEAR road=-1 wave=14 crew=5 job=5 seconds=7.62 attacks=6 guard=3 chains=3 hp=100.0 gained=3 oil=80 xp=90 bookPeak=14 wipes=0 menu=False
+NIGHT HUNT wave=14 hunt=5 stars=5
+NIGHT PERSONAL PASS clears=14 clean=7 bestStreak=1 counter=18 sidestep=13 finishers=35
+NIGHT HUNT PASS stars=5 owned, preview and reject lock, wear on starter sword and staff, remove
+DAWN CLIENTSIM PASS NIGHT waves=14 peak=14 masks=60 jobs=127 attacks=97 skills=24 chains=35 parries=18 evadeInputs=24 damageTaken=89 missed=11 cracks=5 wipes=0 grossOil=80 spent=12 xp=90 seconds=188.25
+
+[DawnPlay.NightCrew]
+NIGHT START mode=8 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CREW four seats, 4 starting foes, 93 HP fox
+NIGHT CLEAR road=-1 wave=1 crew=4 job=0 seconds=7.53 attacks=6 guard=3 chains=2 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=4 job=2 seconds=7.73 attacks=9 guard=3 chains=4 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=4 job=3 seconds=18.80 attacks=13 guard=7 chains=8 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CREW timeout=22.01s blessings=262144/64/64/64
+NIGHT CREW PASS four seats, timeout, three departures, owner retained blessing
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=4.29 attacks=4 guard=2 chains=1 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT PERSONAL PASS clears=4 clean=4 bestStreak=4 counter=11 sidestep=3 finishers=15
+DAWN CLIENTSIM PASS NIGHT waves=4 peak=4 masks=16 jobs=29 attacks=32 skills=8 chains=15 parries=11 evadeInputs=6 damageTaken=0 missed=0 cracks=1 wipes=0 grossOil=23 spent=12 xp=30 seconds=87.54
+
+[DawnPlay.NightAsh]
+NIGHT START mode=9 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=4 job=0 seconds=5.01 attacks=3 guard=2 chains=1 hp=100.0 gained=6 oil=6 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=4 job=2 seconds=8.34 attacks=10 guard=3 chains=3 hp=100.0 gained=6 oil=12 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=4 job=3 seconds=8.81 attacks=6 guard=4 chains=4 hp=100.0 gained=17 oil=29 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=7.41 attacks=7 guard=2 chains=2 hp=100.0 gained=6 oil=35 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=7.80 attacks=5 guard=1 chains=3 hp=100.0 gained=6 oil=41 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=5 job=6 seconds=12.74 attacks=14 guard=6 chains=7 hp=100.0 gained=17 oil=58 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=7.60 attacks=7 guard=1 chains=2 hp=100.0 gained=6 oil=64 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=11.23 attacks=10 guard=3 chains=5 hp=100.0 gained=6 oil=70 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=21.47 attacks=25 guard=6 chains=10 hp=100.0 gained=17 oil=87 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT PERSONAL PASS clears=9 clean=9 bestStreak=9 counter=23 sidestep=14 finishers=37
+DAWN CLIENTSIM PASS NIGHT waves=9 peak=9 masks=42 jobs=127 attacks=87 skills=19 chains=37 parries=23 evadeInputs=22 damageTaken=0 missed=0 cracks=4 wipes=0 grossOil=87 spent=12 xp=90 seconds=139.09
+
+[DawnPlay.NightHundred]
+NIGHT START mode=7 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT RITE wave=1 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=1 crew=5 job=2 seconds=5.99 attacks=7 guard=1 chains=1 hp=100.0 gained=0 oil=0 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=1 crew=5 job=0 seconds=6.31 attacks=7 guard=0 chains=2 hp=100.0 gained=6 oil=6 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT RITE wave=2 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=5.20 attacks=6 guard=2 chains=2 hp=100.0 gained=0 oil=6 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=6.54 attacks=7 guard=2 chains=3 hp=100.0 gained=6 oil=12 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=5 job=3 seconds=10.81 attacks=5 guard=5 chains=3 hp=100.0 gained=16 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT RITE wave=4 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=6.73 attacks=4 guard=2 chains=1 hp=100.0 gained=0 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=6.80 attacks=5 guard=1 chains=1 hp=100.0 gained=0 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=4.54 attacks=5 guard=1 chains=1 hp=100.0 gained=6 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT RITE wave=5 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=10.73 attacks=3 guard=1 chains=1 hp=96.0 gained=0 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=8.00 attacks=6 guard=0 chains=2 hp=100.0 gained=0 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=6.54 attacks=5 guard=0 chains=2 hp=100.0 gained=6 oil=40 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=5 job=6 seconds=13.41 attacks=18 guard=0 chains=5 hp=100.0 gained=16 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT RITE wave=7 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=7 crew=5 job=4 seconds=4.66 attacks=5 guard=0 chains=1 hp=100.0 gained=0 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=6.80 attacks=5 guard=0 chains=1 hp=100.0 gained=0 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=4.33 attacks=2 guard=2 chains=2 hp=100.0 gained=6 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT RITE wave=8 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=8 crew=5 job=2 seconds=6.53 attacks=8 guard=1 chains=2 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=8.06 attacks=5 guard=2 chains=2 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=6.33 attacks=5 guard=1 chains=2 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=5.18 attacks=4 guard=1 chains=1 hp=100.0 gained=6 oil=68 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=18.68 attacks=21 guard=4 chains=8 hp=100.0 gained=28 oil=96 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT HUNDRED PASS total=100 groups=20 reinforcements=11 trials=7 successes=6 attempts=4 bonus=6 oil=96
+NIGHT PERSONAL PASS clears=9 clean=7 bestStreak=4 counter=17 sidestep=23 finishers=43
+DAWN CLIENTSIM PASS NIGHT waves=9 peak=9 masks=100 jobs=127 attacks=133 skills=33 chains=43 parries=17 evadeInputs=33 damageTaken=33 missed=0 cracks=4 wipes=0 grossOil=96 spent=12 xp=90 seconds=225.83
+
+[DawnPlay.Duels]
+DAWN DUEL RUN 2..7 solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect=False cycle=0 timeScale=1
+DAWN DUEL START chapter=2 boss=裂翼石鹫 attempt=1 weapon=回风环 weaponId=1 trial=1 bossHP=1320 maxPlayerHP=110 walk=2.00
+DAWN DUEL WIN chapter=2 boss=裂翼石鹫 weapon=回风环 attempt=1 retries=0 seconds=46.90 wallSec=46.90 enemyHP=0/1320 dealt=1320 playerHP=110/110 taken=0 healed=0 potions=0 attackInputs=31 attacks=31 skills=6 damageTicks=62 ripostes=2 guardInputs=7 blocks=0 parries=6 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=7 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=22.4 imperfect=False opportunities=7 intentionalMiss=0 earlyInputs=0 weaponId=1 trial=1
+DAWN DUEL START chapter=3 boss=深铃水母 attempt=1 weapon=潮汐杖 weaponId=2 trial=1 bossHP=1466 maxPlayerHP=120 walk=2.00
+DAWN DUEL WIN chapter=3 boss=深铃水母 weapon=潮汐杖 attempt=1 retries=0 seconds=61.68 wallSec=61.68 enemyHP=0/1466 dealt=1466 playerHP=120/120 taken=0 healed=0 potions=0 attackInputs=51 attacks=51 skills=14 damageTicks=51 ripostes=0 guardInputs=3 blocks=0 parries=3 dodgeInputs=8 dodged=5 perfect=5 windups=15 resolves=11 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=40.1 imperfect=False opportunities=11 intentionalMiss=0 earlyInputs=0 weaponId=2 trial=1
+DAWN DUEL START chapter=4 boss=废炉巨匠 attempt=1 weapon=炉心锤 weaponId=3 trial=1 bossHP=1612 maxPlayerHP=130 walk=2.00
+DAWN DUEL WIN chapter=4 boss=废炉巨匠 weapon=炉心锤 attempt=1 retries=0 seconds=56.99 wallSec=56.99 enemyHP=0/1612 dealt=1612 playerHP=103/130 taken=27 healed=0 potions=0 attackInputs=25 attacks=25 skills=10 damageTicks=25 ripostes=1 guardInputs=6 blocks=0 parries=6 dodgeInputs=5 dodged=5 perfect=5 windups=13 resolves=12 openings=5 nodeInputs=8 nodeActivations=8 phase=0 metres=28.9 imperfect=False opportunities=12 intentionalMiss=0 earlyInputs=0 weaponId=3 trial=1
+DAWN DUEL START chapter=5 boss=无面舞者 attempt=1 weapon=照影弓 weaponId=4 trial=1 bossHP=1758 maxPlayerHP=140 walk=2.00
+DAWN DUEL WIN chapter=5 boss=无面舞者 weapon=照影弓 attempt=1 retries=0 seconds=63.59 wallSec=63.59 enemyHP=0/1758 dealt=1758 playerHP=112/140 taken=28 healed=0 potions=0 attackInputs=50 attacks=50 skills=17 damageTicks=50 ripostes=2 guardInputs=8 blocks=0 parries=4 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=9 openings=7 nodeInputs=4 nodeActivations=4 phase=0 metres=33.5 imperfect=False opportunities=9 intentionalMiss=0 earlyInputs=0 weaponId=4 trial=1
+DAWN DUEL START chapter=6 boss=断翼雷使 attempt=1 weapon=雷索枪 weaponId=5 trial=1 bossHP=1904 maxPlayerHP=150 walk=2.00
+DAWN DUEL WIN chapter=6 boss=断翼雷使 weapon=雷索枪 attempt=1 retries=0 seconds=94.31 wallSec=94.31 enemyHP=0/1904 dealt=1904 playerHP=150/150 taken=0 healed=0 potions=0 attackInputs=62 attacks=62 skills=16 damageTicks=62 ripostes=3 guardInputs=11 blocks=0 parries=11 dodgeInputs=13 dodged=13 perfect=13 windups=26 resolves=24 openings=7 nodeInputs=14 nodeActivations=14 phase=0 metres=79.0 imperfect=False opportunities=24 intentionalMiss=0 earlyInputs=0 weaponId=5 trial=1 lanceSaves=0 lanceSaved=0
+DAWN DUEL START chapter=7 boss=最后的守灯人 attempt=1 weapon=归火灯 weaponId=6 trial=1 bossHP=2800 maxPlayerHP=160 walk=2.00
+DAWN DUEL WIN chapter=7 boss=最后的守灯人 weapon=归火灯 attempt=1 retries=0 seconds=97.74 wallSec=97.74 enemyHP=0/2800 dealt=2800 playerHP=160/160 taken=0 healed=0 potions=0 attackInputs=137 attacks=137 skills=6 damageTicks=131 ripostes=36 guardInputs=18 blocks=0 parries=18 dodgeInputs=19 dodged=18 perfect=18 windups=40 resolves=37 openings=5 nodeInputs=4 nodeActivations=4 phase=4 metres=17.7 imperfect=False opportunities=37 intentionalMiss=0 earlyInputs=0 weaponId=6 trial=1 act=4 actMask=31 minGap=2.51 under1m30=0 actSeconds0to4=19.33,19.77,18.53,19.77,20.34 casts15to19=3,5,4,7,2 lamps1=2 lamps2=2
+DAWN DUEL COMPLETE wins=6 failed=0 retries=0 total=6 wallSec=445.1
+DAWN CLIENTSIM PASS DAWN DUEL COMPLETE wins=6 failed=0 retries=0 total=6 wallSec=445.1
+
+[DawnPlay.NightReturn · 同场景重进两次]
+NIGHT START mode=10 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=2 seconds=4.13 attacks=5 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=3.73 attacks=3 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=2 seconds=7.73 attacks=9 guard=2 chains=4 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=2 seconds=5.70 attacks=7 guard=1 chains=2 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=2 seconds=6.07 attacks=8 guard=1 chains=2 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=2 seconds=11.13 attacks=14 guard=0 chains=3 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=4 job=5 seconds=5.09 attacks=5 guard=0 chains=1 hp=100.0 gained=3 oil=43 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=8.96 attacks=4 guard=3 chains=3 hp=100.0 gained=3 oil=46 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=18.96 attacks=22 guard=4 chains=8 hp=100.0 gained=14 oil=60 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT CLEAR road=-1 wave=10 crew=5 job=1 seconds=5.54 attacks=5 guard=0 chains=2 hp=100.0 gained=3 oil=63 xp=90 bookPeak=10 wipes=0 menu=False
+NIGHT HUNT wave=10 hunt=5 stars=1
+NIGHT CLEAR road=-1 wave=11 crew=5 job=3 seconds=6.41 attacks=1 guard=5 chains=2 hp=100.0 gained=3 oil=66 xp=90 bookPeak=11 wipes=0 menu=False
+NIGHT HUNT wave=11 hunt=6 stars=1
+NIGHT CLEAR road=-1 wave=12 crew=5 job=4 seconds=13.44 attacks=12 guard=4 chains=4 hp=100.0 gained=8 oil=74 xp=90 bookPeak=12 wipes=0 menu=False
+NIGHT HUNT wave=12 hunt=5 stars=2
+NIGHT SEALS wave=12 raised=1 brokenTotal=5
+NIGHT CLEAR road=-1 wave=13 crew=5 job=6 seconds=6.48 attacks=1 guard=5 chains=2 hp=100.0 gained=3 oil=77 xp=90 bookPeak=13 wipes=0 menu=False
+NIGHT HUNT wave=13 hunt=5 stars=3
+NIGHT CLEAR road=-1 wave=14 crew=5 job=5 seconds=9.04 attacks=7 guard=2 chains=3 hp=100.0 gained=3 oil=80 xp=90 bookPeak=14 wipes=0 menu=False
+NIGHT HUNT wave=14 hunt=5 stars=4
+NIGHT CLEAR road=-1 wave=15 crew=5 job=0 seconds=15.75 attacks=13 guard=0 chains=5 hp=100.0 gained=8 oil=88 xp=90 bookPeak=15 wipes=0 menu=False
+NIGHT HUNT wave=15 hunt=6 stars=4
+NIGHT SEALS wave=15 raised=1 brokenTotal=5
+NIGHT CLEAR road=-1 wave=16 crew=5 job=2 seconds=5.53 attacks=6 guard=1 chains=3 hp=100.0 gained=3 oil=91 xp=90 bookPeak=16 wipes=0 menu=False
+NIGHT HUNT wave=16 hunt=5 stars=5
+NIGHT CLEAR road=-1 wave=17 crew=5 job=3 seconds=9.50 attacks=4 guard=2 chains=2 hp=100.0 gained=3 oil=94 xp=90 bookPeak=17 wipes=0 menu=False
+NIGHT HUNT wave=17 hunt=5 stars=6
+NIGHT CLEAR road=-1 wave=18 crew=5 job=4 seconds=19.27 attacks=18 guard=4 chains=9 hp=100.0 gained=8 oil=102 xp=90 bookPeak=18 wipes=0 menu=False
+NIGHT HUNT wave=18 hunt=5 stars=7
+NIGHT SEALS wave=18 raised=2 brokenTotal=7
+NIGHT PERSONAL PASS clears=18 clean=17 bestStreak=14 counter=27 sidestep=21 finishers=58
+NIGHT RETURN bank=1 waves=18 bodies=80 oil=90 bonus=0 xp=90 stars=7 wins=18 mastery=18 wipes=0
+DAWN CLIENTSIM PASS NIGHT RETURN checkpoint 1
+NIGHT START mode=7 xp=90 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT RETURN restore=1 normal=18 hundred=0 oil=90 xp=90 stars=7 wins=18 ink=1 guide=3 charm=1
+NIGHT RITE wave=1 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=1 crew=5 job=2 seconds=6.00 attacks=7 guard=1 chains=1 hp=100.0 gained=0 oil=90 xp=90 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=1 crew=5 job=0 seconds=4.01 attacks=4 guard=0 chains=1 hp=100.0 gained=6 oil=96 xp=90 bookPeak=1 wipes=0 menu=False
+NIGHT RITE wave=2 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=5.27 attacks=6 guard=1 chains=2 hp=100.0 gained=0 oil=96 xp=90 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=7.44 attacks=9 guard=0 chains=2 hp=100.0 gained=6 oil=102 xp=90 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=5 job=3 seconds=9.58 attacks=6 guard=4 chains=4 hp=100.0 gained=10 oil=112 xp=90 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT RITE wave=4 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=10.57 attacks=5 guard=2 chains=2 hp=98.0 gained=0 oil=112 xp=90 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=5.47 attacks=4 guard=2 chains=2 hp=100.0 gained=0 oil=112 xp=90 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=5.09 attacks=6 guard=2 chains=2 hp=100.0 gained=6 oil=118 xp=90 bookPeak=4 wipes=0 menu=False
+NIGHT RITE wave=5 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=10.67 attacks=3 guard=1 chains=2 hp=95.0 gained=0 oil=118 xp=90 bookPeak=4 wipes=0 menu=False
+NIGHT RITE wave=5 group=1 type=1 solved=1 bank=2
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=7.20 attacks=5 guard=1 chains=3 hp=100.0 gained=0 oil=118 xp=90 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=3.82 attacks=3 guard=1 chains=2 hp=100.0 gained=7 oil=125 xp=90 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=5 job=6 seconds=7.76 attacks=11 guard=1 chains=3 hp=100.0 gained=10 oil=135 xp=90 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT RITE wave=7 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=7 crew=5 job=4 seconds=6.42 attacks=6 guard=2 chains=2 hp=100.0 gained=0 oil=135 xp=90 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=5.93 attacks=6 guard=2 chains=2 hp=100.0 gained=0 oil=135 xp=90 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=6.13 attacks=7 guard=1 chains=2 hp=100.0 gained=6 oil=141 xp=90 bookPeak=7 wipes=0 menu=False
+NIGHT RITE wave=8 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=8 crew=5 job=2 seconds=4.60 attacks=6 guard=1 chains=1 hp=100.0 gained=0 oil=141 xp=90 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=6.33 attacks=5 guard=2 chains=2 hp=100.0 gained=0 oil=141 xp=90 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=7.27 attacks=4 guard=3 chains=3 hp=100.0 gained=0 oil=141 xp=90 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=5.73 attacks=3 guard=2 chains=2 hp=100.0 gained=6 oil=147 xp=90 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=19.40 attacks=25 guard=3 chains=9 hp=100.0 gained=22 oil=169 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT RETURN bank=2 waves=9 bodies=100 oil=169 bonus=7 xp=90 stars=7 wins=27 mastery=30 wipes=0
+DAWN CLIENTSIM PASS NIGHT RETURN checkpoint 2
+NIGHT START mode=10 xp=90 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT RETURN restore=2 normal=18 hundred=9 oil=169 xp=90 stars=7 wins=27 ink=1 guide=3 charm=1
+DAWN CLIENTSIM PASS NIGHT RETURN restores=2 normal=18 hundred=9 wins=27 xp=90 ink, charm, guide, mastery, stars, ring
+
+[DawnPlay.NightHands · 双手操作]
+NIGHT START mode=11 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT HANDS same key suppressed inside double-tap window
+NIGHT HANDS parry=1 hp=100 remaining=19
+NIGHT HANDS shot=1 tipGap=0.0000 axisError=0.00 damage=78 move=5
+NIGHT HANDS shot=2 tipGap=0.0000 axisError=0.00 damage=16 move=0
+NIGHT HANDS shot=3 tipGap=0.0000 axisError=0.00 damage=3 move=1
+NIGHT HANDS switching panels after 0.156s
+NIGHT HANDS exit sent: opened=False pick=-1 trip=False
+DAWN CLIENTSIM PASS NIGHT HANDS simulated VR left sword, right parry, empty wheel, right staff 3/3, mastery 1+1, both menu hands
+
+[DawnPlay.FilmNight · 再测普通十波]
+NIGHT START mode=1 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.68 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=4.61 attacks=6 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=7.54 attacks=5 guard=4 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=5.61 attacks=5 guard=1 chains=2 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=1 seconds=4.94 attacks=4 guard=2 chains=2 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=6 seconds=12.10 attacks=10 guard=2 chains=4 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=4 job=5 seconds=4.57 attacks=4 guard=2 chains=1 hp=100.0 gained=3 oil=43 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=5.47 attacks=7 guard=1 chains=2 hp=100.0 gained=3 oil=46 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=19.53 attacks=25 guard=2 chains=8 hp=100.0 gained=14 oil=60 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT CLEAR road=-1 wave=10 crew=5 job=1 seconds=7.40 attacks=6 guard=2 chains=2 hp=100.0 gained=3 oil=63 xp=90 bookPeak=10 wipes=0 menu=False
+NIGHT HUNT wave=10 hunt=5 stars=1
+NIGHT PERSONAL PASS clears=10 clean=9 bestStreak=5 counter=14 sidestep=10 finishers=27
+NIGHT REEL COMPLETE 3842 frames, dropped=0
+DAWN CLIENTSIM PASS NIGHT waves=10 peak=10 masks=40 jobs=127 attacks=75 skills=15 chains=27 parries=14 evadeInputs=17 damageTaken=12 missed=0 cracks=4 wipes=0 grossOil=63 spent=12 xp=90 seconds=128.91
+
+[DawnPlay.FilmPassage · 再测百面潮]
+NIGHT START mode=7 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT RITE wave=1 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=1 crew=5 job=2 seconds=6.00 attacks=7 guard=1 chains=1 hp=100.0 gained=0 oil=0 xp=0 bookPeak=0 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=1 crew=5 job=0 seconds=5.88 attacks=7 guard=0 chains=2 hp=100.0 gained=6 oil=6 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT RITE wave=2 group=0 type=0 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=5.27 attacks=6 guard=1 chains=2 hp=100.0 gained=0 oil=6 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=5 job=2 seconds=9.66 attacks=12 guard=2 chains=3 hp=100.0 gained=6 oil=12 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=5 job=3 seconds=9.79 attacks=6 guard=3 chains=3 hp=100.0 gained=16 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT RITE wave=4 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=14.53 attacks=9 guard=3 chains=3 hp=100.0 gained=0 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=7.80 attacks=8 guard=0 chains=2 hp=100.0 gained=0 oil=28 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=4 crew=5 job=4 seconds=7.07 attacks=7 guard=2 chains=2 hp=100.0 gained=6 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT RITE wave=5 group=0 type=1 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=8.00 attacks=4 guard=1 chains=2 hp=100.0 gained=0 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=5.73 attacks=5 guard=0 chains=2 hp=100.0 gained=0 oil=34 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=5 job=1 seconds=6.49 attacks=5 guard=0 chains=2 hp=100.0 gained=6 oil=40 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=5 job=6 seconds=13.76 attacks=13 guard=3 chains=5 hp=100.0 gained=16 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT RITE wave=7 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=7 crew=5 job=4 seconds=6.98 attacks=6 guard=4 chains=2 hp=100.0 gained=0 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=4.07 attacks=4 guard=1 chains=2 hp=100.0 gained=0 oil=56 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=7 crew=5 job=5 seconds=6.60 attacks=7 guard=3 chains=3 hp=100.0 gained=6 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT RITE wave=8 group=0 type=2 solved=1 bank=1
+NIGHT CLEAR road=-1 wave=8 crew=5 job=2 seconds=7.33 attacks=8 guard=2 chains=2 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=11.33 attacks=7 guard=4 chains=3 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=8.93 attacks=8 guard=2 chains=2 hp=100.0 gained=0 oil=62 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=7.30 attacks=6 guard=3 chains=3 hp=100.0 gained=6 oil=68 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=20.55 attacks=25 guard=3 chains=8 hp=100.0 gained=28 oil=96 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT HUNDRED PASS total=100 groups=20 reinforcements=11 trials=7 successes=6 attempts=4 bonus=6 oil=96
+NIGHT PERSONAL PASS clears=9 clean=7 bestStreak=4 counter=26 sidestep=18 finishers=54
+NIGHT REEL COMPLETE 7389 frames, dropped=0
+DAWN CLIENTSIM PASS NIGHT waves=9 peak=9 masks=100 jobs=127 attacks=160 skills=36 chains=54 parries=26 evadeInputs=33 damageTaken=15 missed=0 cracks=4 wipes=0 grossOil=96 spent=12 xp=90 seconds=246.63
+
+[DawnPlay.FilmHands · 主工程实录]
+NIGHT START mode=11 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT HANDS same key suppressed inside double-tap window
+NIGHT HANDS parry=1 hp=100 remaining=19
+NIGHT HANDS shot=1 tipGap=0.0000 axisError=0.00 damage=78 move=5
+NIGHT HANDS shot=2 tipGap=0.0000 axisError=0.00 damage=16 move=0
+NIGHT HANDS shot=3 tipGap=0.0000 axisError=0.00 damage=3 move=1
+NIGHT HANDS switching panels after 0.156s
+NIGHT HANDS exit sent: opened=False pick=-1 trip=False
+NIGHT REEL COMPLETE 459 frames, dropped=0
+DAWN CLIENTSIM PASS NIGHT HANDS simulated VR left sword, right parry, empty wheel, right staff 3/3, mastery 1+1, both menu hands
+
+[DawnPlay.NightHands]
+NIGHT START mode=11 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT HANDS same key suppressed inside double-tap window
+NIGHT HANDS parry=1 hp=100 remaining=19
+NIGHT HANDS shot=1 tipGap=0.0000 axisError=0.00 damage=78 move=5
+NIGHT HANDS shot=2 tipGap=0.0000 axisError=0.00 damage=16 move=0
+NIGHT HANDS shot=3 tipGap=0.0000 axisError=0.00 damage=3 move=1
+NIGHT HANDS switching panels after 0.156s
+NIGHT HANDS exit sent: opened=False pick=-1 trip=False
+DAWN CLIENTSIM PASS NIGHT HANDS simulated VR left sword, right parry, empty wheel, right staff 3/3, mastery 1+1, both menu hands
+
+[DawnPlay.ShortCrossing]
+NIGHT START mode=2 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.72 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=2.79 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=8.95 attacks=5 guard=5 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT PERSONAL PASS clears=3 clean=3 bestStreak=3 counter=6 sidestep=1 finishers=5
+DAWN CLIENTSIM PASS NIGHT waves=3 peak=3 masks=9 jobs=13 attacks=11 skills=2 chains=5 parries=6 evadeInputs=1 damageTaken=0 missed=0 cracks=1 wipes=0 grossOil=20 spent=12 xp=30 seconds=35.84
+
+[DawnExport.Run]
+DAWN REPORT PASS result=Succeeded target=StandaloneWindows64 errors=0 warnings=0 worldBytes=25488389
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 25488389
+
+[DawnExport.VerifyBundle]
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+
+[CheckNightGuide.py Guide-source]
+PASS 58 views, 43 mesh buffers, 15 photos, 3D controls
+PASS 96 icon entries, tabs, keyboard and mobile layout
+PASS 8 video chapters, mobile layout, player cleanup [1920, 1080, 84.38]
+PASS canvas fallback without WebGL
+
+[CheckNightGuide.py Guide-check]
+PASS 58 views, 43 mesh buffers, 15 photos, 3D controls
+PASS 96 icon entries, tabs, keyboard and mobile layout
+PASS 8 video chapters, mobile layout, player cleanup [1280, 720, 84.38]
+PASS canvas fallback without WebGL
+
+[SHA-256]
+e4e7d8069ee2e0d6f0fe7c0a8318e2b2302e63203c017b881686d9df75bb54bd  Builds/Homeward.vrcw
+98e591c550ca6abf738ade0b66e4e8866176b359326bd261257177c95538cc4d  Assets/Dawn/World/Homeward.unity
+be31aa2a97607dc897b50befc7381a061d26a7be8df9af9c90e18e1a17e5360b  Builds/七灯归途-夜航实机.mp4
+03d8cea0743837d94c710eae4059087de37d0741edf7b0715e18445368670184  Builds/七灯归途-夜航图鉴.html
+e9383649b0d3a19d517d640756ccad92cbe0c990971f2dd827358bfd12263f3c  Docs/夜航图鉴.html
+f684f82edb1438b8e863a9f955b209c6659d44150d8dee127b176021bb35a28d  Assets/Dawn/Scripts/NightWatch.cs
+dc29f7c91eb5c2892f43d574724e5659ed81292620046637f932f74bde410828  Assets/Dawn/Scripts/NightView.cs
+b6be4faeaeef64c49fb494642a6c75b96aa2c20efb4cd988a55c6b3811e46846  Assets/Dawn/Scripts/LanternBook.cs
+dd99c4dbc2c8277d961c0df09e7ef9ecf9fa1b6d9d5b493cb4986010fd54f760  Assets/Dawn/Scripts/Quest.cs
+a38fe5c418a6e506c46b5347a769ac600246909281da205907085154df29b689  Assets/Dawn/Scripts/Blade.cs
+
+[DawnPlay.NightMarathon]
+NIGHT START mode=12 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.73 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=4.63 attacks=6 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=7.57 attacks=5 guard=4 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT CLEAR road=-1 wave=4 crew=4 job=4 seconds=7.37 attacks=7 guard=0 chains=2 hp=100.0 gained=3 oil=23 xp=30 bookPeak=4 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=5 crew=4 job=1 seconds=3.77 attacks=3 guard=1 chains=2 hp=100.0 gained=3 oil=26 xp=30 bookPeak=5 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=6 crew=4 job=6 seconds=13.17 attacks=10 guard=5 chains=5 hp=100.0 gained=14 oil=40 xp=60 bookPeak=6 wipes=0 menu=False
+NIGHT SEALS wave=6 raised=1 brokenTotal=2
+NIGHT CLEAR road=-1 wave=7 crew=4 job=5 seconds=5.76 attacks=6 guard=0 chains=2 hp=100.0 gained=3 oil=43 xp=60 bookPeak=7 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=8 crew=5 job=0 seconds=5.33 attacks=7 guard=1 chains=2 hp=100.0 gained=3 oil=46 xp=60 bookPeak=8 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=9 crew=5 job=2 seconds=21.94 attacks=27 guard=2 chains=9 hp=100.0 gained=14 oil=60 xp=90 bookPeak=9 wipes=0 menu=False
+NIGHT SEALS wave=9 raised=2 brokenTotal=4
+NIGHT CLEAR road=-1 wave=10 crew=5 job=1 seconds=5.81 attacks=5 guard=0 chains=2 hp=100.0 gained=3 oil=63 xp=90 bookPeak=10 wipes=0 menu=False
+NIGHT HUNT wave=10 hunt=5 stars=1
+NIGHT CLEAR road=-1 wave=11 crew=5 job=3 seconds=7.81 attacks=3 guard=4 chains=3 hp=100.0 gained=3 oil=66 xp=90 bookPeak=11 wipes=0 menu=False
+NIGHT HUNT wave=11 hunt=5 stars=2
+NIGHT CLEAR road=-1 wave=12 crew=5 job=4 seconds=7.21 attacks=7 guard=3 chains=4 hp=100.0 gained=8 oil=74 xp=90 bookPeak=12 wipes=0 menu=False
+NIGHT HUNT wave=12 hunt=5 stars=3
+NIGHT SEALS wave=12 raised=1 brokenTotal=5
+NIGHT CLEAR road=-1 wave=13 crew=5 job=6 seconds=8.11 attacks=7 guard=1 chains=3 hp=100.0 gained=3 oil=77 xp=90 bookPeak=13 wipes=0 menu=False
+NIGHT HUNT wave=13 hunt=5 stars=4
+NIGHT CLEAR road=-1 wave=14 crew=5 job=5 seconds=6.48 attacks=6 guard=1 chains=2 hp=100.0 gained=3 oil=80 xp=90 bookPeak=14 wipes=0 menu=False
+NIGHT HUNT wave=14 hunt=5 stars=5
+NIGHT CLEAR road=-1 wave=15 crew=5 job=0 seconds=13.14 attacks=16 guard=1 chains=5 hp=100.0 gained=8 oil=88 xp=90 bookPeak=15 wipes=0 menu=False
+NIGHT HUNT wave=15 hunt=5 stars=6
+NIGHT SEALS wave=15 raised=1 brokenTotal=6
+NIGHT CLEAR road=-1 wave=16 crew=5 job=2 seconds=5.21 attacks=5 guard=3 chains=2 hp=100.0 gained=3 oil=91 xp=90 bookPeak=16 wipes=0 menu=False
+NIGHT HUNT wave=16 hunt=5 stars=7
+NIGHT CLEAR road=-1 wave=17 crew=5 job=3 seconds=8.44 attacks=6 guard=0 chains=1 hp=99.0 gained=3 oil=94 xp=90 bookPeak=17 wipes=0 menu=False
+NIGHT HUNT wave=17 hunt=5 stars=8
+NIGHT CLEAR road=-1 wave=18 crew=5 job=4 seconds=21.87 attacks=22 guard=3 chains=8 hp=100.0 gained=8 oil=102 xp=90 bookPeak=18 wipes=0 menu=False
+NIGHT HUNT wave=18 hunt=5 stars=9
+NIGHT SEALS wave=18 raised=2 brokenTotal=8
+NIGHT CLEAR road=-1 wave=19 crew=5 job=1 seconds=6.93 attacks=5 guard=1 chains=3 hp=100.0 gained=3 oil=105 xp=90 bookPeak=19 wipes=0 menu=False
+NIGHT HUNT wave=19 hunt=5 stars=10
+NIGHT CLEAR road=-1 wave=20 crew=5 job=6 seconds=5.80 attacks=3 guard=3 chains=2 hp=100.0 gained=3 oil=108 xp=90 bookPeak=20 wipes=0 menu=False
+NIGHT HUNT wave=20 hunt=5 stars=11
+NIGHT CLEAR road=-1 wave=21 crew=5 job=5 seconds=11.53 attacks=12 guard=3 chains=5 hp=100.0 gained=8 oil=116 xp=90 bookPeak=21 wipes=0 menu=False
+NIGHT HUNT wave=21 hunt=5 stars=12
+NIGHT SEALS wave=21 raised=1 brokenTotal=9
+NIGHT CLEAR road=-1 wave=22 crew=5 job=0 seconds=10.60 attacks=8 guard=1 chains=3 hp=100.0 gained=3 oil=119 xp=90 bookPeak=22 wipes=0 menu=False
+NIGHT HUNT wave=22 hunt=5 stars=13
+NIGHT CLEAR road=-1 wave=23 crew=5 job=2 seconds=7.13 attacks=7 guard=2 chains=3 hp=100.0 gained=3 oil=122 xp=90 bookPeak=23 wipes=0 menu=False
+NIGHT HUNT wave=23 hunt=5 stars=14
+NIGHT CLEAR road=-1 wave=24 crew=5 job=1 seconds=14.70 attacks=12 guard=1 chains=7 hp=100.0 gained=8 oil=130 xp=90 bookPeak=24 wipes=0 menu=False
+NIGHT HUNT wave=24 hunt=5 stars=15
+NIGHT SEALS wave=24 raised=1 brokenTotal=10
+NIGHT CLEAR road=-1 wave=25 crew=5 job=3 seconds=9.47 attacks=2 guard=5 chains=3 hp=100.0 gained=3 oil=133 xp=90 bookPeak=25 wipes=0 menu=False
+NIGHT HUNT wave=25 hunt=5 stars=16
+NIGHT CLEAR road=-1 wave=26 crew=5 job=4 seconds=5.63 attacks=5 guard=1 chains=2 hp=100.0 gained=3 oil=136 xp=90 bookPeak=26 wipes=0 menu=False
+NIGHT HUNT wave=26 hunt=5 stars=17
+NIGHT CLEAR road=-1 wave=27 crew=5 job=6 seconds=21.27 attacks=26 guard=4 chains=12 hp=100.0 gained=8 oil=144 xp=90 bookPeak=27 wipes=0 menu=False
+NIGHT HUNT wave=27 hunt=5 stars=18
+NIGHT SEALS wave=27 raised=2 brokenTotal=12
+NIGHT CLEAR road=-1 wave=28 crew=5 job=5 seconds=8.53 attacks=4 guard=4 chains=3 hp=100.0 gained=3 oil=147 xp=90 bookPeak=28 wipes=0 menu=False
+NIGHT HUNT wave=28 hunt=5 stars=19
+NIGHT CLEAR road=-1 wave=29 crew=5 job=0 seconds=13.60 attacks=8 guard=3 chains=4 hp=100.0 gained=3 oil=150 xp=90 bookPeak=29 wipes=0 menu=False
+NIGHT HUNT wave=29 hunt=5 stars=20
+NIGHT CLEAR road=-1 wave=30 crew=5 job=2 seconds=14.93 attacks=17 guard=4 chains=6 hp=100.0 gained=8 oil=158 xp=90 bookPeak=30 wipes=0 menu=False
+NIGHT HUNT wave=30 hunt=5 stars=21
+NIGHT SEALS wave=30 raised=1 brokenTotal=13
+NIGHT CLEAR road=-1 wave=31 crew=5 job=3 seconds=10.60 attacks=4 guard=4 chains=3 hp=100.0 gained=3 oil=161 xp=90 bookPeak=31 wipes=0 menu=False
+NIGHT HUNT wave=31 hunt=5 stars=22
+NIGHT CLEAR road=-1 wave=32 crew=5 job=4 seconds=6.73 attacks=7 guard=1 chains=3 hp=100.0 gained=3 oil=164 xp=90 bookPeak=32 wipes=0 menu=False
+NIGHT HUNT wave=32 hunt=5 stars=23
+NIGHT CLEAR road=-1 wave=33 crew=5 job=1 seconds=15.00 attacks=12 guard=0 chains=6 hp=100.0 gained=8 oil=172 xp=90 bookPeak=33 wipes=0 menu=False
+NIGHT HUNT wave=33 hunt=5 stars=24
+NIGHT SEALS wave=33 raised=1 brokenTotal=14
+NIGHT CLEAR road=-1 wave=34 crew=5 job=6 seconds=8.13 attacks=8 guard=1 chains=3 hp=100.0 gained=3 oil=175 xp=90 bookPeak=34 wipes=0 menu=False
+NIGHT HUNT wave=34 hunt=5 stars=25
+NIGHT CLEAR road=-1 wave=35 crew=5 job=5 seconds=6.23 attacks=6 guard=3 chains=4 hp=100.0 gained=3 oil=178 xp=90 bookPeak=35 wipes=0 menu=False
+NIGHT HUNT wave=35 hunt=5 stars=26
+NIGHT CLEAR road=-1 wave=36 crew=5 job=0 seconds=19.47 attacks=22 guard=5 chains=10 hp=100.0 gained=8 oil=186 xp=90 bookPeak=36 wipes=0 menu=False
+NIGHT HUNT wave=36 hunt=5 stars=27
+NIGHT SEALS wave=36 raised=2 brokenTotal=16
+NIGHT PERSONAL PASS clears=36 clean=33 bestStreak=15 counter=65 sidestep=44 finishers=140
+NIGHT MARATHON PASS wave=36 stars=27 oil=186 trinket=5 jobs=6/5/5/5/5/5/5
+DAWN CLIENTSIM PASS NIGHT waves=36 peak=36 masks=170 jobs=127 attacks=319 skills=72 chains=140 parries=65 evadeInputs=82 damageTaken=45 missed=0 cracks=16 wipes=0 grossOil=186 spent=12 xp=90 seconds=526.76
+
+[DawnExport.InspectDelivery]
+DAWN verified
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+
+[DawnPlay.ShortCrossing · 图鉴插图保留测试]
+NIGHT START mode=2 xp=0 lamp=0 tier=1 stage=0 hp=100 timescale=1
+NIGHT CLEAR road=-1 wave=1 crew=3 job=0 seconds=3.72 attacks=3 guard=1 chains=1 hp=100.0 gained=3 oil=3 xp=0 bookPeak=1 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=2 crew=3 job=2 seconds=4.59 attacks=6 guard=2 chains=2 hp=100.0 gained=3 oil=6 xp=0 bookPeak=2 wipes=0 menu=False
+NIGHT CLEAR road=-1 wave=3 crew=3 job=3 seconds=7.52 attacks=5 guard=4 chains=3 hp=100.0 gained=14 oil=20 xp=30 bookPeak=3 wipes=0 menu=False
+NIGHT SEALS wave=3 raised=1 brokenTotal=1
+NIGHT PERSONAL PASS clears=3 clean=3 bestStreak=3 counter=6 sidestep=0 finishers=6
+DAWN CLIENTSIM PASS NIGHT waves=3 peak=3 masks=9 jobs=13 attacks=14 skills=2 chains=6 parries=6 evadeInputs=0 damageTaken=0 missed=0 cracks=1 wipes=0 grossOil=20 spent=12 xp=30 seconds=36.29

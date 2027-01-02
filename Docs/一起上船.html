@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>七灯归途 · 一起上船</title>
+<style>
+:root{
+ --ink:#123637;--paper:#f7f2e6;--gold:#daa961;--red:#9c3825;--silver:#5c6e68;
+ --song:"Iowan Old Style","Palatino Linotype","Noto Serif CJK SC","Yu Mincho","Songti SC","Noto Serif CJK KR",STSong,SimSun,Georgia,serif;
+ --text:"Segoe UI Variable Text","Avenir Next","Segoe UI","PingFang SC","Hiragino Sans","Microsoft YaHei","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--text)}
+button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none;padding:0}
+button:focus-visible,select:focus-visible{outline:3px solid #d66a2a;outline-offset:4px}
+.wrap{width:min(1260px, 89%);margin-inline:auto}
+header{isolation:isolate;overflow:hidden;background:#1b4143;color:ivory;position:relative}
+#dusk,header:after{position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;object-position:50% 44%}
+header:after{z-index:-1;content:"";background:linear-gradient(90deg,rgba(4,31,35,.97),rgba(4,30,31,.73) 38%,rgba(9,37,38,.05) 81%),linear-gradient(0deg,rgba(9,29,29,.36),transparent 49%)}
+.top{display:flex;align-items:center;justify-content:space-between;padding-top:20px}
+.title{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--song);letter-spacing:.15em;color:#ffebbf}
+.title span{display:block;font:500 11px/1 var(--text);margin-left:5px;letter-spacing:.21em}
+.lang{position:relative;background:#103737df;display:flex;align-items:center;border:1px solid #ead3a782;border-radius:3px}
+.lang svg{position:absolute;pointer-events:none;left:12px;color:#ffe6b2}
+.lang svg:last-child{left:auto;right:12px}
+select{appearance:none;border:0;border-radius:0;background-color:transparent;padding:8px 33px 9px 41px;font-size:16px;min-height:44px;color:#fffbef}
+option{background:#143c3c;color:#fff}
+h1,h2,p{margin:0}
+h1{font:500 clamp(42px,4.55vw,70px)/1.16 var(--song);letter-spacing:-.022em;margin:clamp(22px,3.4vh,52px) 0 10px;text-wrap:balance}
+:lang(zh) h1,:lang(ja) h1{letter-spacing:.13em}
+#intro{font-size:clamp(16px,1.25vw,19px);max-width:min(62%,660px);text-wrap:pretty;line-height:1.65;color:#f9f3df;padding-bottom:32px}
+nav{background:#103637;color:#e6dec7}
+#tabs{display:flex;width:min(1260px,96%);margin:auto}
+#tabs button{flex:1;display:flex;gap:12px;justify-content:center;align-items:center;padding:16px 5px;position:relative;transition:background-color .25s}
+#tabs span{font:italic 17px Georgia,serif;color:#cba875}
+#tabs button+button:before{content:"";height:20px;width:1px;background:#9d9a7657;position:absolute;left:0}
+#tabs button:hover:not([aria-current]){background:#f2c98615}
+#tabs [aria-current="step"]{background:var(--paper);color:var(--red);font-weight:600}
+#tabs [aria-current="step"]:after{content:"";height:4px;inset:-4px 0 auto;position:absolute;background:var(--gold)}
+#tabs [aria-current="step"] span{color:var(--red)}
+#open{padding:24px 0;display:flex;align-items:center;gap:15px;font-size:16px}
+#open svg{flex:none;color:var(--red)}
+b{font-weight:650;color:#17605c;background:#e0eadd;box-shadow:0 0 0 1px #c6d5c7 inset;border-radius:3px;padding:.05em .35em .15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr);align-items:start;gap:clamp(25px,4vw,66px)}
+figure{margin:0}
+#board{display:block;container-type:inline-size;position:relative;overflow:hidden;width:100%;aspect-ratio:252 / 159;background:#183934;border:1px solid #936e44;box-shadow:0 6px 20px #32200016}
+#board img{position:absolute;left:-48.4127%;width:196.8254%;top:-40.8805%;height:175.4717%}
+.target,#glow{position:absolute;border-radius:3px}
+.target{z-index:1}
+.target:focus-visible,.target:hover{outline:2px solid #f8e599;outline-offset:0}
+#glow{pointer-events:none;border:2px solid #ffda7d;box-shadow:0 0 0 100vmax #00191845,0 0 14px #f9b844bb;transition:left .26s,top .26s,height .26s,width .26s}
+#glow:after{content:"";position:absolute;top:50%;left:-1.65cqw;width:2.2cqw;height:2.2cqw;transform:translateY(-50%) rotate(45deg);background:#ffe49d;border:1px solid #654c28}
+figcaption{color:var(--silver);display:flex;align-items:center;gap:8px;justify-content:center;margin:12px auto 5px;font-size:14px;text-align:center}
+figcaption svg{flex:none}
+.pageno{color:var(--red);display:flex;gap:15px;align-items:center;font:italic 17px/1.3 Georgia,serif;letter-spacing:.08em}
+.pageno:after{content:"";height:1px;background:#d7c9ae;flex:1}
+h2{font:600 clamp(26px,2.45vw,41px)/1.25 var(--song);margin:13px 0 21px;text-wrap:balance}
+:lang(zh) h2{letter-spacing:.05em}
+ol{padding:0;margin:0;list-style:none;counter-reset:step}
+li{margin:0 0 .83em;position:relative;padding-left:30px;counter-increment:step;line-height:1.7;text-wrap:pretty}
+li:before{position:absolute;content:counter(step);display:grid;place-items:center;top:.33em;left:0;border:1px solid #be9e65;color:#91612e;border-radius:50%;font:16px/1 Georgia,serif;width:1.16em;height:1.16em}
+#move{display:flex;align-items:center;justify-content:space-between;margin-top:22px;border-top:1px solid #d7c9ae;padding-top:16px}
+#move button{display:flex;align-items:center;gap:11px;min-height:44px;padding:9px 0}
+#move button:last-child{padding-inline:22px;color:#fff8e4;background:var(--ink);border-radius:3px}
+#move button:last-child:hover{background:#24615e}
+#back svg{transform:rotate(180deg)}
+#pages{min-height:310px}
+footer{padding:36px 0 24px;color:#677973;display:flex;gap:13px;align-items:center;justify-content:center;font:14px var(--song);letter-spacing:.13em}
+footer:before,footer:after{height:1px;background:#d4c6ae;content:"";width:min(120px,19%)}
+#paper{display:none}
+@media(max-width:980px){
+ body{font-size:16px}
+ .wrap{width:92%}#intro{max-width:min(78%,630px)}#tabs button{gap:6px;font-size:16px}
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+ li{padding-left:26px}
+}
+@media(max-width:760px){
+ .wrap{width:91%}#intro{max-width:100%;font-size:15px;padding-bottom:18px;line-height:1.51}
+ header:after{background:linear-gradient(90deg,#041d20cf,#041d201f),linear-gradient(0deg,#081d1fe0 1%,#081d1f33 71%)}
+ .top{padding-top:13px}.title{font-size:16px;gap:6px}.title svg{width:23px}
+ h1{margin:15px 0 9px;font-size:clamp(32px,7.5vw,47px)}
+ #tabs{width:100%}#tabs button{flex-direction:column;gap:4px;font-size:clamp(12px,3.45vw,15px);padding:10px 0 11px;line-height:1.2;min-width:0}
+ #tabs span{font-size:13px}#tabs button+button:before{height:15px}
+ #open{padding:16px 0;gap:10px;font-size:14px;line-height:1.7}#open svg{width:23px}
+ main{display:block}figure{max-width:540px;margin:auto}
+ figcaption{font-size:12px;margin:7px auto 0;gap:6px}
+ #pages{margin-top:15px;min-height:0}.pageno{font-size:15px}h2{margin:8px 0 14px}
+ ol{font-size:16px}li{margin-bottom:.6em}
+ #move{margin-top:13px;padding-top:9px}footer{padding-top:25px}
+ .target:not(.other){min-height:max(24px,6.8cqw)}
+}
+@media(max-width:390px){.title span{display:none}h1{font-size:31px}#tabs button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+ @page{size:A4;margin:13mm}body{background:white;color:#142e32;font-size:10pt}
+ header{background:white;color:inherit}header:after,#dusk,nav,main,footer,.lang,#open svg{display:none}
+ .wrap{width:100%}.title{font-size:13pt;color:#184847}.top{padding-top:0}
+ h1{font-size:23pt;margin:3mm 0}#intro{color:inherit;max-width:100%;font-size:10pt;padding:0}
+ #open{padding:2mm 0 3mm;font-size:10pt}#paper{display:block}#paper section{break-inside:avoid}
+ h2{border-top:1px solid #c5b794;padding-top:3mm;font-size:14pt;color:#93462b;margin:4mm 0 2mm}
+ ol{font-size:10pt}li{padding:0;margin:.75mm 0;line-height:1.42}li:before{display:none}
+ b{color:#154d4f;box-shadow:none;background:none;padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <img id="dusk" alt="">
+ <div class="wrap">
+  <div class="top">
+   <div class="title">
+    <svg width="28" height="41" viewBox="0 0 32 46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+     <path d="M16 0V6M7 6H25M16 7L2 13H30L16 7ZM4 13L8 32H24L28 13M13 14L14 32M19 14L18 32M7 35H25M13 36V42M16 36V46M19 36V42"/>
+    </svg>
+    七灯归途<span>VRCHAT</span>
+   </div>
+   <div class="lang">
+    <svg width="19" height="19" viewBox="0 0 22 22" stroke="currentColor" stroke-width="1.3" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9"/><ellipse cx="11" cy="11" rx="4" ry="9"/><path d="M2 11h18M4 5.5Q12 9 18 5.5M4 16.5Q12 13 18 16.5"/></svg>
+    <select id="lang" aria-label="语言 / Language"></select>
+    <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
+   </div>
+  </div>
+  <h1></h1><p id="intro"></p>
+ </div>
+</header>
+<nav><div id="tabs" class="wrap"></div></nav>
+<div id="open" class="wrap">
+ <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+ <path d="M2.5 20l2-9Q5 7 10 7H22Q27 7 27.5 11l2 9Q31 29 24 25L20 21H12L8 25Q1 29 2.5 20Z"/><path d="M8 14h6m-3-3v6"/><circle cx="21" cy="13" r="1.1"/><circle cx="24" cy="16" r="1.1"/></svg>
+ <p></p>
+</div>
+<main class="wrap">
+ <figure>
+  <div id="board"><img id="screen" alt=""><div id="glow"></div></div>
+  <figcaption>
+   <svg width="17" height="18" viewBox="0 0 20 21" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M4 3l2 14 3-5 5 7 2-2-5-6 5-1z"/></svg>
+   <span></span>
+  </figcaption>
+ </figure>
+ <article>
+  <div id="pages" aria-live="polite" aria-atomic="true"></div>
+  <div id="move">
+   <button id="back"><svg width="23" height="14" viewBox="0 0 23 14" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M0 7H22L15 1M22 7L15 13"/></svg><span></span></button>
+   <button id="next"><span></span><svg width="23" height="14" viewBox="0 0 23 14" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M0 7H22L15 1M22 7L15 13"/></svg></button>
+  </div>
+ </article>
+</main>
+<div id="paper" class="wrap"></div>
+<footer aria-hidden="true">七灯归途  ·  VRCHAT</footer>
+<script>
+"use strict";
+const {guide,pics}={"guide":[{"code":"zh","name":"简体中文","title":"一起上船","intro":"同一房间能坐六桌，每桌一至四人。每次只有一队闯关，其他人可以去湖边玩。","controls":"桌面按 B，VR 上推右摇杆约半秒，打开<b>行囊<\/b>，选<b>组队<\/b>。","tap":"点图中的按钮查看用法","next":"下一页","prev":"上一页","sections":[["入队","和朋友坐同一桌","进世界后先选自己的语言。到余灯驿的火塘旁，或直接打开<b>组队大厅<\/b>。","点空桌建队，点已有人的桌子加入。请朋友选相同的桌号。","第一位是队长。带 × 的桌子已锁，4/4 表示满员。"],["出发","确认好这一趟","队长用左右箭头选目的地，点中间的难度切换档位。","队员点<b>准备<\/b>，队长点<b>本局出发<\/b>。改关或改难度后要重新准备。","单人玩时自己开桌，点<b>锁队<\/b>再出发。锁桌只限制入队。"],["私房","各队单独闯关","同一桌的每个人都先点<b>私人实例<\/b>，再点<b>存船票<\/b>。","队长在当前世界详情选 New Instance → Invite，进新房再邀请队友。想限制加入时，别开 Join Me。","存票后 15 分钟内，各自点<b>会合<\/b>。先点的人带队，大家重新准备。"],["规则","出发前看这里","点左上角的<b>规则<\/b>，看完点<b>返回<\/b>，桌位和队友都保留。","每个房间同时只有一队闯关。已有队伍在打时，可以先去湖边漫游，或另开私人实例。","如果还是不能出发，检查每个人是否已点亮前置界灯，再让队员点<b>准备<\/b>。"],["漫游","去湖边等人","选<b>漫游<\/b>到水榭。金环收景，红火接个人邀战。只逛风景也可以。","在<b>游记<\/b>看地图，粉圈标出同队玩家，青框是队友信号。","选月夜，再点<b>放天灯<\/b>。合影时选<b>摄影<\/b>，按 B 或上推右摇杆恢复界面。"]],"tag":"zh-Hans","panel":"组队大厅"},{"code":"en","name":"English","title":"Meet at the pier","intro":"Six tables seat 1–4 players each. One party can start a run per instance while everyone else explores the lake.","controls":"Press B on desktop or hold the right stick up for half a second in VR. In <b>Bag<\/b>, choose <b>Party<\/b>.","tap":"Tap a control in the picture for help","next":"Next","prev":"Back","sections":[["Join","Find your table","Choose your own language on arrival. Visit the campfire or open <b>Party lobby<\/b>.","Choose an empty table to lead, or join one with a free seat. Give your friends the same table number.","The first person leads. A × means locked. A table at 4/4 is full."],["Start","Agree on a route","The leader picks a destination with the arrows. Tap the difficulty between them to change it.","Everyone else selects <b>Ready<\/b>. The leader selects <b>Start here<\/b>. A route or difficulty change resets readiness.","Going solo? Claim an empty table, choose <b>Lock<\/b> and start. This only closes your party."],["Private","Run in your own instance","Everyone at your table chooses <b>Private instance<\/b> and then <b>Save ticket<\/b> before leaving.","The leader opens this world’s details, chooses New Instance → Invite and invites the others after joining. Turn off Join Me for stricter access.","Select <b>Rejoin<\/b> within 15 minutes of saving. The first to rejoin leads. Ready up again."],["Rules","Why can’t we start?","Tap <b>Rules<\/b> at the top left, then <b>Back<\/b> to see your table again. You keep your seat.","One party can run at a time in each instance. If another group is playing, explore the lake or start a private instance.","Check that everyone has unlocked the stage. Each teammate then taps <b>Ready<\/b>."],["Roam","Wait by the water","Choose <b>Roam<\/b> for the lakeside pavilion. Gold rings collect views. Red flames start optional solo hunts.","Open <b>Journal<\/b> to find your party on the map. Pink circles show teammates. A mint frame marks a ping.","Switch to moonlight and choose <b>Sky lanterns<\/b>. Use <b>Photo<\/b> for a clean shot. Press B or hold the right stick up to restore the UI."]],"tag":"en","panel":"Party lobby"},{"code":"ja","name":"日本語","title":"渡し場で待ち合わせ","intro":"卓は全部で6つ。1卓に1～4人座れます。同じインスタンスで攻略できるのは一度に1組です。待つ間は湖畔を散策できます。","controls":"PCは B、VRは右スティックを上に約0.5秒倒し、<b>袋<\/b>から<b>組む<\/b>を選びます。","tap":"画像内のボタンを押すと使い方がわかります","next":"次へ","prev":"前へ","sections":[["参加","同じ卓に集まろう","到着したら自分の言語を選択。たき火のそばに行くか、<b>パーティー募集<\/b>を開きます。","空の卓を選ぶと隊長に。空席のある卓を選ぶと参加できます。仲間には卓の番号を伝えましょう。","最初の人が隊長です。× は施錠中、4/4 は満席です。"],["出発","行き先を決めよう","隊長は左右の矢印で行き先を選び、その間の難易度を押して切り替えます。","仲間が<b>準備<\/b>を押し、隊長が<b>ここで出発<\/b>を押します。行き先や難易度を変えたら再度準備してください。","一人なら空の卓で<b>施錠<\/b>を押して出発。施錠で制限できるのは卓への参加だけです。"],["貸切","仲間だけの部屋へ","移動前に全員が同じ卓で<b>非公開案内<\/b>を開き、<b>船券保存<\/b>を押します。","隊長はこのワールドの詳細から New Instance → Invite を選び、移動後に仲間を招待します。入室を制限する場合は Join Me を解除してください。","保存から15分以内に各自<b>合流<\/b>を選択。最初に合流した人が隊長です。全員で再度準備します。"],["ルール","出発できないときは","左上の<b>ルール<\/b>を開き、<b>戻る<\/b>で席の一覧に戻ります。席はそのままです。","同じインスタンスで攻略できるのは一度に一組です。先客がいれば湖を散策するか、別の招待制インスタンスを作りましょう。","全員が目的のステージを解放済みか確認し、隊長以外は<b>準備<\/b>を押してください。"],["散策","湖畔で待とう","<b>散策<\/b>を選ぶと水辺のあずまやへ。金の輪で景色を記録し、赤い炎で一人用の腕試しに挑めます。","<b>紀行<\/b>の地図で、桃色の丸は仲間の位置、青緑の枠は合図を示します。","月夜に変えて<b>天灯を放つ<\/b>を選択。<b>撮影<\/b>で画面表示を消し、B か右スティック上で元に戻せます。"]],"tag":"ja","panel":"パーティー募集"},{"code":"ko","name":"한국어","title":"나루터에서 만나요","intro":"탁자 6개에 각각 1~4명이 앉을 수 있어요. 한 인스턴스에서 한 파티가 모험하는 동안 다른 사람은 호숫가를 둘러볼 수 있어요.","controls":"PC에서는 B, VR에서는 오른쪽 스틱을 위로 0.5초 밀어 <b>가방<\/b>에서 <b>파티<\/b>를 선택하세요.","tap":"그림 속 버튼을 눌러 사용법을 확인하세요","next":"다음","prev":"이전","sections":[["참가","같은 탁자에 모여요","들어오면 언어를 고르세요. 모닥불 옆으로 가거나 <b>파티 로비<\/b>를 여세요.","빈 탁자를 고르면 파티장이 되고, 빈자리가 있는 탁자를 고르면 참가할 수 있어요. 친구에게 탁자 번호를 알려 주세요.","먼저 앉은 사람이 파티장이에요. ×는 잠긴 탁자, 4/4는 만석이에요."],["출발","목적지를 정해요","파티장은 좌우 화살표로 목적지를 고르고 가운데 난이도를 눌러 변경할 수 있어요.","파티원이 <b>준비<\/b>를 누르면 파티장은 <b>여기서 출발<\/b>을 눌러요. 목적지나 난이도가 바뀌면 다시 준비해 주세요.","혼자라면 빈 탁자에서 <b>잠금<\/b>을 누른 후 출발하세요. 잠금은 파티 참가만 제한해요."],["비공개","친구끼리만 떠나요","방을 옮기기 전에 같은 탁자의 모두가 <b>비공개 안내<\/b>에서 <b>표 저장<\/b>을 눌러요.","파티장이 이 월드 상세 화면에서 New Instance → Invite를 선택해 들어간 뒤 친구를 초대해요. 입장을 제한하려면 Join Me를 끄세요.","저장한 뒤 15분 안에 각자 <b>합류<\/b>를 눌러요. 먼저 합류한 사람이 파티장이 돼요. 다시 준비하세요."],["규칙","출발할 수 없나요?","왼쪽 위 <b>규칙<\/b>을 누르고 <b>복귀<\/b>를 누르면 자리 목록으로 돌아가요. 자리는 그대로예요.","한 방에서는 한 번에 한 파티만 도전할 수 있어요. 다른 파티가 플레이 중이라면 호수를 둘러보거나 초대 전용 방을 만드세요.","모두 해당 스테이지를 열었는지 확인한 뒤 파티장 외의 팀원은 <b>준비<\/b>를 눌러 주세요."],["산책","호숫가에서 기다려요","<b>산책<\/b>을 누르면 물가 정자로 가요. 금빛 고리에서 풍경을 기록하고 붉은 불꽃에서 혼자 도전할 수 있어요.","<b>여행기<\/b> 지도에서 분홍 원은 파티원, 민트색 테두리는 신호를 표시해요.","달밤으로 바꿔 <b>풍등 띄우기<\/b>를 누르세요. <b>사진<\/b>으로 화면 표시를 숨기고 B나 오른쪽 스틱 위로 복구해요."]],"tag":"ko","panel":"파티 로비"},{"code":"ru","name":"Русский","title":"Встреча у причала","intro":"В зале шесть столов на 1–4 игроков каждый. Пока одна группа проходит уровень, остальные могут гулять у озера.","controls":"На ПК нажмите B, в VR удерживайте правый стик вверх полсекунды. Откройте <b>Сумка<\/b> и выберите <b>Группа<\/b>.","tap":"Нажмите кнопку на снимке, чтобы узнать её назначение","prev":"Назад","next":"Далее","sections":[["Сбор","Сядьте за один стол","Выберите свой язык при входе. Подойдите к костру или откройте <b>Сбор группы<\/b>.","За пустым столом вы станете лидером. За неполным можно присоединиться к другим. Сообщите друзьям номер стола.","Ведёт тот, кто сел первым. Значок × означает, что стол закрыт. При 4/4 мест нет."],["Старт","Согласуйте маршрут","Лидер выбирает цель стрелками. Нажатие между ними меняет сложность.","Участники нажимают <b>Готов<\/b>, затем лидер нажимает <b>В путь<\/b>. После смены цели или сложности подтвердите готовность ещё раз.","Играете в одиночку? Займите пустой стол, нажмите <b>Закрыть<\/b> и отправляйтесь. Закрывается только набор в группу."],["Свой зал","Соберитесь отдельно","Перед уходом каждый участник за столом выбирает <b>Приватный мир<\/b>, затем <b>Взять билет<\/b>.","Лидер открывает страницу этого мира, выбирает New Instance → Invite и приглашает друзей после входа. Для ограничения доступа отключите Join Me.","В течение 15 минут с момента сохранения нажмите <b>Вместе<\/b>. Кто вернулся первым, тот и лидер. Снова подтвердите готовность."],["Правила","Почему мы не можем начать?","Нажмите <b>Правила<\/b> слева вверху, затем <b>Назад<\/b>. Вы вернётесь к списку столов и сохраните своё место.","В одной комнате испытание проходит только одна группа. Пока другие играют, погуляйте у озера или создайте закрытую комнату.","Проверьте, что этап открыт у всех. Затем все, кроме лидера, нажимают <b>Готов<\/b>."],["Озеро","Погуляйте у воды","Выберите <b>Прогулка<\/b>, чтобы попасть в беседку. Золотые кольца открывают виды. Красный огонь запускает одиночное испытание.","Откройте <b>Журнал<\/b>. На карте розовые круги показывают товарищей, а бирюзовая рамка обозначает сигнал.","Включите лунную ночь и выберите <b>Фонарики<\/b>. Для снимка нажмите <b>Фото<\/b>. Вернуть интерфейс можно кнопкой B или правым стиком вверх."]],"tag":"ru","panel":"Сбор группы"},{"code":"es","name":"Español","title":"Nos vemos en el muelle","intro":"Hay seis mesas de 1 a 4 personas. En cada instancia sale un grupo a la vez. Los demás pueden explorar el lago.","controls":"En PC pulsa B. En VR mantén la palanca derecha hacia arriba medio segundo. En <b>Mochila<\/b>, elige <b>Grupo<\/b>.","tap":"Toca un botón de la imagen para ver cómo funciona","prev":"Atrás","next":"Siguiente","sections":[["Grupo","Buscad la misma mesa","Elige tu idioma al entrar. Ve a la hoguera o abre <b>Formar grupo<\/b>.","Elige una mesa vacía para liderar o una con plazas libres para unirte. Comparte el número con tus amigos.","Lidera quien se sienta primero. Una × indica que la mesa está cerrada. Si ves 4/4, está llena."],["Salida","Acordad la ruta","Quien lidera usa las flechas para elegir el destino y pulsa en el centro para cambiar la dificultad.","El resto pulsa <b>Listo<\/b>. Luego el líder pulsa <b>Partir aquí<\/b>. Si cambia el destino o la dificultad, hay que volver a confirmar.","¿Vas a solas? Elige una mesa vacía, pulsa <b>Cerrar<\/b> y sal. Así solo cierras el grupo."],["Privado","Jugad por separado","Antes de salir, cada persona de la mesa elige <b>Sala privada<\/b> y pulsa <b>Guardar<\/b>.","El líder abre la ficha de este mundo, elige New Instance → Invite, entra e invita a los demás. Para limitar el acceso, desactiva Join Me.","Pulsa <b>Reunir<\/b> antes de que pasen 15 minutos desde que guardaste el billete. Lidera quien se reúna primero. Confirmad de nuevo."],["Reglas","¿Por qué no podemos salir?","Pulsa <b>Reglas<\/b> arriba a la izquierda y luego <b>Volver<\/b> para volver a la lista de mesas sin perder tu sitio.","Solo un grupo puede jugar la aventura a la vez en cada instancia. Si ya hay otro grupo, explora el lago o crea una instancia privada.","Comprueba que todos tengan la fase desbloqueada. Después, todos menos el líder deben pulsar <b>Listo<\/b>."],["Lago","Espera junto al agua","Pulsa <b>Explorar<\/b> para ir al pabellón. Los aros dorados registran vistas. Las llamas rojas inician desafíos individuales opcionales.","Abre <b>Diario<\/b>. Los círculos rosas señalan a tus compañeros en el mapa. El marco verde indica una señal.","Elige la noche de luna y pulsa <b>Faroles<\/b>. Usa <b>Foto<\/b> para una foto sin interfaz. Pulsa B o mueve la palanca derecha hacia arriba para volver."]],"tag":"es","panel":"Formar grupo"},{"code":"fr","name":"Français","title":"Rendez-vous au ponton","intro":"Six tables de 1 à 4 joueurs. Une seule équipe part à la fois dans chaque instance. Les autres peuvent se promener au bord du lac.","controls":"Sur PC, appuyez sur B. En VR, poussez le stick droit vers le haut une demi-seconde. Dans <b>Sac<\/b>, choisissez <b>Groupe<\/b>.","tap":"Touchez un bouton de l’image pour voir son rôle","prev":"Retour","next":"Suite","sections":[["Groupe","À la même table","Choisissez votre langue à votre arrivée. Rendez-vous près du feu ou ouvrez <b>Salon de groupe<\/b>.","Choisissez une table vide pour mener le groupe ou une table avec une place libre pour le rejoindre. Donnez son numéro à vos amis.","La première personne assise mène le groupe. Une × indique une table verrouillée. À 4/4, la table est complète."],["Départ","Choisir la destination","Le chef utilise les flèches pour choisir la destination. Il peut modifier la difficulté en appuyant entre les flèches.","Les équipiers choisissent <b>Prêt<\/b>, puis le chef choisit <b>Partir ici<\/b>. Après un changement de destination ou de difficulté, confirmez à nouveau.","En solo, prenez une table libre, choisissez <b>Verrouiller<\/b>, puis partez. Seul le groupe est fermé."],["En privé","Partir entre amis","Avant de partir, chaque personne à table ouvre <b>Instance privée<\/b> puis choisit <b>Garder<\/b>.","Le chef ouvre la fiche de ce monde, choisit New Instance → Invite, entre et invite ses amis. Pour limiter l’accès, désactivez Join Me.","Choisissez <b>Rejoindre<\/b> dans les 15 minutes suivant la sauvegarde. La première personne à rejoindre la table mène le groupe. Confirmez à nouveau."],["Règles","Pourquoi le départ est-il bloqué ?","Ouvrez <b>Règles<\/b> en haut à gauche, puis choisissez <b>Retour<\/b>. Vous gardez votre place à table.","Un seul groupe à la fois peut partir par instance. Si une partie est en cours, explorez le lac ou créez une instance privée.","Vérifiez que tout le monde a débloqué le niveau. Chaque membre, sauf le chef, appuie ensuite sur <b>Prêt<\/b>."],["Lac","Attendre au bord du lac","Choisissez <b>Explorer<\/b> pour rejoindre le pavillon. Les anneaux dorés enregistrent les vues. Les flammes rouges lancent des défis solo facultatifs.","Ouvrez <b>Carnet<\/b>. Sur la carte, les cercles roses indiquent vos coéquipiers et le cadre turquoise indique un signal.","Passez au clair de lune et choisissez <b>Lanternes<\/b>. Utilisez <b>Photo<\/b> pour masquer l’interface. Appuyez sur B ou poussez le stick droit vers le haut pour la rétablir."]],"tag":"fr","panel":"Salon de groupe"},{"code":"de","name":"Deutsch","title":"Treffpunkt am Steg","intro":"An sechs Tischen sitzen je 1–4 Personen. Pro Instanz kann eine Gruppe aufbrechen. Die anderen können derweil den See erkunden.","controls":"Drücke am PC B oder halte in VR den rechten Stick eine halbe Sekunde nach oben. Wähle im Menü <b>Beutel<\/b> den Punkt <b>Gruppe<\/b>.","tap":"Tippe im Bild auf eine Schaltfläche für mehr Informationen","prev":"Zurück","next":"Weiter","sections":[["Gruppe","Findet euren Tisch","Wähle beim Betreten eine Sprache. Geh zum Lagerfeuer oder öffne die <b>Gruppenlobby<\/b>.","An einem leeren Tisch übernimmst du die Leitung. Du kannst dich auch an einen Tisch mit freien Plätzen setzen. Gib die Tischnummer weiter.","Wer zuerst sitzt, führt die Gruppe. Ein × bedeutet gesperrt. Bei 4/4 ist der Tisch voll."],["Start","Die Route festlegen","Die Gruppenleitung wählt mit den Pfeilen das Ziel aus. In der Mitte lässt sich der Schwierigkeitsgrad ändern.","Alle anderen drücken <b>Bereit<\/b>, dann wählt die Leitung <b>Hier starten<\/b>. Ändert sich Ziel oder Schwierigkeit, müsst ihr erneut bestätigen.","Allein unterwegs? Setz dich an einen leeren Tisch, wähle <b>Sperren<\/b> und starte. Das sperrt nur die Gruppe."],["Privat","Unter euch bleiben","Alle am Tisch wählen vor dem Wechsel <b>Private Instanz<\/b> und dann <b>Ticket lösen<\/b>.","Die Leitung öffnet die Details dieser Welt, wählt New Instance → Invite und lädt nach dem Beitritt die anderen ein. Schalte Join Me aus, um den Zugang zu beschränken.","Wähle innerhalb von 15 Minuten nach dem Speichern <b>Treffen<\/b>. Wer zuerst zurück ist, übernimmt die Leitung. Bestätigt eure Bereitschaft erneut."],["Regeln","Warum können wir nicht starten?","Tippe links oben auf <b>Regeln<\/b> und dann auf <b>Zurück<\/b>. Du behältst deinen Platz am Tisch.","Pro Instanz kann jeweils eine Gruppe aufbrechen. Spielt schon eine andere Gruppe, erkundet den See oder öffnet eine private Instanz.","Prüft, ob alle die Etappe freigeschaltet haben. Dann tippen alle außer der Gruppenleitung auf <b>Bereit<\/b>."],["See","Am Ufer warten","Wähle <b>Erkunden<\/b> für den Pavillon am See. Goldene Ringe speichern Ausblicke. An roten Flammen starten optionale Einzelkämpfe.","Öffne das <b>Tagebuch<\/b>. Rosa Kreise zeigen deine Gruppe auf der Karte. Ein türkisfarbener Rahmen markiert ein Signal.","Wechsle ins Mondlicht und wähle <b>Laternen<\/b>. <b>Foto<\/b> blendet die Oberfläche aus. Mit B oder dem rechten Stick nach oben holst du sie zurück."]],"tag":"de","panel":"Gruppenlobby"}],"pics":{"LakeDusk":"Preview/LakeDusk.jpg","LocaleZH":"Preview/LocaleZH.jpg","LocaleEN":"Preview/LocaleEN.jpg","LocaleJA":"Preview/LocaleJA.jpg","LocaleKO":"Preview/LocaleKO.jpg","LocaleRU":"Preview/LocaleRU.jpg","LocaleES":"Preview/LocaleES.jpg","LocaleFR":"Preview/LocaleFR.jpg","LocaleDE":"Preview/LocaleDE.jpg"}};
+const $=q=>document.querySelector(q), tabs=$("#tabs"), board=$("#board"), chooser=$("#lang");
+const crops=[[181.5,132.5,133,25],[273,174.5,49,12.5],[177,188,47,13],[164,96.5,47,13],[225.5,188,45,13]];
+function spot(el,n){
+ const [x,y,w,h]=crops[n];
+ Object.assign(el.style,{left:(x-122)/2.52+"%",top:(y-65)/1.59+"%",width:w/2.52+"%",height:h/1.59+"%"});
+}
+const marks=[],buttons=[];
+for(let i=0;i<crops.length;i++){
+ let b=document.createElement("button"),m=document.createElement("button");
+ b.type=m.type="button";m.className="target";
+ b.onclick=m.onclick=()=>pick(i);
+ tabs.append(b);board.append(m);spot(m,i);marks.push(m);buttons.push(b);
+}
+for(const item of guide){
+ const option=new Option(item.name,item.code);option.lang=item.tag;chooser.add(option);
+}
+// Also accept taps on Ready, Lock, Leave and the difficulty arrows.
+for(const [x,y,w,h,dest] of [[182,158,88,15,1],[272,158,44,15,0],[180,174,91,13,1],[272,188,48,13,0],[211,96,74,14,0]]){
+ const hit=document.createElement("button");
+ hit.tabIndex=-1;
+ hit.setAttribute("aria-hidden","true");
+ hit.type="button";hit.className="target other";
+ hit.style.cssText="left:"+((x-122)/2.52)+"%;top:"+((y-65)/1.59)+"%;width:"+w/2.52+"%;height:"+h/1.59+"%";
+ hit.onclick=()=>pick(dest);board.append(hit);
+}
+function language(key){return guide.find(x=>x.code===key)}
+let current,step=0;
+const number=n=>"0"+(n+1);
+function passage(a){return "<section><h2>"+a[1]+"</h2><ol>"+a.slice(2).map(t=>"<li>"+t+"</li>").join("")+"</ol></section>"}
+function pick(n,move=false){
+ step=(n+5)%5;
+ const data=current.sections[step];
+ for(let i=0;i<5;i++){
+  if(i===step)buttons[i].setAttribute("aria-current","step");
+  else buttons[i].removeAttribute("aria-current");
+  marks[i].setAttribute("aria-pressed",i===step?"true":"false");
+ }
+ spot($("#glow"),step);
+ $("#pages").innerHTML='<div class="pageno">'+number(step)+'　/　05</div>'+passage(data);
+ try{history.replaceState(null,"","#"+current.code+"/"+(step+1))}catch(e){}
+ if(move && matchMedia("(max-width:760px)").matches && tabs.getBoundingClientRect().top<0)
+  tabs.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+}
+function show(key,n){
+ current=language(key)||guide[0];chooser.value=current.code;
+ document.documentElement.lang=current.tag;
+ document.title="七灯归途 · "+current.title;
+ $("h1").textContent=current.title;$("#intro").textContent=current.intro;
+ $("#open p").innerHTML=current.controls;
+ $("#screen").alt=current.panel;$("#screen").src=pics["Locale"+current.code.toUpperCase()];
+ $("figcaption span").textContent=current.tap;
+ $("#back span").textContent=current.prev;$("#next span").textContent=current.next;
+ $("#paper").innerHTML=current.sections.map(passage).join("");
+ for(let i=0;i<5;i++){
+  buttons[i].innerHTML="<span>"+number(i)+"</span>"+current.sections[i][0];
+  marks[i].setAttribute("aria-label",current.sections[i][1]);marks[i].title=current.sections[i][1];
+ }
+ pick(n);
+}
+function start(){
+ const [requested,p]=location.hash.slice(1).split("/");
+ const auto=(navigator.language||"en").split("-")[0].toLowerCase();
+ show(language(requested)?requested:language(auto)?auto:"en",/^[1-5]$/.test(p)?Number(p)-1:0);
+}
+$("#dusk").src=pics.LakeDusk;
+chooser.onchange=()=>show(chooser.value,step);
+$("#back").onclick=()=>pick(step-1,true);$("#next").onclick=()=>pick(step+1,true);
+window.addEventListener("hashchange",start);
+window.addEventListener("keydown",e=>{
+ if(e.target===chooser||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+  e.preventDefault();pick(step+(e.key==="ArrowLeft"?-1:1));
+  if(tabs.contains(e.target))buttons[step].focus({preventScroll:true});
+ }
+});
+start();
+</script>
+</body>
+</html>

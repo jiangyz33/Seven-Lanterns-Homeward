@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -35,7 +36,10 @@ public static partial class DawnPlay
         for(int c=2;c<=7;c++){
             route.Add(c+14);
             route.Add(100*c+2);
-            foreach(int id in puzzles[c-2])route.Add(100*c+id);
+            if(c==2)route.AddRange(new[]{-30,-84,-32,-31,-32,-33,-31,-34});
+            if(c==3)route.AddRange(new[]{-30,-82,-31,-31,-32,-34});
+            // The two shooting puzzles replace the first stop/raise interaction.
+            foreach(int id in puzzles[c-2].Skip(c<=3?1:0))route.Add(100*c+id);
             route.Add(100*c+50);
             route.Add(-14);
             route.Add(100*c+51);
@@ -85,6 +89,7 @@ public static partial class DawnPlay
         throw new Exception("No active sight line to "+id+" / "+State());
     }
     static int QI(string k)=>quest.GetProgramVariable<int>(k);
+    static int BonusXP(int chapter)=>Math.Min(chapter-1,2)*30;
     static void CheckChoice(int w,int style)
     {
         int record=PlayerData.GetInt(player,"river.case"+w);
@@ -100,7 +105,7 @@ public static partial class DawnPlay
     static void TourStep()
     {
         int action=route[cursor++], chapter=QI("chapter");
-        string note=quest.GetProgramVariable<Text>("note").text;
+        string note=quest.GetProgramVariable<TextMeshProUGUI>("note").text;
         int phase=QI("phase");
         Debug.Log("DAWN tour "+cursor+" action "+action+" chapter "+chapter+" state "+State()+" phase "+phase+" hp "+guardian.GetProgramVariable<int>("hp")+" / "+note);
         wait=Time.time+.305f;
@@ -114,13 +119,35 @@ public static partial class DawnPlay
             if(action>=50 && action<=68)Use(action);else AimTarget(action);
             if(action%100==50 || action%100==57)wait+=.44f;
             if(action<22 || action%100==7 || action%100==8 || action%100==9)wait+=.42f;
+        }else if(action==-30){
+            Assert(QI("duet")==0,"unexpected initial song");
+            Port(180*(chapter-1)-4.8f,9.9f);
+            wait+=.19f;
+        }else if(action==-34){
+            Assert((QI("duet")&7)==7 && (State()&1024)!=0,"song failed to operate mechanism");
+            Assert(quest.GetProgramVariable<Transform[]>("chimePrizes")[chapter-2].gameObject.activeInHierarchy,"no visible discovery");
+            Assert(voyage.GetProgramVariable<int>("xp")==170*(chapter-2)+BonusXP(chapter),"song XP "+chapter);
+            Debug.Log("DAWN CHIMES PASS chapter="+chapter+" synchronized score="+QI("duet")+" relay and XP");
+            Port(180*(chapter-1),0);
+        }else if(action<=-31 && action>=-33){
+            int idx=(chapter==2?0:3)-31-action;
+            var target=quest.GetProgramVariable<Transform[]>("chimeFaces")[idx];
+            Vector3 from=Eye().position;
+            Assert(target.gameObject.activeInHierarchy && Vector3.Distance(from,target.position)<12,"unreachable bell "+idx);
+            int previous=QI("duet");
+            Args(quest,"origin",from);Args(quest,"dir",(target.position-from).normalized);
+            Args(quest,"damage",1);Args(quest,"poise",0);Args(quest,"move",0);
+            quest.RunProgram("__0_Strike");
+            Assert(QI("duet")/8==previous/8+1,"bell shot "+idx+" from "+from+" to "+target.position);
+            if(chapter==2 && previous==9)Assert((QI("duet")&7)==0,"wrong note must reset wind sequence");
+            if(chapter==3 && previous==10)Assert((QI("duet")&7)==4,"overfill should remain reversible");
         }else if(action<=-80){
             Args(blade,"n",-action);blade.RunProgram("__0_Pick");wait+=.18f;
             if(action<=-80&&action>=-86)Assert(blade.GetProgramVariable<int>("weapon")==-action-80 && blade.GetProgramVariable<bool>("drawn"),"weapon "+action);
         }else if(action<=-20 && action>=-26){
             Assert(QI("pick")==69 && quest.GetProgramVariable<GameObject>("armorRack").activeInHierarchy,"outfit screen");
             int record=PlayerData.GetInt(player,"river.armor");
-            Assert((record&2047)==1020 && voyage.GetProgramVariable<int>("xp")==1020,"unexpected clear + 6 seal XP "+record);
+            Assert((record&2047)==1080 && voyage.GetProgramVariable<int>("xp")==1080,"unexpected clear + 6 seals + 2 songs XP "+record);
             var kit=quest.GetProgramVariable<GameObject[]>("armorPieces");
             int head=-1,chest=-1;
             if(action==-20||action==-21){head=1;chest=1;}
@@ -137,7 +164,7 @@ public static partial class DawnPlay
                     voyage.GetProgramVariable<int>("mail")==equippedChest,"armor save mismatch "+record+" / "+action);
                 if(action==-26){
                     Photo("ArmorMix");
-                    Debug.Log("DAWN GROWTH PASS six shores 1020 XP, level 11, six previews, chest and helmet, locked set refused, mixed kit persisted");
+                    Debug.Log("DAWN GROWTH PASS six shores and two songs 1080 XP, level 11, six previews, chest and helmet, locked set refused, mixed kit persisted");
                 }
             }
         }else if(action==-17){
@@ -149,7 +176,7 @@ public static partial class DawnPlay
             Use(50+(chapter-1)%3);
         }else if(action==-19){
             CheckChoice(chapter-1,(chapter-1)%3+1);
-            Assert((PlayerData.GetInt(player,"river.armor")&2047)==(chapter-1)*170,"clear XP "+chapter);
+            Assert((PlayerData.GetInt(player,"river.armor")&2047)==(chapter-1)*170+BonusXP(chapter),"clear XP "+chapter);
             Photo("Prize"+chapter);
         }else if(action==-9){
             hpBefore=guardian.GetProgramVariable<int>("hp");
@@ -169,7 +196,7 @@ public static partial class DawnPlay
         }else if(action==-16){
             int stamps=PlayerData.GetInt(player,"river.seals");
             Assert(!voyage.GetProgramVariable<bool>("inside") && stamps==(1<<(chapter-1))-1,"room return or save");
-            Assert((PlayerData.GetInt(player,"river.armor")&2047)==(chapter-2)*170+40,"exact seal XP "+chapter);
+            Assert((PlayerData.GetInt(player,"river.armor")&2047)==(chapter-2)*170+40+BonusXP(chapter),"exact seal XP "+chapter);
             Vector3 back=voyage.GetProgramVariable<Vector3[]>("berths")[chapter-2];
             Assert(Vector3.Distance(player.GetPosition(),back)<.8f,"bad return point "+back+" now "+player.GetPosition());
             Debug.Log("DAWN SECRET PASS chapter="+chapter+" seals="+stamps+" reset, solved, saved, returned");

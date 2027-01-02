@@ -11,14 +11,14 @@ Mesh:
   m_SubMeshes:
   - serializedVersion: 2
     firstByte: 0
-    indexCount: 6
+    indexCount: 24
     topology: 0
     baseVertex: 0
     firstVertex: 0
-    vertexCount: 6
+    vertexCount: 24
     localAABB:
-      m_Center: {x: -0.59, y: 0, z: 0}
-      m_Extent: {x: 0.59, y: 0.0225, z: 0}
+      m_Center: {x: 0, y: 0.11500001, z: 0}
+      m_Extent: {x: 0.174, y: 0.353, z: 0.179}
   m_Shapes:
     vertices: []
     shapes: []
@@ -35,10 +35,10 @@ Mesh:
   m_KeepVertices: 1
   m_KeepIndices: 1
   m_IndexFormat: 0
-  m_IndexBuffer: 000001000200030004000500
+  m_IndexBuffer: 00000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700
   m_VertexData:
     serializedVersion: 3
-    m_VertexCount: 6
+    m_VertexCount: 24
     m_Channels:
     - stream: 0
       offset: 0
@@ -96,8 +96,8 @@ Mesh:
       offset: 0
       format: 0
       dimension: 0
-    m_DataSize: 168
-    _typelessdata: 3d0a97bfec51b8bc0000000000000000000000000000803fff7845ff00000000ec51b8bc0000000000000000000000000000803fff7845ff00000000ec51b83c0000000000000000000000000000803fff7845ff3d0a97bfec51b8bc0000000000000000000000000000803fff7845ff00000000ec51b83c0000000000000000000000000000803fff7845ff3d0a97bfec51b83c0000000000000000000000000000803fff7845ff
+    m_DataSize: 672
+    _typelessdata: 0000000044b673be000000008e122d3ffc9eaabef13c283fac78bb0e0e2d323e1f85eb3dce6b06b28e122d3ffc9eaabef13c283fac78bb0e000000001f85eb3dc74b373e8e122d3ffc9eaabef13c283fac78bb0e0000000044b673be000000008d122d3ffb9eaabef13c28bfac78bb0e95aa82b21f85eb3dc74b37be8d122d3ffb9eaabef13c28bfac78bb0e0e2d323e1f85eb3dce6b06b28d122d3ffb9eaabef13c28bfac78bb0e0000000044b673be000000008e122dbffc9eaabef03c28bfac78bb0e0e2d32be1f85eb3d77af12318e122dbffc9eaabef03c28bfac78bb0e95aa82b21f85eb3dc74b37be8e122dbffc9eaabef03c28bfac78bb0e0000000044b673be000000008e122dbffc9eaabef13c283fac78bb0e000000001f85eb3dc74b373e8e122dbffc9eaabef13c283fac78bb0e0e2d32be1f85eb3d77af12318e122dbffc9eaabef13c283fac78bb0e000000001f85eb3dc74b373e8f122d3ffb9eaa3ef03c283fac78bb0e0e2d323e1f85eb3dce6b06b28f122d3ffb9eaa3ef03c283fac78bb0e00000000b29def3e000000008f122d3ffb9eaa3ef03c283fac78bb0e0e2d323e1f85eb3dce6b06b28d122d3ffb9eaa3ef13c28bfac78bb0e95aa82b21f85eb3dc74b37be8d122d3ffb9eaa3ef13c28bfac78bb0e00000000b29def3e000000008d122d3ffb9eaa3ef13c28bfac78bb0e95aa82b21f85eb3dc74b37be8e122dbffc9eaa3ef03c28bfac78bb0e0e2d32be1f85eb3d77af12318e122dbffc9eaa3ef03c28bfac78bb0e00000000b29def3e000000008e122dbffc9eaa3ef03c28bfac78bb0e0e2d32be1f85eb3d77af12318e122dbffc9eaa3ef13c283fac78bb0e000000001f85eb3dc74b373e8e122dbffc9eaa3ef13c283fac78bb0e00000000b29def3e000000008e122dbffc9eaa3ef13c283fac78bb0e
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -151,8 +151,8 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: -0.59, y: 0, z: 0}
-    m_Extent: {x: 0.59, y: 0.0225, z: 0}
+    m_Center: {x: 0, y: 0.11500001, z: 0}
+    m_Extent: {x: 0.174, y: 0.353, z: 0.179}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 

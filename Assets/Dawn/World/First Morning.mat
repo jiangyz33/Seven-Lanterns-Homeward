@@ -22,9 +22,18 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _CloudSea:
+        m_Texture: {fileID: 2800000, guid: 5bb7e5f05ffd1b54aa7c6ba89d3a315d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HighAir:
+        m_Texture: {fileID: 2800000, guid: f535ee2113432b14b865c50ae5596888, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Dawn: 1
+    - _Hour: 0
     m_Colors: []
   m_BuildTextureStacks: []

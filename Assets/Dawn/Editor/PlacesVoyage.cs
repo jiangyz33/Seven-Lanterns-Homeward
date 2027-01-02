@@ -13,6 +13,7 @@ public static partial class Places {
         relics={"风灯","潮灯","炉灯","镜灯","雷灯","归灯"};
     public static void GreatJourney(Quest q){
         quest=q;
+        q.chimeFaces=new Transform[5];q.chimePrizes=new Transform[2];q.chimeLights=new GameObject[8];
         for(chap=2;chap<=7;chap++){
             isle=chap-2; seed=new System.Random(712+isle);
             region=q.v.roots[isle];region.position=P(180*(chap-1));
@@ -32,6 +33,7 @@ public static partial class Places {
             }
             ReturnTide();
             BuriedShore();
+            if(chap==2||chap==3)ReedChimes();
         }
         quest=null;
     }
@@ -51,7 +53,25 @@ public static partial class Places {
     static void Disc(Batch b,int c,Vector3 p,float r,int count=24,bool vertical=true)=>Inlay(b,c,p,r,r,vertical,count);
     static void Action(Batch b,int n,Vector3 p,string text,float w=1.71f,float h=1.97f,float depth=1.4f,float yaw=0)=>
         Tag(b,ID(n),p+Up*(h*.5f+.093f),P(w,h,depth),text,yaw);
+    // Only architectural titles are permanent. The controls themselves
+    // get reusable proximity marks from their actual hit volumes.
     static void Label(Batch b,Vector3 p,string t,float w=1.41f,float yaw=0){
+        string mark="";
+        switch(t){
+            case "注二":mark="+2";break;
+            case "退一":mark="-1";break;
+            case "3 尺":mark="3";break;
+            case "5 尺":mark="5";break;
+            case "北":mark="N";break;
+            case "锻台定型后通行":mark="锻印";break;
+            case "一引二　　二引一三　　三引二四　　四引三":mark="连火";break;
+            case "去时  短  长  中    ·    归时倒吹":mark="1 · 3 · 2";break;
+            case "大罐留四尺    ·    水过铜线即开闸":mark="4";break;
+            case "金线为镜　找出右侧两席少掉的烛火":mark="镜面";break;
+        }
+        if(mark!="")Forge.TraceAt(b.root,b.root.TransformPoint(b.At(p)),chap,mark);
+    }
+    static void ArchTitle(Batch b,Vector3 p,string t,float w=1.41f,float yaw=0){
         float letters=Mathf.Max(1,t.Length);
         float textWidth=Mathf.Min(w,.513f*letters);
         float boardHeight=.156f+textWidth/letters*1.182f;
@@ -73,11 +93,57 @@ public static partial class Places {
         b.Drum(ore,p+Up*h*.81f,size*.81f,size*.971f,h*.17f);
         g.Drum(shine,p+Up*h*.98f,size*.966f,size*.816f,h*.043f);
     }
-    static void Pulley(Batch b,Batch g,Vector3 p,float r,float yaw=0,int n=6){
-        b.Push(p,yaw,r);g.Push(p,yaw,r);b.Ring(ore,P(),1,.109f,14,true);
-        for(int i=0;i<n;i++) b.Bar(ore,P(),Quaternion.Euler(0,0,i*360f/n)*X*1.22f,.113f);
-        g.Stone(shine,P(),.262f,.252f,.252f);b.Pop();g.Pop();
+    // Enamel band, turned grips, stepped brass hub and hammered rivets.
+    // The great pump gets a visible tooth train and a hand-painted index arm.
+    static void Pulley(Batch b,Batch g,Vector3 p,float r,float yaw=0,int n=6,bool pump=false)
+    {
+        b.Push(p,yaw,r);g.Push(p,yaw,r);
+        int finish=chap==3?0x0b434c:0x3c302c;
+        int bronze=chap==3?0xba7633:0x9a682d;
+        b.Ring(finish,P(),.976f,.114f,24,true);
+        b.Ring(bronze,-Z*.067f,1.028f,.047f,24,true);
+        b.Ring(0xf3ce77,-Z*.096f,.942f,.026f,24,true);
+        b.Ring(ore,Z*.078f,.968f,.035f,24,true);
+        b.Pipe(bronze,Z*.146f,-Z*.182f,.317f,.303f,16);
+        b.Pipe(finish,-Z*.191f,-Z*.241f,.276f,.234f,12);
+        b.Ring(0xffda82,-Z*.249f,.179f,.031f,12,true);
+        g.Stone(shine,-Z*.258f,.123f,.123f,.066f);
+        for(int i=0;i<n;i++)
+        {
+            float t=i*360f/n;
+            Vector3 dir=Quaternion.Euler(0,0,t)*X;
+            b.Bar(finish,dir*.247f,dir*1.082f,.12f,.098f);
+            b.Pipe(bronze,dir*.291f,dir*.451f,.104f,.068f,6);
+            b.Pipe(bronze,dir*.801f,dir*.951f,.072f,.108f,6);
+            b.Pipe(0xd49240,dir*1.005f,dir*1.141f,.082f,.093f);
+            b.Pipe(0x60301a,dir*1.14f,dir*1.283f,.083f,.072f);
+            b.Pipe(0xe3ba6a,dir*1.28f,dir*1.334f,.093f,.074f);
+            b.Stone(0xfce3a6,dir*.987f-Z*.125f,.053f,.053f,.038f);
+            if(!pump)continue;
+            b.Bar(0xda994d,dir*.442f-Z*.054f,dir*.832f-Z*.054f,.028f);
+            var cross=Vector3.Cross(dir,Z);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var foot=dir*.884f;
+                b.Pipe(bronze,dir*.521f,foot+side*cross*.262f,.031f,.022f,5);
+            }
+            for(int j=0;j<4;j++)
+            {
+                var d=Quaternion.Euler(0,0,15*j+7.5f)*dir;
+                b.Bar(0xb87535,d*.947f+Z*.158f,d*1.147f+Z*.158f,.132f,.121f);
+                b.Stone(0xe8b45b,d*.955f-Z*.132f,.025f,.025f,.016f);
+            }
+        }
+        if(pump)
+        {
+            b.Ring(finish,Z*.147f,1.006f,.096f,32,true);
+            b.Pipe(0xb07835,-Z*.304f-Up*.12f,-Z*.304f+Up*.586f,.074f,.036f);
+            b.Tri(0xffdf87,-Z*.325f+Up*.772f,-Z*.325f+P(.107f,.52f,0),-Z*.325f+P(-.107f,.52f,0),true);
+            g.Stone(shine,-Z*.394f+Up*.228f,.049f,.091f,.049f);
+        }
+        b.Pop();g.Pop();
     }
+
     static void Pillar(Batch b,Batch g,Vector3 p,float h,float r,bool emissive=true){
         b.Drum(black,p,r,r*.93f,h,8);
         for(int j=0;j<2;j++){
@@ -112,7 +178,7 @@ public static partial class Places {
         if(entrance)for(int t=-1;t<=1;t+=2){
             b.Bar(ore,p+P(t*1.058f,h,-.43f),p+P(t*1.058f,h-drop,-.62f),.065f);
         }
-        Label(b,p+P(0,h-drop,-.62f),title,2.566f);
+        ArchTitle(b,p+P(0,h-drop,-.62f),title,2.566f);
     }
     static void Lock(Transform tr,int index,int id,float z,float width,string text){
         var a=Bit(index,text,true);var g=Glow(a);
@@ -131,13 +197,29 @@ public static partial class Places {
             Rail(b,P(-9.8f,0,z),P(end,0,z),true,black);
         }else Rail(b,P(a,0,z),P(end,0,z),true,black);
     }
+    static Grain Paving(bool wood)
+    {
+        if(chap==7)return Grain.Deck;
+        if(wood)return chap==4?Grain.Steel:Grain.Deck;
+        switch(chap)
+        {
+            case 2:return Grain.Sandstone;
+            case 3:return Grain.Wall;
+            case 4:return Grain.Basalt;
+            case 5:return Grain.Marble;
+            case 6:return Grain.Steel;
+            default:return Grain.Path;
+        }
+    }
     static void Runway(Batch b,float start,float end,float w,float left,float right,bool wood=false,float x=0){
         float d=end-start;
         var p=P(x,-.253f,(start+end)*.5f);
         b.Box(black,p,2*w,.452f,d); b.Block(p,P(2*w,.506f,d));
+        b.grain=Paving(wood);
         int n=Mathf.CeilToInt(d/(wood?.51f:1.707f)),m=Mathf.CeilToInt(2*w/(wood?4.5f:2.1f));
         for(int j=0;j<n;j++)for(int k=0;k<m;k++)
             b.Box(bedrock+seed.Next(0,13)*0x010101,P(x-w+(k+.5f)*w*2/m,-.041f,start+(j+.5f)*d/n),w*2/m-.019f,.08f,d/n-.016f);
+        b.grain=Grain.Auto;
         for(int s=-1;s<=1;s+=2){
             Rail(b,P(x+s*w,0,start),P(x+s*w,0,end),true,black);
             if(left<w)EndRail(b,x+s*left,start,x+s*w);

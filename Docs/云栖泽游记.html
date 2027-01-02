@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2729">
+<title>云栖泽 · 七灯归途游记</title>
+<style>
+:root{--ink:#0e2425;--water:#103337;--paper:#ece3cc;--gold:#dfbf7c;--light:#fff6dd;--orange:#ae472b;--accent:#6ce7d4;--max:1380px;--serif:"STKaiti","KaiTi","Kaiti SC","Songti SC","STSong","Noto Serif CJK SC",serif;--body:"Microsoft YaHei","PingFang SC","Source Han Sans SC","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;color:var(--light);background:#0c2628;font:16px/1.77 var(--body);-webkit-font-smoothing:antialiased}
+a,button,input{-webkit-tap-highlight-color:transparent}
+a,button{color:inherit;text-decoration:none}
+button{cursor:pointer;background:none;border:0;padding:0;font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f7b654;outline-offset:5px}
+img{display:block;width:100%;height:auto}
+p,h1,h2,h3,figure,ul{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.13}
+button,a{transition:color .17s,background .17s,border-color .17s}
+header{position:fixed;z-index:8;top:0;left:0;width:100%;background:linear-gradient(#041915c2,transparent);transition:background .3s}
+body.inner header{background:#081e1ff5;box-shadow:0 1px #dbc39338}
+.row,.wrap{width:min(var(--max),88vw);margin-inline:auto}
+.row{display:flex;align-items:center}
+.row.nav{height:72px;justify-content:space-between}
+.brand{font:24px/1.15 var(--serif);letter-spacing:.18em;display:flex;align-items:center;color:#ffedc3;gap:12px;white-space:nowrap}
+.brand svg{width:33px;height:44px}
+nav{display:flex;align-items:center;gap:clamp(24px,3.7vw,60px);font-size:15px;letter-spacing:.1em}
+nav a{display:block;padding:6px 0;color:#fff6ddbf;position:relative}
+nav a:after{content:"";position:absolute;width:0;height:2px;background:var(--gold);bottom:-3px;left:0;transition:width .25s}
+nav a.current,nav a:hover{color:#ffdc96}
+nav a.current:after{width:100%}
+.hero{position:relative;isolation:isolate;height:100svh;min-height:600px;max-height:1100px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#122b32}
+.backdrop{position:absolute;z-index:-3;inset:0;height:100%;object-fit:cover;object-position:50% 45%}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#041c20f5,transparent 48%),linear-gradient(63deg,#061c1f94,transparent 47%),linear-gradient(180deg,#01192154,transparent 20%)}
+.hero h1{font-size:clamp(78px,9.8vw,155px);letter-spacing:.08em;margin:12px 0 14px;text-shadow:0 4px 33px #13272888}
+.hero .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding-bottom:clamp(36px,6vw,86px)}
+.sub{display:flex;align-items:center;gap:17px;text-transform:uppercase;letter-spacing:.32em;font-size:12px;color:var(--gold);font-weight:500}
+.sub:before{content:"";height:1px;display:block;width:41px;background:currentColor}
+.hero .sub{color:#fff1c6;text-shadow:1px 2px 8px #162929}
+.headline{display:flex;align-items:center}
+.seal{display:block;font:22px/1 var(--serif);color:#fff0c7;border:1px solid #ffdd9c99;letter-spacing:3px;padding:7px 5px 4px;writing-mode:vertical-rl;background:#ae3f2c;transform:rotate(3deg);outline:1px solid #eb856598;outline-offset:3px}
+.intro{letter-spacing:.17em;font-size:clamp(13px,1.4vw,18px);color:#ffefd3}
+.heroFeet{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:34px}
+.watch{display:flex;align-items:center;gap:15px;font-size:16px;letter-spacing:.11em;border:1px solid #e9c48d;padding:12px 23px 12px 18px;color:var(--ink);background:#f5d59f;border-radius:2px}
+.watch:hover{background:#ffefcf;border-color:#ffefcf}
+.watch b{font:12px/1 var(--body);opacity:.75;font-variant-numeric:tabular-nums}
+.watch i{display:block;clip-path:polygon(8% 0,100% 50%,8% 100%);width:15px;height:15px;background:var(--ink)}
+.time{display:flex;align-items:flex-end;gap:29px}
+.time button{font-size:14px;letter-spacing:.12em;display:grid;gap:9px;text-align:center;justify-items:center;line-height:1.45;color:#f6efd2ce}
+.time svg{height:32px;width:35px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.time button[aria-pressed=true],.time button:hover{color:#ffd58a;text-shadow:0 0 19px #ffd58a}
+.time button[aria-pressed=true]:after{opacity:1}
+.time button:after{content:"";height:4px;width:4px;transform:rotate(45deg);background:currentColor;opacity:0;margin-bottom:-9px}
+.wrap.slot{padding:clamp(70px,7.2vw,115px) 0}
+.slot h2{font-size:clamp(36px,4.8vw,69px);letter-spacing:.075em;margin:14px 0 18px}
+.slot .note{max-width:47em;opacity:.86;font-size:clamp(14px,1.2vw,16px)}
+.rail{display:flex;flex-flow:row wrap;gap:6px 23px;margin:20px 0}
+.rail button{font-size:15px;min-height:37px;letter-spacing:.07em;color:inherit;opacity:.72;position:relative}
+.rail button[aria-pressed=true],.rail button:hover{opacity:1;color:var(--gold)}
+.rail button[aria-pressed=true]:before{content:"";background:currentColor;height:2px;width:100%;bottom:0;position:absolute}
+.light{background:var(--paper);color:#163537}
+.light .sub,.light .rail button[aria-pressed=true],.light .rail button:hover{color:#933f25}
+.duo{display:grid;grid-template-columns:41% 1fr;align-items:center;gap:clamp(31px,5.7vw,82px)}
+#atlas .wrap{display:grid;grid-template-columns:1fr 1.26fr;gap:0 5%;align-items:center}
+#atlas .heading{grid-row:1 / 2;grid-column:2}
+#atlas .tondo{grid-row:1 / 3;grid-column:1;position:relative;border-radius:50%;isolation:isolate;aspect-ratio:1;background:#193835;box-shadow:0 0 0 5px var(--paper),0 0 0 6px #956732c7,0 0 0 12px #c6b5893d,0 18px 52px #12343432}
+.tondo img{position:absolute;height:100%;border-radius:50%}
+.pin{position:absolute;width:clamp(28px,3vw,41px);height:clamp(28px,3vw,41px);line-height:1;background:#0a3334;border:2px solid #ffdea2;box-shadow:0 2px 8px #062226ab;border-radius:50%;transform:translate(-50%,-50%);z-index:2;color:#ffe1a3;font:600 clamp(14px,1.16vw,17px)/1 Georgia,serif;transition:scale .18s ease,background .18s ease}
+.pin:hover,.pin[aria-pressed=true]{background:#ffdb8e;color:var(--ink);z-index:4;outline:3px solid #fff2cc;outline-offset:4px}
+.pin.enemy{transform:translate(-50%,-50%) rotate(45deg) scale(.91);border-radius:4px;color:#ffe1b8;border-color:#fab092;background:#832d22}
+.pin.enemy span{display:block;transform:rotate(-45deg)}
+.pin.enemy[aria-pressed=true],.pin.enemy:hover{color:#541811;background:#ffb293}
+.north{position:absolute;left:50%;top:1.8%;text-align:center;color:#ffe3a7;font:14px Georgia;transform:translateX(-50%)}
+.north:after{content:"";display:block;width:1px;height:19px;background:currentColor;margin:3px auto}
+.scene{grid-column:2;margin-top:12px}
+.scene .zoom,.hintFrame .zoom,.localeFrame .zoom{width:100%;display:block;position:relative;cursor:zoom-in;background:var(--ink)}
+.zoom img{aspect-ratio:16/9;object-fit:cover}
+.zoom:after{content:"↗";position:absolute;bottom:10px;right:10px;background:#09232bb8;color:#fff6db;width:32px;height:32px;display:grid;place-items:center;font-size:18px;line-height:1}
+.scene figcaption{margin-top:19px;display:flex;gap:15px;align-items:baseline}
+.scene h3{font-size:clamp(26px,2.6vw,38px);white-space:nowrap}
+.scene figcaption p{font-size:15px;opacity:.83}
+.scene .rail{margin:18px 0 0}
+.two{display:grid;grid-template-columns:35% 1fr;align-items:center;gap:7%}
+.comparison{position:relative;aspect-ratio:16/9;background:#0b2425;--cut:45%;isolation:isolate;width:100%;overflow:hidden}
+.comparison.oldFoe{aspect-ratio:8/7;max-width:730px;justify-self:end}
+.comparison img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.separator{pointer-events:none;position:absolute;left:var(--cut);top:0;height:100%;width:2px;background:#ffebbb;box-shadow:0 0 13px #17272988}
+.separator:after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;height:46px;width:46px;border-radius:100%;background:#08282bde;border:1.5px solid #ffe1a5;color:#ffe1a5;font:25px Georgia;white-space:pre}
+.comparison input{position:absolute;inset:0;cursor:ew-resize;width:100%;height:100%;margin:0;opacity:0;touch-action:pan-y}
+.comparison:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+.badge{position:absolute;top:13px;font-size:13px;letter-spacing:.14em;color:#fff1d7;background:#09262bcd;padding:5px 14px;pointer-events:none}
+.badge.left{left:14px}.badge.right{right:14px}
+#forest{background:radial-gradient(ellipse at 74% 40%,#1b4845,#0c2728 74%)}
+#forest .rail{margin-top:26px;gap:8px 20px}
+.explain{border-left:2px solid #d7b16690;padding-left:21px;margin:31px 0 20px}
+.explain h3{font-size:30px;color:#ffda94;letter-spacing:.1em}
+.explain p{opacity:.86;margin-top:11px;max-width:25em}
+.switch{margin-top:14px;font-size:14px;color:#e5c593;border-bottom:1px solid #e5c5939a;line-height:2.2}
+.switch:hover{color:white}
+#switches{border-top:1px solid #e9c68742;color:#f8eed9}
+.hintFrame{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:5.7%}
+.hintFrame .words{order:2}
+#studio{background:#d7d0b9;color:#193637}
+#studio .sub{color:#7f3925}
+#studio .wrap{padding-top:77px;padding-bottom:80px}
+#studio .focus{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin:0 0 28px}
+#studio .rail{flex:0 0 auto;margin:0}
+#studio h2{margin-bottom:12px}
+#studio .comparison{width:100%}
+#studio .note{max-width:37em}
+#studio .compareNote{margin-top:16px;font-size:14px}
+#studio .compareNote a{text-decoration:underline;text-underline-offset:4px}
+#wharf{background:linear-gradient(127deg,#143739,#0a2025)}
+#wharf h3{font-size:32px;margin:15px auto}
+#wharf .localeFrame{margin:16px 0 23px}
+#wharf .tip{font-size:14px;color:#fbdfae}
+#wharf .wrap{padding-bottom:60px}
+#wharf .rail{margin:23px 0 16px}
+#wharf .rule{padding:26px 0 0;border-top:1px solid #c9c99d46;margin-top:35px}
+#wharf .rule .rail{margin:0 0 12px}
+footer{padding:25px 0;border-top:1px solid #e8d7b044;color:#e3d5ac}
+footer .row{justify-content:space-between;font-size:13px;gap:20px}
+dialog{background:#071d20;color:#fff1d2;padding:0;border:1px solid #e3c3836e;max-height:96svh;max-width:96vw;overflow:hidden;outline:none}
+dialog::backdrop{background:#041113ed}
+dialog video,dialog img{display:block;max-width:95vw;max-height:83svh;object-fit:contain}
+dialog video{width:min(91vw,157svh)}
+dialog [hidden]{display:none}
+#viewerForm{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;gap:25px;font-size:14px}
+#viewerForm button{font:26px/1.4 Georgia,serif}
+@media(max-width:950px){
+ .row,.wrap{width:90%}.duo,.two{gap:5%;grid-template-columns:40% 55%}.time{gap:21px}
+ #atlas .wrap{grid-template-columns:42% 53%}
+ .nav .brand{font-size:20px}nav{gap:18px;font-size:14px}.explain{padding-left:12px}
+ .scene figcaption{display:block}.scene h3{margin-bottom:9px}
+ #studio .focus{display:block}#studio .rail{margin-top:20px}
+}
+@media(max-width:760px){
+ .row.nav{height:56px}.hero{min-height:590px;max-height:900px}.nav .brand{font-size:18px;letter-spacing:.05em;gap:6px}.brand svg{width:24px}
+ nav{font-size:13px;gap:14px}nav a:first-child{display:none}.sub{font-size:11px}.hero .wrap{padding-bottom:34px}
+ .backdrop{object-position:46% 50%}.hero .intro{font-size:13px;letter-spacing:.13em}.heroFeet{flex-wrap:wrap;gap:23px;align-items:center}
+ .watch{padding:10px 13px;gap:10px;font-size:14px}.time{gap:15px}.time svg{width:28px;height:25px}.time button{font-size:13px;gap:5px}
+ .two,.duo,.hintFrame{grid-template-columns:1fr;gap:24px}.slot h2{margin-top:10px}
+ .hero h1{font-size:clamp(68px,18.8vw,110px)}
+ #atlas .wrap{display:flex;flex-direction:column;align-items:stretch;gap:27px}#atlas .tondo{width:min(96%,455px);margin:0 auto}
+ .hintFrame .words{order:0}.rail{gap:7px 17px;margin:12px 0}.rail button{font-size:14px}.slot .note,.scene figcaption p,.explain p{font-size:14px}.explain{margin:17px 0 0}.scene{margin:0}.badge{padding:4px 8px;font-size:12px}
+ #studio .focus{margin-bottom:18px}#studio .wrap{padding:54px 0}#studio .compareNote{font-size:13px}
+ .wrap.slot{padding:59px 0}#wharf .wrap{padding-bottom:34px}footer .row{display:block;font-size:12px}footer a{display:inline-block;padding-top:12px}
+}
+@media(max-width:482px){
+ .row.nav{width:94%}.nav .brand{font-size:17px}.brand svg{width:20px}nav{gap:10px;font-size:12px;letter-spacing:0}
+ #wharf .rule .rail{display:grid;grid-template-columns:repeat(4,max-content);justify-content:space-between;gap:3px 6px}
+ #wharf .rule .rail button{font-size:13px}
+ .heroFeet{align-items:flex-start;flex-direction:column;gap:32px;margin-top:23px}.time{gap:30px}.hero:before{background:linear-gradient(0deg,#041b1ff9,#081f2244 56%,transparent 78%),linear-gradient(180deg,#011921bd,transparent 19%)}
+ .hero .wrap{padding-bottom:36px}.intro{margin-top:0}.hero h1{margin:10px 0 8px}
+ #viewerForm{font-size:12px;padding:9px 13px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+
+<body>
+<header><div class="row nav">
+ <a class="brand" href="#lake" aria-label="七灯归途，游记首页">
+ <svg viewBox="0 0 38 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45">
+ <path d="M19 2v6M11 10l8-3 8 3M3 15l16-4 16 4-4 4H7zM8 20l3 15 8 3 8-3 3-15M12 21l3 13M26 21l-3 13M12 38l7 3 7-3M19 40v10m-3-8v6m6-6v6"/><path d="M19 21l2.5 6-2.5 6-2.5-6z" fill="currentColor"/></svg>
+ 七灯归途</a>
+ <nav aria-label="游记章节"><a href="#lake">湖光</a><a href="#atlas">游踪</a><a href="#forest">图鉴</a><a href="#switches">机关</a><a href="#studio">造景</a><a href="#wharf">结伴</a></nav>
+</div></header>
+<main>
+ <section class="hero" id="lake">
+  <img class="backdrop" data-start="LakeDawn" alt="清晨的湖面、五层木塔和远山" fetchpriority="high">
+  <div class="wrap"><div class="sub">VRChat　·　七灯归途</div>
+   <div class="headline"><h1>云栖泽</h1><span class="seal">游记</span></div>
+   <p class="intro">去瀑布背后听雨，等月亮升起，一起放灯。</p>
+   <div class="heroFeet">
+    <button type="button" class="watch" aria-label="播放三十六秒实景短片"><i></i>湖上行 <b>00:36</b></button>
+    <div class="time" role="group" aria-label="选择湖面时刻">
+     <button aria-pressed="true"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 22h30M10 26h16M15 30h6M10 21a8 8 0 0 1 16 0M18 4v5M4 8l4 4M32 8l-4 4M2 16h4M30 16h4"/></svg>清晨</button>
+     <button aria-pressed="false"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M11 21a9 9 0 1 1 14 0M2 22h32M9 26h18M13 30h10M1 16h11M23 12h12"/></svg>晚霞</button>
+     <button aria-pressed="false"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M16 3a13 13 0 1 0 15 17A13 13 0 0 1 16 3ZM25 4v7m-3-3h6m3 3v5m-2-2h4"/></svg>月夜</button>
+     <button aria-pressed="false"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M10 5q8-3 16 0l5 4-5 14-8 2-8-2L5 9zM11 6l3 15m11-15-3 15M7 9q11 4 22 0M18 25v6M14 25v4m8-4v4"/></svg>放灯</button>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section id="atlas" class="light">
+  <div class="wrap slot">
+   <div class="heading"><div class="sub">壹　·　环湖游踪</div><h2>一湖，五景</h2>
+    <p class="note">点圆印看风景，点菱印找猎场。沿岸有七只螺匣，留给你自己去找。</p></div>
+   <div class="tondo" role="group" aria-label="云栖泽游览图">
+    <img data-start="LakeMap" loading="lazy" alt="湖心岛与两座桥、瀑布和林径的俯视图">
+    <span class="north" aria-hidden="true">N</span>
+   </div>
+   <figure class="scene"><button class="zoom"><img loading="lazy" alt=""></button>
+    <figcaption aria-live="polite"><h3></h3><p></p></figcaption>
+    <div class="rail" role="group" aria-label="浏览实景"></div>
+   </figure>
+  </div>
+ </section>
+ <section id="forest">
+  <div class="wrap slot two"><div class="words">
+   <div class="sub">贰　·　苔铃林庭</div><h2>林中来客</h2>
+   <p class="note">拖动分界线，看面具、甲片、菌盖和武器的变化。出招前，留意它脚下的光。</p>
+   <div class="rail" role="group" aria-label="选择林庭敌人"></div>
+   <div class="explain" aria-live="polite"><h3></h3><p></p></div>
+   <button class="switch">换个角度　↻</button>
+  </div>
+  <figure class="comparison oldFoe">
+   <img loading="lazy" class="after" alt=""><img loading="lazy" class="before" alt="">
+   <span class="badge left">原版</span><span class="badge right">重制</span><span class="separator" aria-hidden="true"></span>
+   <input type="range" min="0" max="100" value="33" aria-label="林庭模型对比，向左看重制版">
+  </figure></div>
+ </section>
+ <section id="switches"><div class="wrap slot hintFrame">
+  <div class="words"><div class="sub">叁　·　浮光机关</div><h2>看水，听铃</h2>
+   <p class="note">走近才浮出图标，再靠近或指向它，会出现几个字。遇到难题，可以唤纸鸟，桌面端按 P。</p>
+   <div class="rail" role="group" aria-label="查看机关提示"></div>
+   <p class="tip" aria-live="polite"></p>
+  </div>
+  <button class="zoom"><img loading="lazy" alt=""></button>
+ </div></section>
+ <section id="studio" class="light"><div class="wrap slot">
+  <div class="focus"><div><div class="sub">肆　·　造景手记</div><h2>同一个机位</h2>
+   <p class="note" aria-live="polite"></p></div>
+   <div class="rail" role="group" aria-label="选择造景对照"></div>
+  </div>
+  <figure class="comparison">
+   <img class="after" loading="lazy" alt=""><img class="before" loading="lazy" alt="">
+   <span class="badge left"></span><span class="badge right"></span><span class="separator" aria-hidden="true"></span>
+   <input type="range" min="0" max="100" value="39" aria-label="拖动以对比两个造景版本">
+  </figure>
+  <p class="compareNote">拖动看细节。参考<a href="https://www.bilibili.com/video/BV1wA2mzzErw/" target="_blank" rel="noopener noreferrer">建模视频里的同机位复查方法</a>，先分辨形体，再加光色。这里的画面均来自《七灯归途》。</p>
+ </div></section>
+ <section id="wharf"><div class="wrap slot duo">
+  <div class="words"><div class="sub">伍　·　余灯驿</div><h2>渡口等你</h2>
+   <p class="note">营地和湖畔可以自由来往。每桌最多四人，同一实例可坐六桌，每次开一趟主线或夜航。</p>
+   <div class="rail" role="group" aria-label="查看大厅界面" id="panels"></div>
+   <div aria-live="polite"><h3></h3><p class="detail"></p></div>
+   <div class="rule"><div class="rail" role="group" aria-label="试阅语言版本" id="languages"></div>
+   <p class="tip">进入世界后先选语言，之后可在行囊里改。只影响自己。</p></div>
+  </div>
+  <div class="localeFrame">
+   <button class="zoom"><img loading="lazy" alt=""></button>
+  </div>
+ </div></section>
+</main>
+<footer><div class="row"><span>七灯归途　·　Windows / VRChat　·　Unity 工程实景，短片使用编排镜头与模拟放灯</span><a href="#lake">回到湖边　↑</a></div></footer>
+<dialog id="viewer" aria-labelledby="caption">
+ <form method="dialog" id="viewerForm"><span id="caption"></span><button value="close" aria-label="关闭">×</button></form>
+ <img hidden alt=""><video controls playsinline hidden preload="none" aria-label="湖上行，云栖泽游戏实景，无对白，器乐与水声"></video>
+</dialog>
+
+<script>
+"use strict";
+const media = {"LakeDawn":"Preview/LakeDawn.jpg","LakeDusk":"Preview/LakeDusk.jpg","LakeMoon":"Preview/LakeMoon.jpg","LakeLights":"Preview/LakeLights.jpg","LakeMap":"Preview/LakeMap.png","LakeDoor":"Preview/LakeDoor.jpg","LakeOverlook":"Preview/LakeOverlook.jpg","LakeBehind":"Preview/LakeBehind.jpg","LakeSummit":"Preview/LakeSummit.jpg","LakeIsle":"Preview/LakeIsle.jpg","LakeCarp":"Preview/LakeCarp.jpg","LakeShore":"Preview/LakeShore.jpg","LakeFalls":"Preview/LakeFalls.jpg","LakeWish":"Preview/LakeWish.jpg","EarlyDawn":"Preview/EarlyDawn.jpg","EarlyFalls":"Preview/EarlyFalls.jpg","WispUp":"Preview/WispUp.jpg","WispDown":"Preview/WispDown.jpg","WispChime":"Preview/WispChime.jpg","Choose":"Preview/Choose.jpg","LakeTable":"Preview/LakeTable.jpg","Crews":"Preview/Crews.jpg","Invite":"Preview/Invite.jpg","Rejoin":"Preview/Rejoin.jpg","TableRules":"Preview/TableRules.jpg","FullHall":"Preview/FullHall.jpg","FullLake":"Preview/FullLake.jpg","FullLights":"Preview/FullLights.jpg","LakeClay0":"Preview/LakeClay0.jpg","LakeClay1":"Preview/LakeClay1.jpg","LakeClay2":"Preview/LakeClay2.jpg","LakeHuntA":"Preview/LakeHuntA.jpg","LakeHuntB":"Preview/LakeHuntB.jpg","LakeHuntC":"Preview/LakeHuntC.jpg","LakeHuntD":"Preview/LakeHuntD.jpg","LocaleZH":"Preview/LocaleZH.jpg","LocaleEN":"Preview/LocaleEN.jpg","LocaleJA":"Preview/LocaleJA.jpg","LocaleKO":"Preview/LocaleKO.jpg","LocaleRU":"Preview/LocaleRU.jpg","LocaleES":"Preview/LocaleES.jpg","LocaleFR":"Preview/LocaleFR.jpg","LocaleDE":"Preview/LocaleDE.jpg","OldMask1":"Preview/OldMask1.jpg","OldMask1R":"Preview/OldMask1R.jpg","OldMask2":"Preview/OldMask2.jpg","OldMask2R":"Preview/OldMask2R.jpg","OldMask3":"Preview/OldMask3.jpg","OldMask3R":"Preview/OldMask3R.jpg","OldMask4":"Preview/OldMask4.jpg","OldMask4R":"Preview/OldMask4R.jpg","OldMask5":"Preview/OldMask5.jpg","OldMask5R":"Preview/OldMask5R.jpg","Mask1":"Preview/Mask1.jpg","Mask1R":"Preview/Mask1R.jpg","Mask2":"Preview/Mask2.jpg","Mask2R":"Preview/Mask2R.jpg","Mask3":"Preview/Mask3.jpg","Mask3R":"Preview/Mask3R.jpg","Mask4":"Preview/Mask4.jpg","Mask4R":"Preview/Mask4R.jpg","Mask5":"Preview/Mask5.jpg","Mask5R":"Preview/Mask5R.jpg","Reel":"Preview/LakeTour.mp4"};
+const one = (sel,root=document)=>root.querySelector(sel);
+const all = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const put = (sel,id,label)=>{
+ const el=typeof sel==="string"?one(sel):sel;
+ if (!media[id]) throw new Error("未打包的文件 "+id);
+ el.src=media[id];
+ if(label) el.alt=label;
+};
+const words=(sel,value)=>one(sel).textContent=value;
+function fill(group,titles,action,go=true){
+ const target=one(group);
+ const items=titles.map((name,k)=>{
+  const el=document.createElement("button");el.type="button";
+  el.textContent=name;target.append(el);
+  el.onclick=()=>choose(k);return el;
+ });
+ function choose(k){
+  items.forEach((b,i)=>b.setAttribute("aria-pressed",i===k));
+  if(k>=0)action(k);
+ }
+ if(go) choose(0);
+ return choose;
+}
+all("[data-start]").forEach(i=>put(i,i.dataset.start));
+const navLinks=all("nav a");
+const sections=navLinks.map(a=>one(a.hash));
+function sceneNav(){
+ const id=sections.reduce((hit,s,i)=>s.getBoundingClientRect().top<Math.min(280,innerHeight*.45)?i:hit,0);
+ const end=scrollY+innerHeight+3>=document.documentElement.scrollHeight;
+ navLinks.forEach((a,i)=>{
+  const live=i===(end?navLinks.length-1:id);
+  a.classList.toggle("current",live);
+  if(live)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");
+ });
+ document.body.classList.toggle("inner",scrollY>36);
+}
+addEventListener('scroll',sceneNav,{passive:true});
+addEventListener('resize',sceneNav);sceneNav();
+const timeButtons=all(".time button");
+const skies=[["LakeDawn","晨光下的五层木塔和远山"],["LakeDusk","两桥之间的晚霞和湖上倒影"],["LakeMoon","湖面浮月，宝塔亮灯"],["LakeLights","点点天灯升上夜空"]];
+timeButtons.forEach((b,k)=>b.onclick=()=>{
+ put(".backdrop",...skies[k]);timeButtons.forEach((a,i)=>a.setAttribute("aria-pressed",i===k));
+});
+const dialog=one("#viewer"), photo=one("dialog img"), film=one("dialog video");
+function show(img){
+ film.hidden=!!img;photo.hidden=!img;
+ if(img){photo.src=img.src;photo.alt=img.alt;}
+ else{if(!film.src)film.src=media.Reel;film.poster=media.LakeDoor;}
+ words("#caption",img?img.alt:"湖上行　·　重塑前录制，天色加速，模拟多人放灯");
+ dialog.showModal();
+ if(!img){film.currentTime=0;film.play().catch(()=>{});}
+}
+all(".zoom").forEach(b=>b.onclick=()=>show(one("img",b)));
+one(".watch").onclick=()=>show(null);
+dialog.addEventListener("close",()=>{film.pause();photo.removeAttribute("src");});
+dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+
+const spots=[
+ [2.17,-45.956,"渡口","从木廊看过去，湖面上有两座塔。一座立在岛上，另一座游着锦鲤。","LakeDoor"],
+ [-48,24,"花坡","从石桥往北走，樱花坡上有一道金环。把塔尖放进环里，刚好能拍一张合照。","LakeOverlook"],
+ [-6,61,"水帘","去听瀑布落下的声音。沿着岩壁绕一圈，能从里面望见另一侧的湖光。","LakeBehind"],
+ [61,10.9,"松顶","绕过东岸的山脊，沿坡上行。回头看，两座桥把湖心岛和两岸串在了一起。","LakeSummit"],
+ [-13.28,10.39,"灯心岛","站到塔下，抬头能看清一层层梁架。收齐五处风景后，再去碰一碰金环。","LakeIsle"],
+ [-46,-33,"踏叶客","西南浅滩。远处它顺着直线扑来，贴近会挥刀。让开第一条线，再观察它的脚步。","LakeHuntA"],
+ [-48,31,"睡莲妖","西北花坡。花粉随落点散开，近身还会炸出一圈。光环里面留有立足的地方。","LakeHuntB"],
+ [40,32,"逐霞兽","东北瀑前。它冲出后会变招。先横移让开，再选圈内或圈外落脚。","LakeHuntC"],
+ [43,-32,"山门将","东南山脊。它出手快，追到身边还会举盾横扫。瞅准横扫弹反，可以迅速打出硬直。","LakeHuntD"]
+];
+const box=one(".tondo");
+const pins=spots.map(([x,z,title],i)=>{
+ if(i>4){const move=1-5.74/Math.hypot(x,z);x*=move;z*=move;}
+ if(i===6){x+=9;z+=10;}
+ const key="12345ABCD"[i];
+ const b=document.createElement("button");b.className=i<5?"pin":"pin enemy";b.type="button";
+ const t=document.createElement("span");t.textContent=key;b.append(t);
+ b.title=title;b.setAttribute("aria-label",key+" "+title);
+ b.style.left=(50+x/1.68)+"%";b.style.top=(50-z/1.68)+"%";
+ b.onclick=()=>locationView(i);box.append(b);return b;
+});
+const extra=[
+ ["锦鲤","在南岸低头看鱼，鱼尾会穿过塔的倒影。","LakeCarp"],
+ ["双桥","西边过石桥，东边走红木桥。两条路在岛上会合。","LakeShore"],
+ ["水声","瀑布下有水汽，绕到后面能看清落水分成的几道细流。","LakeFalls"],
+ ["天灯","行囊里打开游记，选「放天灯」。每八秒可放一次，每次升起三盏灯。","LakeWish"]
+];
+function locationView(i){
+ pins.forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
+ if(i>=0)sideView(-1);
+ const [name,caption,img]=i>=0?spots[i].slice(2):extra[-i-1];
+ words(".scene h3",name);words(".scene figcaption p",caption);
+ put(".scene img",img,"云栖泽　·　"+name);
+}
+const sideView=fill(".scene .rail",extra.map(x=>x[0]),i=>locationView(-i-1),false);
+locationView(0);
+const faces=[
+ ["枝偶","踏步斩","远时直冲，贴近后横斩，有时还会猛击脚下。看它举刀的方向，别一直往后退。"],
+ ["花孢","三点飞种","开场仍可借它的孢子破障。之后三颗种子并排落下，光圈彼此分开，能从中间穿过去。"],
+ ["树壳守卫","盾冲与棘环","举盾冲来时可以诱它撞进陷阱。拉开后当心抛射，绕回身边时认准环心的空隙。"],
+ ["洞孢","暗处齐射","水晶菌盖下垂着微光。第一发之后，它会在散射与近身甩击之间切换，落枝也能成为掩体。"],
+ ["苔甲兽","追撞与震地","骨甲覆盖背脊，双牙指向冲撞路线。你若贴得太紧，它会扫击或震地，侧身再追。"]
+];
+function compare(area,fresh,old,left,right,label){
+ put(area+" .before",old,label+"　·　"+left);
+ put(area+" .after",fresh,label+"　·　"+right);
+ words(area+" .badge.left",left);words(area+" .badge.right",right);
+}
+all(".comparison input").forEach(input=>{
+ input.oninput=()=>input.parentElement.style.setProperty("--cut",input.value+"%");
+ input.oninput();
+});
+let turn=false,face=0;
+function redraw(){
+ const [title,sub,hint]=faces[face],id="Mask"+(face+1)+(turn?"R":"");
+ words("#forest h3",sub);words("#forest .explain p",hint);
+ compare("#forest",id,"Old"+id,"原版","重制",title);
+ words("#forest .switch",turn?"回到正面　↺":"换个角度　↻");
+}
+fill("#forest .rail",faces.map(f=>f[0]),k=>{face=k;redraw();});
+one("#forest .switch").onclick=()=>{turn=!turn;redraw();};
+const hints=[
+ ["上水","WispUp","水纹上方的金色箭头提示方向。转轮跟着水位转。"],
+ ["落水","WispDown","先看箭头，再留意水面露出的路径。"],
+ ["水尺","WispChime","两面潮铃各有一枚数字。敲响后，看看中间的水尺怎样变化。"]
+];
+fill("#switches .rail",hints.map(h=>h[0]),k=>{
+ const [name,img,copy]=hints[k];
+ put("#switches img",img,"机关　·　"+name);
+ words("#switches .tip",copy);
+});
+const scenes=[
+ ["渡口","LakeDawn","EarlyDawn","搭景初稿","湖畔定稿","保留塔与桥的轮廓。让红枫和银杏从两边伸进来，草、莲叶和湖心岛一层层引向远山。"],
+ ["水帘","LakeFalls","EarlyFalls","第一版","修订版","把一整面亮白拆成有间隔的水束。崖壁有了折角与苔色，落水处也留出了石头和水汽。"],
+ ["低角度","LakeClay1","LakeClay0","23°","39°","拿掉贴图与天空，让同一束光从 23° 抬到 39°，看枝叶层次、屋檐明暗与山脊的分界。"],
+ ["高角度","LakeClay2","LakeClay1","39°","62°","继续把光转到 62°，比较塔檐下的暗部与草坡的亮度。灰模用于挑选光照方向。"],
+ ["着色","LakeDawn","LakeClay1","灰模 39°","清晨","再放回水面反射、远山薄雾和树叶颜色。试着从小图里找出塔身和两座桥。"]
+];
+fill("#studio .rail",scenes.map(x=>x[0]),k=>{
+ const [label,next,old,l,r,hint]=scenes[k];
+ compare("#studio",next,old,l,r,label);words("#studio .note",hint);
+});
+
+
+const plans=[
+ ["开场","Choose","第一次来到余灯驿","先选常用语言，点「组队大厅」等朋友。也可以直接选「漫游」，到湖区的水榭找一张空桌。"],
+ ["选桌","LakeTable","找到自己的小船","水榭里有六张桌子。你这一桌会升起青旗，亮起金灯的是队长，队友准备好后红灯变为青灯。锁队时桌沿还会挂出铜锁。"],
+ ["大厅","Crews","六桌同场","点空桌建队，点有人的桌子加入。队长选关卡和难度，队员确认准备。换关或改难度后再准备一次。一个人也能开桌。"],
+ ["锁队","FullHall","锁住这一队","锁队后，新成员无法加入。全员准备后点「本局出发」，这一趟只带走本桌成员。大厅其余的朋友仍可结伴漫游。"],
+ ["私人实例","Invite","换到邀请房","全员先点「私人实例」里的「存船票」。队长在 VRChat 当前世界详情中选 New Instance → Invite，进入后再邀请队员。"],
+ ["会合","Rejoin","存票后十五分钟内会合","每人各自点「会合」。首位到达并会合的玩家带队。核对关卡和难度后再准备，船票用完即消失。"],
+ ["规则","TableRules","出发前看一眼","左上角点「规则」，再点「返回」就能回到座位表。房间里已有队伍在闯关时，可以在湖边逛逛，或另开私人实例。出发前确认大家都解锁了这一关。"],
+ ["队友","FullLake","看队友在哪儿","打开云栖泽游记，粉圈标着同一队的湖区队友，青框提示信号。触碰金环记录景点，以后可以直接回访。"],
+ ["同游","FullLights","站在湖畔一起放灯","这里用单机 ClientSim 模拟 24 人同时放灯。天灯可以和同一实例的湖边游客分享。天色由你自己选，狩猎也由你自己接。"]
+];
+const langs=[["中文","ZH"],["EN","EN"],["日本語","JA"],["한국어","KO"],["Русский","RU"],["ES","ES"],["FR","FR"],["DE","DE"]];
+function panel(id,title,desc){
+ put("#wharf img",id,"余灯驿　·　"+title);
+ words("#wharf h3",title);words("#wharf .detail",desc);
+}
+const showPanel=fill("#panels",plans.map(x=>x[0]),k=>{
+ chooseLanguage(-1);panel(...plans[k].slice(1));
+},false);
+const chooseLanguage=fill("#languages",langs.map(x=>x[0]),k=>{
+ showPanel(-1);let [label,key]=langs[k];
+ panel("Locale"+key,"组队大厅　·　"+label,"可在同一队里各用各的语言。桌号、关卡、难度和准备状态同步，界面按你的选项显示。");
+},false);
+showPanel(1);
+</script>
+</body>
+</html>

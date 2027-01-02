@@ -35,7 +35,8 @@ public static partial class Forge
             v.x=new ParticleSystem.MinMaxCurve(-.09f,.14f);v.y=new ParticleSystem.MinMaxCurve(.065f,.29f);v.z=new ParticleSystem.MinMaxCurve(-.13f,.093f);
             var size=ps.sizeOverLifetime;size.enabled=true;
             size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,0),new Keyframe(.42f,1),new Keyframe(1,0)));
-            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial=dust;
+            var billboard=ps.GetComponent<ParticleSystemRenderer>();
+            billboard.allowRoll=false;billboard.sharedMaterial=dust;
         }
         Drift(q.camp,new Vector3(0,1.12f,6.17f),new Vector3(1.32f,.5f,1.32f),31,C("FFA64A"));
         Drift(q.camp,new Vector3(0,1,16.6f),new Vector3(4,1.8f,2),44,C("74F9CD"));
@@ -51,7 +52,7 @@ public static partial class Forge
         var audio=Node("屋底的回声");
         q.sounds=new AudioClip[6];
         q.voice=audio.gameObject.AddComponent<AudioSource>(); q.voice.playOnAwake=false;
-        q.ambient=audio.gameObject.AddComponent<AudioSource>(); q.ambient.playOnAwake=false;
+        q.ambient=Node("岸边乐声",audio).gameObject.AddComponent<AudioSource>(); q.ambient.playOnAwake=false;
         for(int k=0;k<6;k++)
         {
             string path=PathRoot+"River"+k+".wav";
@@ -101,7 +102,7 @@ public static partial class Forge
         var rotation=ps.rotationOverLifetime;rotation.enabled=true;rotation.z=1.8f;
         var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(16,2,16);
         var emission=ps.emission;emission.rateOverTime=30;
-        var r=ps.GetComponent<ParticleSystemRenderer>();r.sharedMaterial=glow;
+        var r=ps.GetComponent<ParticleSystemRenderer>();r.allowRoll=false;r.sharedMaterial=glow;
     }
     static double Bell(double t,double hz,double decay)
     {

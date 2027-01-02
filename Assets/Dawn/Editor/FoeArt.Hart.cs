@@ -9,19 +9,15 @@ public static partial class FoeArt
         Body(f,V(0,1.53f,0),V(0,.94f,1.081f),V(0,.014f,1.075f),4);
         var body=new Carving();
         body.Gem(Ink,V(0,.11f,-.273f),.754f,.74f,1.387f,Vector3.zero,11);
-        body.Gem(Pine,V(0,.142f,.429f),.803f,.815f,.781f,Vector3.zero,9);
-        body.Bar(Jade,V(0,.252f,.395f),V(0,.879f,1.022f),.703f,.462f,9);
+        body.Armour(0,3,Pine,V(0,.142f,.429f),18,Vector3.zero,
+            V(0,-.815f,0),V(.634f,-.396f,.617f),V(.803f,0,.781f),V(.633f,.392f,.618f),V(0,.815f,0));
+        body.Sleeve(0,3,Jade,V(0,.879f,1.022f),V(0,.252f,.395f),.462f,.703f,18);
         body.Gem(Jade,V(0,.269f,-1.518f),.277f,.452f,.32f,V(-35,0,0));
         body.Point(Gold,V(0,.281f,-1.709f),.082f,.395f,.131f,V(-35,0,0));
         for(int side=-1;side<=1;side+=2)
         {
-            for(int j=0;j<6;j++)
-            {
-                float x=(.687f-.056f*j)*side,y=.265f+.134f*j,z=.312f+.095f*j;
-                body.Point(j%2==0?Jade:Patina,V(x,y,z),.217f,.576f,.285f,V(-42,20*side,-61*side));
-                body.Point(j%2==0?Pine:Jade,V(x*.84f,y-.28f,z+.091f),.224f,.433f,.216f,V(-36,16*side,-49*side));
-            }
-            for(int j=0;j<4;j++)
+            body.Pauldron(side);
+            for(int j=1;j<4;j++)
             {
                 float z=.12f-.397f*j,x=(.689f-.039f*j)*side;
                 body.Gem(Bronze,V(x,.161f,z),.123f,.537f,.349f,V(-20,0,0));
@@ -42,7 +38,7 @@ public static partial class FoeArt
             var leg=new Carving();
             var knee=V(s*.122f,-.719f,front?.128f:-.277f);
             var ankle=V(s*.201f,-1.31f,front?.197f:.038f);
-            leg.Bar(Pine,Vector3.zero,knee,.318f,.14f);
+            leg.Sleeve(0,2,Pine,Vector3.zero,knee,.318f,.14f,10);
             leg.Bar(Ink,knee,ankle,.134f,.078f);
             leg.Gem(Bronze,knee,.193f,.25f,.21f);
             leg.Point(Jade,knee+V(0,.006f,.121f),.16f,.286f,.149f);

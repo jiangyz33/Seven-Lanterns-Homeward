@@ -8,7 +8,7 @@ public static class BladeSockets
     const int Count = 31;
     const float Tolerance = .0001f;
 
-    static int Family(int slot)
+    internal static int Family(int slot)
     {
         if (slot < 0 || slot >= Count) throw new ArgumentOutOfRangeException(nameof(slot));
         return slot < 7 ? slot : slot < 28 ? (slot - 7) / 3 : (slot - 28) * 2;

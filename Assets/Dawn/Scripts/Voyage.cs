@@ -1,3 +1,4 @@
+using TMPro;
 using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,7 +41,7 @@ public class Voyage : UdonSharpBehaviour
         {
             inside=true;shownEcho=-1;riddle=0;
             Set(coves[j],true);PaintEcho();
-            q.Go(Landing());q.Chime(3);q.Toast(alcoves[j]+"    ·    转身可沿原路离开");
+            q.Go(Landing());q.Chime(3);q.Toast(q.L(alcoves[j])+q.L("    ·    转身可沿原路离开"));
             return;
         }
         if(!inside)return;
@@ -55,17 +56,17 @@ public class Voyage : UdonSharpBehaviour
             stamps|=1<<j;
             PlayerData.SetInt("river.seals",stamps);campRev=-1;
             if(firstStamp)Earn(40);
-            q.Chime(4);q.Toast("船印 "+Total(stamps)+" / 6    "+(firstStamp?gained+"    ":"")+diaries[j]);
+            q.Chime(4);q.Toast(q.L("船印 ")+Total(stamps)+" / 6    "+(firstStamp?gained+"    ":"")+q.L(diaries[j]));
             return;
         }
-        if(Ready()){q.Toast("船印已显形    ·    到亮起的铜环前领取");return;}
-        if(n==59){riddle=0;q.Toast("本室复位    ·    不影响外面的道路");}
+        if(Ready()){q.Toast(q.L("船印已显形    ·    到亮起的铜环前领取"));return;}
+        if(n==59){riddle=0;q.Toast(q.L("本室复位    ·    不影响外面的道路"));}
         else if(j==0){
             int e=q.echo;
-            q.Toast(n==(e==0?52:e==1?53:51)?"风声合上了":"听错了，重新起调");
+            q.Toast(n==(e==0?52:e==1?53:51)?q.L("风声合上了"):q.L("听错了，重新起调"));
         }
-        else if(j==3 && (n==51||n==53))q.Toast("这一对烛火相同。镜中的记号散了。");
-        else if(j==5 && n==52 && Sail(q.echo)==q.echo)q.Toast("船头碰到礁石了。先转舵。");
+        else if(j==3 && (n==51||n==53))q.Toast(q.L("这一对烛火相同。镜中的记号散了。"));
+        else if(j==5 && n==52 && Sail(q.echo)==q.echo)q.Toast(q.L("船头碰到礁石了。先转舵。"));
         if(j==0&&n>=51&&n<=53)q.voice.PlayOneShot(reeds[n-51],.9f);
         else q.Chime(2);
         q.Send(q.chapter*100+n,0);
@@ -134,7 +135,7 @@ public class Voyage : UdonSharpBehaviour
         int c=q.chapter,h=(c-2)*10,e=q.echo&4095;
         bool win=Ready();
         Set(props[h],win);Set(props[h+1],!win);
-        if(win&&prior>=0){q.Toast("铜环解开了    ·    去取船印");q.Chime(4);}
+        if(win&&prior>=0){q.Toast(q.L("铜环解开了    ·    去取船印"));q.Chime(4);}
         if(c==2)for(int j=0;j<3;j++)Set(props[h+2+j],e>j);
         if(c==4||c==5)
         {
@@ -183,22 +184,24 @@ public class Voyage : UdonSharpBehaviour
     private string CoveGoal()
     {
         int j=q.chapter-2;
-        string label=alcoves[j]+"    ·    ";
-        if(Ready())return label+((stamps&(1<<j))!=0?"船印已藏入河图    ·    找纸鸟离开":"跟着光取走船印");
-        if(j==0)return label+"逆风奏回程    "+q.echo+" / 3";
-        if(j==1)return label+"大罐 "+(q.echo&7)+" / 5    小罐 "+(q.echo>>3)+" / 3    ·    大罐留下四尺";
-        if(j==2)return label+"熄灭所有炉芯    ·    还亮着 "+Total(q.echo^13)+" 眼";
-        if(j==3)return label+"找出右边的缺烛席    "+Total(q.echo)+" / 2";
-        if(j==4)return label+"三颗星，朝向同一个北方";
-        return label+"让小船穿过暗礁，驶向金灯";
+        string label=q.L(alcoves[j])+"    ·    ";
+        if(Ready())return label+((stamps&(1<<j))!=0?q.L("船印已藏入河图    ·    找纸鸟离开"):q.L("跟着光取走船印"));
+        if(j==0)return label+q.L("逆风奏回程    ")+q.echo+" / 3";
+        if(j==1)return label+q.L("大罐 ")+(q.echo&7)+q.L(" / 5    小罐 ")+(q.echo>>3)+q.L(" / 3    ·    大罐留下四尺");
+        if(j==2)return label+q.L("熄灭所有炉芯    ·    还亮着 ")+Total(q.echo^13)+q.L(" 眼");
+        if(j==3)return label+q.L("找出右边的缺烛席    ")+Total(q.echo)+" / 2";
+        if(j==4)return label+q.L("三颗星，朝向同一个北方");
+        return label+q.L("让小船穿过暗礁，驶向金灯");
     }
 
     public Transform[] roots;
+    public Transform[] capstans;
+    private float pumpStart,pumpEnd,pumpAt=-5f;
     public GameObject[] parts, keeps;
     public Crown[] foes;
     public Transform course;
     public ParticleSystem[] showers;
-    public Text caption;
+    public TextMeshProUGUI caption;
     public Material dawn, dusk;
     public AudioClip[] scores;
     [HideInInspector] public int lamps, records, secrets, arms, tempered, refined;
@@ -226,8 +229,8 @@ public class Voyage : UdonSharpBehaviour
     private bool Has(int k){return (q.state&k)==k;}
     private int Bit(int c){return 1<<(c-1);}
     private int Index(int c){return (c-2)*36;}
-    public string Title(int c){return names[c];}
-    public string Boss(){return beasts[q.chapter];}
+    public string Title(int c){return q.L(names[c]);}
+    public string Boss(){return q.L(beasts[q.chapter]);}
     public bool Deckside(){return q.chapter==7&&Has(Deck);}
     public bool WonFight(){return q.chapter>1&&Has(Won);}
     public bool Learned(int id){return (arms & (1<<id))!=0 || (q.atSea && q.chapter==id+1 && Has(Tool));}
@@ -242,7 +245,7 @@ public class Voyage : UdonSharpBehaviour
     public string Missing(int c,int mask)
     {
         string what="";
-        for(int i=1;i<c;i++)if((Required(c)&~mask&Bit(i))!=0)what+=names[i]+" ";
+        for(int i=1;i<c;i++)if((Required(c)&~mask&Bit(i))!=0)what+=q.L(names[i])+" ";
         return what;
     }
     // The player's progress and loadout stay local. One int contains the entire
@@ -255,11 +258,11 @@ public class Voyage : UdonSharpBehaviour
     private int[] defenseValue={0,0,5,5,2,8};
     public int Level(){return 1+xp/100;}
     public int Need(int k){return needLevel[k];}
-    public string ArmorName(int k){return plates[k];}
+    public string ArmorName(int k){return q.L(plates[k]);}
     public string ArmorStat(int k)
     {
         int a=attackValue[k],d=defenseValue[k];
-        return (a>0?"攻 +"+a+"%":"")+(a>0 && d>0?"   ":"")+(d>0?"防 +"+d+"%":"");
+        return (a>0?q.L("攻 +")+a+"%":"")+(a>0 && d>0?"   ":"")+(d>0?q.L("防 +")+d+"%":"");
     }
     private int Catalog(int points)
     {
@@ -306,16 +309,22 @@ public class Voyage : UdonSharpBehaviour
     }
     public bool Wear(int head,int chest)
     {
-        if(q.fight || q.dead || !ValidPart(gear,head,0) || !ValidPart(gear,chest,3))return false;
+        if(q.FightingHere() || q.dead || !ValidPart(gear,head,0) || !ValidPart(gear,chest,3))return false;
         helm=head;mail=chest;StoreGrowth();return true;
+    }
+    public void MeadowReward(int value){if(q.roaming && (value==6 || value==12 || value==20))Earn(value);}
+    public void SongReward(){Earn(30);}
+    public void OpenRelay()
+    {
+        if((q.chapter==2||q.chapter==3)&&!Has(Tool)&&!Has(Solved)&&!Has(C))q.state|=A;
     }
     private void Earn(int amount)
     {
         int previous=xp,oldLevel=Level(),before=gear;
         xp=Mathf.Min(1900,xp+amount);gear=Catalog(xp);
-        gained=xp==previous?"已满级":"经验 +"+(xp-previous);
+        gained=xp==previous?q.L("已满级"):q.L("经验 +")+(xp-previous);
         if(Level()>oldLevel)gained+="  ·  Lv."+Level();
-        for(int i=0;i<6;i++)if(((gear&~before)&(1<<i))!=0)gained+="  新获"+plates[i];
+        for(int i=0;i<6;i++)if(((gear&~before)&(1<<i))!=0)gained+=q.L("  新获")+q.L(plates[i]);
         if(xp!=previous)StoreGrowth();
     }
     public int Health()
@@ -334,8 +343,8 @@ public class Voyage : UdonSharpBehaviour
     [HideInInspector] public int[] locker=new int[7];
     private string[] designs={"赤羽长锋","青莲流光","玄龟折刃","逐风双镰","千叶浮轮","四象铜仪","白浪三叉","沧海月珠","冰晶魔眼","赤炭破城","熔星法槌","玄铁狮首","疾隼长弓","流月星弧","螳螂反曲","突雷长锥","紫电双戟","金鳞钩镰","燎原风灯","莲华天灯","金刚铜灯"};
     private string[] marks={"青叶","银月","金日","紫星","烬凰"};
-    public string Mark(int level){return level<0?"无饰章":marks[level];}
-    public string Model(int w,int style){return style==0?relics[w+1]:designs[w*3+style-1];}
+    public string Mark(int level){return level<0?q.L("无饰章"):q.L(marks[level]);}
+    public string Model(int w,int style){return style==0?q.L(relics[w+1]):q.L(designs[w*3+style-1]);}
     public int Style(int w){return (locker[w]>>3)&3;}
     public int Crest(int w){return ((locker[w]>>12)&7)-1;}
     public int Drafts(int w){return (locker[w]>>5)&3;}
@@ -371,7 +380,7 @@ public class Voyage : UdonSharpBehaviour
     }
     public bool Equip(int w,int style,int mark)
     {
-        if(w<0||w>6 || q.fight)return false;
+        if(w<0||w>6 || q.FightingHere())return false;
         int n=Dress(locker[w],style,mark);
         if(n<0)return false;
         locker[w]=n;
@@ -423,8 +432,8 @@ public class Voyage : UdonSharpBehaviour
     }
     public void BellRoom()
     {
-        if((arms&8)==0){q.Toast("墙里三声空响    ·    带炉心锤再来");return;}
-        secrets|=1;Set(keeps[23],true);Write();q.Chime(4);q.Toast("空铃室    ·    从钟腹回望你的来路");q.Go(new Vector3(0,8.12f,89));
+        if((arms&8)==0){q.Toast(q.L("墙里三声空响    ·    带炉心锤再来"));return;}
+        secrets|=1;Set(keeps[23],true);Write();q.Chime(4);q.Toast(q.L("空铃室    ·    从钟腹回望你的来路"));q.Go(new Vector3(0,8.12f,89));
     }
     public int Route(int c){return saved[c];}
     public int Passes()
@@ -457,36 +466,36 @@ public class Voyage : UdonSharpBehaviour
         saved[c]=q.state;
         PlayerData.SetInt("river.leg"+c,q.state);Write();
         q.maxHp=Health();
-        if((change&Tool)!=0){q.Chime(1);q.Toast("获得 "+relics[c]+"    ·    长按 F 或下推视角摇杆选器");}
-        if((change&Page)!=0){q.Chime(2);q.Toast(scrolls[c]);}
-        if((change&Secret)!=0){q.Chime(3);q.Toast("发现隐藏景观    ·    已记入六岸河图");}
-        if((change&Elite)!=0)q.Toast("侵蚀解除    ·    精粹 +3");
-        if((change&Solved)!=0){q.Chime(3);q.Toast("通路已接通    ·    去锻台完成定型");}
-        if((change&Bound)!=0){q.Chime(1);q.Toast(relics[c]+" 已定型    ·    余料 4    通往圣所的门已开");}
-        if((change&Won)!=0){q.Chime(3);q.Toast(c==7?"守灯人让开了    ·    取回初火，回到长屋":"守护者俯首    ·    到庭院尽头修复界灯");}
-        if((change&Deck)!=0){q.Go(new Vector3(0,.1f,-2));q.Chime(0);q.Toast("原来长屋就是归船。把归火灯送上船尾的灯杆。");}
+        if((change&Tool)!=0){q.Chime(1);q.Toast(q.L("获得 ")+q.L(relics[c])+q.L("    ·    长按 F 或下推视角摇杆选器"));}
+        if((change&Page)!=0){q.Chime(2);q.Toast(q.L(scrolls[c]));}
+        if((change&Secret)!=0){q.Chime(3);q.Toast(q.L("发现隐藏景观    ·    已记入六岸河图"));}
+        if((change&Elite)!=0)q.Toast(q.L("侵蚀解除    ·    精粹 +3"));
+        if((change&Solved)!=0){q.Chime(3);q.Toast(q.L("通路已接通    ·    去锻台完成定型"));}
+        if((change&Bound)!=0){q.Chime(1);q.Toast(q.L(relics[c])+q.L(" 已定型    ·    余料 4    通往圣所的门已开"));}
+        if((change&Won)!=0){q.Chime(3);q.Toast(c==7?q.L("守灯人让开了    ·    取回初火，回到长屋"):q.L("守护者俯首    ·    到庭院尽头修复界灯"));}
+        if((change&Deck)!=0){q.Go(q.DeckArrival(new Vector3(0,.1f,-2)));q.Chime(0);q.Toast(q.L("原来长屋就是归船。把归火灯送上船尾的灯杆。"));}
         if((change&Lit)!=0)
         {
             q.Chime(4);q.blade.Restore(1);
             showers[c==7?6:c-2].Play();
             q.Reward(c);
-            q.Toast((c==7?"天亮了    ·    引灯者，欢迎回家":names[c]+"    ·    界灯亮起")+"    /    "+gained);
+            q.Toast((c==7?q.L("天亮了    ·    引灯者，欢迎回家"):q.L(names[c])+q.L("    ·    界灯亮起"))+"    /    "+gained);
         }
     }
     public bool Upgrade(int id)
     {
         if(id<1)return false;
         int mask=1<<id;
-        if((lamps&mask)==0){q.Toast("铁匠    ·    带回"+names[id+1]+"的界灯，再来精炼");return true;}
-        if((refined&mask)!=0){q.Toast(relics[id+1]+"    ·    已精炼，架势伤害 +8");return true;}
-        refined|=mask;Write();q.Chime(1);q.Toast(relics[id+1]+"    ·    界灯淬火，架势伤害 +8");return true;
+        if((lamps&mask)==0){q.Toast(q.L("铁匠    ·    带回")+q.L(names[id+1])+q.L("的界灯，再来精炼"));return true;}
+        if((refined&mask)!=0){q.Toast(q.L(relics[id+1])+q.L("    ·    已精炼，架势伤害 +8"));return true;}
+        refined|=mask;Write();q.Chime(1);q.Toast(q.L(relics[id+1])+q.L("    ·    界灯淬火，架势伤害 +8"));return true;
     }
     public string Direction()
     {
-        if((lamps&6)!=6)return (lamps&6)==0?"森灯点亮了两条路    ·    可选风蚀石峡或沉潮回廊":((lamps&2)!=0?"风已带动水轮    ·    前往沉潮回廊":"水退了，桅杆露出    ·    前往风蚀石峡");
-        if((lamps&8)==0)return "风与水汇入赤炉    ·    前往赤炉铸城";
-        if((lamps&48)!=48)return (lamps&48)==0?"可选镜月行馆或雷冠高塔":((lamps&16)!=0?"镜光照出云底暗线    ·    前往雷冠高塔":"吊灯已亮    ·    前往镜月行馆");
-        return (lamps&64)==0?"六盏灯齐了    ·    掀开火塘后的舱盖，前往归灯圣所":"引灯者    ·    白昼归航    /    选择任意灯座重游";
+        if((lamps&6)!=6)return (lamps&6)==0?q.L("森灯点亮了两条路    ·    可选风蚀石峡或沉潮回廊"):((lamps&2)!=0?q.L("风已带动水轮    ·    前往沉潮回廊"):q.L("水退了，桅杆露出    ·    前往风蚀石峡"));
+        if((lamps&8)==0)return q.L("风与水汇入赤炉    ·    前往赤炉铸城");
+        if((lamps&48)!=48)return (lamps&48)==0?q.L("可选镜月行馆或雷冠高塔"):((lamps&16)!=0?q.L("镜光照出云底暗线    ·    前往雷冠高塔"):q.L("吊灯已亮    ·    前往镜月行馆"));
+        return (lamps&64)==0?q.L("六盏灯齐了    ·    掀开火塘后的舱盖，前往归灯圣所"):q.L("引灯者    ·    白昼归航    /    选择任意灯座重游");
     }
     public string Atlas(int page)
     {
@@ -496,14 +505,14 @@ public class Voyage : UdonSharpBehaviour
             for(int i=1;i<=7;i++)
             {
                 bool ok=(lamps&Bit(i))!=0;
-                s+=(ok?"<color=#FFDA83>◆ ":((lamps&Required(i))==Required(i)?"<color=#96F0D1>◇ ":"<color=#8EA8AC>· "))+names[i]+"</color>   ";
+                s+=(ok?"<color=#FFDA83>◆ ":((lamps&Required(i))==Required(i)?"<color=#96F0D1>◇ ":"<color=#8EA8AC>· "))+q.L(names[i])+"</color>   ";
                 if(i==4)s+="\n";
             }
             return s;
         }
-        if(page==8)return (records==127?"新船长第一次独自靠岸，别急着替他系绳。":"七份工单    ·    "+Total(records)+" / 7")+"\n船印 "+Total(stamps)+" / 6    "+(stamps==63?"九条船都回来了。下次换我等你。":"把六枚船印悬回长屋，看远处的天。");
+        if(page==8)return (records==127?q.L("新船长第一次独自靠岸，别急着替他系绳。"):q.L("七份工单    ·    ")+Total(records)+" / 7")+q.L("\n船印 ")+Total(stamps)+" / 6    "+(stamps==63?q.L("九条船都回来了。下次换我等你。"):q.L("把六枚船印悬回长屋，看远处的天。"));
         int k=Bit(page);
-        return names[page]+"    /    "+((records&k)==0?"工单未寻获":scrolls[page])+"\n"+relics[page]+((tempered&k)!=0?"  已定型":"  待定型")+((secrets&k)!=0?"      隐景已发现":"      隐景尚待回访")+(page>1?"\n"+((stamps&(1<<(page-2)))==0?"船印    ·    "+traces[page-2]:diaries[page-2]):"");
+        return q.L(names[page])+"    /    "+((records&k)==0?q.L("工单未寻获"):q.L(scrolls[page]))+"\n"+q.L(relics[page])+((tempered&k)!=0?q.L("  已定型"):q.L("  待定型"))+((secrets&k)!=0?q.L("      隐景已发现"):q.L("      隐景尚待回访"))+(page>1?"\n"+((stamps&(1<<(page-2)))==0?q.L("船印    ·    ")+q.L(traces[page-2]):q.L(diaries[page-2])):"");
     }
 
     // One logical command per interaction. Source and chapter are checked by
@@ -514,7 +523,21 @@ public class Voyage : UdonSharpBehaviour
         if(id==3)return q.fight&&!Has(Won);
         if(q.fight || Has(Won))return false;
         if(id==2)return !Has(Elite);
+        if((q.chapter==2||q.chapter==3)&&Has(Shrine))return false;
         return true;
+    }
+    // Each new patrol reuses one approach seat. The same Quest snapshot
+    // carries the milestone and the round, so a late hit cannot follow it.
+    // Neither patrol is required for progress or grants a second reward.
+    public bool Patrol(int id)
+    {
+        return (q.chapter==2||q.chapter==3) && (id==1?Has(Tool):id==0&&Has(Solved));
+    }
+    private void CallPatrol(int milestone)
+    {
+        if(Has(milestone))return;
+        q.state|=milestone;
+        q.Bump(milestone==Tool?9:8);
     }
     public int GuardedThreshold()
     {
@@ -525,8 +548,12 @@ public class Voyage : UdonSharpBehaviour
     public bool Ward(int id){return id==3&&q.chapter==7&&(q.phase==1||q.phase==3);}
     public bool Boost(int id)
     {
+        return BoostAt(id,Networking.GetServerTimeInSeconds());
+    }
+    public bool BoostAt(int id,double now)
+    {
         if(id==2)return Has(Elite);
-        return id==3&&q.fight&&q.until>Networking.GetServerTimeInSeconds()&&!Ward(3);
+        return id==3&&q.fight&&DawnClock.Active(now,q.until)&&!Ward(3);
     }
     private int Total(int n)
     {
@@ -540,9 +567,9 @@ public class Voyage : UdonSharpBehaviour
         if(Has(L))return 2;
         return 4;
     }
-    private void LightNode(int node)
+    private void LightNode(int node,double now)
     {
-        if(!q.fight || q.until>Networking.GetServerTimeInSeconds()&&!Ward(3))return;
+        if(!q.fight || BoostAt(3,now))return;
         int k=1<<node,c=q.chapter;
         if(c==7)
         {
@@ -556,11 +583,8 @@ public class Voyage : UdonSharpBehaviour
             q.signal=7;
         }
         else q.signal|=k;
-        if(Total(q.signal)>=(c==6?3:2))Stun();
-    }
-    private void Stun()
-    {
-        q.until=Networking.GetServerTimeInSeconds()+6.5;
+        if(Total(q.signal)<(c==6?3:2))return;
+        q.until=DawnClock.After(now,6.5);
         q.signal=7;
     }
     private bool BrightEnough(int n)
@@ -582,28 +606,28 @@ public class Voyage : UdonSharpBehaviour
             if((q.phase==0||q.phase==2) && foes[3].AtLightGate(GuardedThreshold()))
             {
                 q.phase++;q.until=0;q.signal=q.phase==1?RoadMark():0;
-                if(q.phase==3)q.until=now+(q.assist?13:8);
+                if(q.phase==3)q.until=DawnClock.After(now,q.assist?13:8);
                 return true;
             }
             if(Ward(3))
             {
-                if(q.phase==3 && now>q.until)
+                if(q.phase==3 && !DawnClock.Active(now,q.until))
                 {
-                    q.signal=0;q.until=now+(q.assist?13:8);q.misses++;
+                    q.signal=0;q.until=DawnClock.After(now,q.assist?13:8);q.misses++;
                     return true;
                 }
                 if(BrightEnough(q.signal)){q.phase++;q.signal=0;q.until=0;return true;}
                 return dirty;
             }
         }
-        if(q.until!=0&&now>q.until){q.until=0;q.signal=0;dirty=true;}
+        if(q.until!=0&&!DawnClock.Active(now,q.until)){q.until=0;q.signal=0;dirty=true;}
         int count=foes[3].Impacts();
         if(count!=q.impulse)
         {
             q.impulse=count;
             Vector3 pos=foes[3].Impact()-Origin(q.chapter);
             if(q.chapter<7 && q.chapter!=5)
-                for(int i=0;i<3;i++)if(Vector3.Distance(pos,Pylon(i))<3.5f)LightNode(i);
+                for(int i=0;i<3;i++)if(Vector3.Distance(pos,Pylon(i))<3.5f)LightNode(i,now);
             dirty=true;
         }
         return dirty;
@@ -616,13 +640,17 @@ public class Voyage : UdonSharpBehaviour
     public Vector3 Origin(int c){return new Vector3((c-1)*180,0,0);}
     public Vector3 Checkpoint()
     {
-        if(Deckside())return new Vector3(0,.12f,-2.05f);
-        float z=q.fight?82:Has(Won)?98:Has(Bound)?69:Has(Solved)?56:Has(Tool)?27:0;
-        return Origin(q.chapter)+new Vector3(0,.12f,z);
+        if(Deckside())return q.DeckArrival(new Vector3(0,.12f,-2.05f));
+        int seat=q.ArrivalSeat();
+        if(q.fight && seat>=0)return Battle(seat);
+        float z=q.fight?82:Has(Won)?(seat<0?98:99):Has(Bound)?69:Has(Solved)?56:Has(Tool)?27:0;
+        // Clear the third arena ring after victory and the back edge at
+        // the end of the seventh bridge. Solo checkpoints keep their Z.
+        return PartyFooting.Group(Origin(q.chapter)+new Vector3(0,.12f,z),seat,z==56 || z==99);
     }
     public Vector3 Battle(int slot)
     {
-        return Origin(q.chapter)+new Vector3(slot%2==0?-1:1,.1f,82+slot/2*1.5f);
+        return PartyFooting.ShoreFight(Origin(q.chapter),slot);
     }
     public void Travel(Vector3 p)
     {
@@ -639,9 +667,9 @@ public class Voyage : UdonSharpBehaviour
         }
         if(at.y< -4.5f||at.z< -12||at.z>120||Mathf.Abs(at.x)>43f)
         {
-            q.Go(Checkpoint());q.Toast("纸鸟把你带回最近的落脚点");return;
+            q.Go(Checkpoint());q.Toast(q.L("纸鸟把你带回最近的落脚点"));return;
         }
-        if(q.fight&&(at.z<77||at.z>104||Mathf.Abs(at.x)>13))q.Go(Battle(0));
+        if(q.fight&&(at.z<77||at.z>104||Mathf.Abs(at.x)>13))q.Go(Battle(Mathf.Max(0,q.ArrivalSeat())));
         if(!q.fight&&!Has(Won)&&at.z>77.5f)q.Go(Checkpoint());
         if(!Has(Bound)&&at.z>64)q.Go(Checkpoint());
     }
@@ -666,7 +694,7 @@ public class Voyage : UdonSharpBehaviour
             if(n==42 && Has(1<<25) && ((q.state>>26)&3)==2)q.state|=Lit;
             return;
         }
-        if(n>=10&&n<=12){LightNode(n-10);return;}
+        if(n>=10&&n<=12){LightNode(n-10,Networking.GetServerTimeInSeconds());return;}
         if(q.fight)return;
         if(n==2)q.state|=Page;
         if(n==3)q.state|=Secret;
@@ -692,21 +720,21 @@ public class Voyage : UdonSharpBehaviour
         if(c==2)
         {
             if(n==20)q.state|=A;
-            if(n==21&&Has(A))q.state|=Tool;
+            if(n==21&&Has(A))CallPatrol(Tool);
             if(n==22&&Has(Tool))q.state|=B;
-            if(n==24&&Has(B))q.state|=Solved;
+            if(n==24&&Has(B))CallPatrol(Solved);
         }
         if(c==3)
         {
             if(n==20 && !Has(C))q.state^=A;
-            if(n==21&&Has(A))q.state|=Tool;
+            if(n==21&&Has(A))CallPatrol(Tool);
             if(n==22&&Has(Tool))q.state|=B;
             if(n==23&&Has(B))
             {
                 if(Has(C)||Has(D))q.state&=~(C|D);
                 else q.state|=Has(A)?D:C;
             }
-            if(n==24 && Has(D)&& !Has(A))q.state|=Solved;
+            if(n==24 && Has(D)&& !Has(A))CallPatrol(Solved);
         }
         if(c==4)
         {
@@ -760,100 +788,102 @@ public class Voyage : UdonSharpBehaviour
         if(n<1||n>49)return;
         if(n==1||n==9||n==44){if(!q.fight)q.Send(22,0);return;}
         if(n==13){Advice();return;}
-        if(n==2){q.Toast(scrolls[c]);}
+        if(n==2){q.Toast(q.L(scrolls[c]));}
         if(n==3)
         {
             int key=c<4?4:c==4?5:6;
-            if(c==7&&!Has(Roads)){q.Toast("从反面看六张旧票    ·    先贯通三条登台路");return;}
-            if(!q.Mastered(key)){q.Toast("石壁留下了"+relics[key+1]+"的刻痕    ·    取得它再回来");return;}
-            q.Toast(c==2?"碎石背后有一座风琴洞":c==3?"月纹窗外    ·    水下观潮窗":c==4?"铁皮帆船又转起来了":c==5?"窗台上    ·    两个人的手叠在一起":c==6?"针孔之下    ·    旧星路":"他们第一次渡河时，两人都站着。");
+            if(c==7&&!Has(Roads)){q.Toast(q.L("从反面看六张旧票    ·    先贯通三条登台路"));return;}
+            if(!q.Mastered(key)){q.Toast(q.L("石壁留下了")+q.L(relics[key+1])+q.L("的刻痕    ·    取得它再回来"));return;}
+            q.Toast(c==2?q.L("碎石背后有一座风琴洞"):c==3?q.L("月纹窗外    ·    水下观潮窗"):c==4?q.L("铁皮帆船又转起来了"):c==5?q.L("窗台上    ·    两个人的手叠在一起"):c==6?q.L("针孔之下    ·    旧星路"):q.L("他们第一次渡河时，两人都站着。"));
         }
-        if(n==4&&!Has(Tool)){q.Toast("先找回本区旧器    ·    或从侧面打破精英的架势");return;}
+        if(n==4&&!Has(Tool)){q.Toast(q.L("先找回本区旧器    ·    或从侧面打破精英的架势"));return;}
         if(n==5)
         {
-            if(Has(Bound)){q.Toast(relics[c]+" 已定型    ·    余料 "+(Has(Won)?12:4));return;}
+            if(Has(Bound)){q.Toast(q.L(relics[c])+q.L(" 已定型    ·    余料 ")+(Has(Won)?12:4));return;}
             int stock=4+(Has(Tool)?4:0)+(Has(Elite)?4:0)+(Has(Solved)?4:0);
-            if(!Has(Tool|Elite|Solved)){q.Toast("定型    材料 "+stock+"/12    精粹 "+(Has(Elite)?3:0)+"/3    ·    "+(!Has(Elite)?"先解决精英":"先打通主路"));return;}
+            if(!Has(Tool|Elite|Solved)){q.Toast(q.L("定型    材料 ")+stock+q.L("/12    精粹 ")+(Has(Elite)?3:0)+"/3    ·    "+(!Has(Elite)?q.L("先解决精英"):q.L("先打通主路")));return;}
         }
-        if(n==6&&Has(Bound)){q.Chime(1);q.blade.Restore(1);q.Toast("圣所记录    ·    药瓶和体力已补满");}
-        if(n==7&&!Has(Bound)){q.Toast("锻台尚未为旧器定型");return;}
-        if(n==8&&!Has(Won)){q.Toast("守护者的灯核尚未熄灭");return;}
+        if(n==6&&Has(Bound)){q.Chime(1);q.blade.Restore(1);q.Toast(q.L("圣所记录    ·    药瓶和体力已补满"));}
+        if(n==7&&!Has(Bound)){q.Toast(q.L("锻台尚未为旧器定型"));return;}
+        if(n==8&&!Has(Won)){q.Toast(q.L("守护者的灯核尚未熄灭"));return;}
         if(n==14 || n==16)
         {
-            if(!Has(Solved)){q.Toast("捷径从锻台一侧开启");return;}
-            q.Go(Origin(c)+new Vector3(0,.12f,n==14?0:58));return;
+            if(!Has(Solved)){q.Toast(q.L("捷径从锻台一侧开启"));return;}
+            q.Go(PartyFooting.Group(Origin(c)+new Vector3(0,.12f,n==14?0:58),q.ArrivalSeat(),false));return;
         }
-        if(n==15){q.Toast(Has(Solved)?"道路已锁定，保留通行":"机关复位    ·    已取得的旧器保留");}
+        if(n==15){q.Toast(Has(Solved)?q.L("道路已锁定，保留通行"):q.L("机关复位    ·    已取得的旧器保留"));}
         if(n>=10&&n<=12)
         {
             if(!q.fight)return;
-            if(c==5 && n!=(foes[3].LifePercent()>50?11:12))q.Toast("脚印在这里断开了    ·    再看看别的环");
+            if(c==5 && n!=(foes[3].LifePercent()>50?11:12))q.Toast(q.L("脚印在这里断开了    ·    再看看别的环"));
         }
         if(n>=20&&n<40)
         {
-            if(Has(Solved)&&c!=7){q.Toast("道路已经开启    ·    从锻台前往圣所");return;}
+            if(Has(Solved)&&c!=7){q.Toast(q.L("道路已经开启    ·    从锻台前往圣所"));return;}
             Explain(c,n);
         }
-        if(n==41&&!Has(1<<25)){q.Toast("把归火灯挂在船尾，再转舵。");return;}
-        if(n==42 && ((q.state>>26)&3)!=2){q.Toast("水尺与船环没有对齐，先别解缆。");return;}
-        if(n==43){q.Chime(0);q.Toast("钟绳动了一下。    ·    顺着另一根绳看看。");return;}
+        if(n==41&&!Has(1<<25)){q.Toast(q.L("把归火灯挂在船尾，再转舵。"));return;}
+        if(n==42 && ((q.state>>26)&3)!=2){q.Toast(q.L("水尺与船环没有对齐，先别解缆。"));return;}
+        if(n==43){q.Chime(0);q.Toast(q.L("钟绳动了一下。    ·    顺着另一根绳看看。"));return;}
         q.Send(code,q.blade.weapon);
         if(n>=10 || n==4)q.Chime(2);
     }
+    // Tell the player what moved, not which control to use next. Explicit
+    // solutions stay behind the paper bird / P / Help buttons.
     private void Explain(int c,int n)
     {
         string s="";
         if(c==2)
         {
-            if(n==20)s="风轮停了。轮心里卡着一枚铜环。";
-            if(n==21&&!Has(A))s="石轮转得太快，先压下挡风板。";
-            if(n==22)s=Has(Tool)?"回风环驻在峡心。沿栈道找能从背面穿过叶片的位置。":"风印缺一枚回风环。";
-            if(n==23)s="叶片只吹来一脸灰。棘爪在另一侧。";
-            if(n==24&&!Has(B))s="峡心空着。去西台先把环送过去。";
+            if(n==20)s=q.L("停转");
+            if(n==21&&!Has(A))s=q.L("转速过快");
+            if(n==22)s=Has(Tool)?q.L("驻环"):q.L("缺环");
+            if(n==23)s=q.L("背风面");
+            if(n==24&&!Has(B))s=q.L("空槽");
         }
         if(c==3)
         {
-            if(n==20)s=Has(C)?"浮筒冻在底部。回去解冻棘爪。":Has(A)?(Has(D)?"水声远去。门居然没落下。":"浮筒跟着水面落下，闸门也关上了。"):"水面抬起浮仓，闸门也升起来了。";
-            if(n==21&&!Has(A))s="浮仓太低，木箱还卡在井底。";
-            if(n==22)s=Has(Tool)?"喷流凝成了冰，露出棘爪。":"去东侧浮仓找潮汐杖。";
-            if(n==23)s=!Has(B)?"先冻住西井喷流。":Has(C)||Has(D)?"冰锁融开了。":Has(A)?"止回齿锁在了高位。":"冻在了低位。再碰一次解冻。";
-            if(n==24&&(!Has(D)||Has(A)))s="门闩还在水下。";
+            if(n==20)s=Has(C)?q.L("冻结"):Has(A)?(Has(D)?q.L("水落 · 门开"):q.L("水落")):q.L("水涨");
+            if(n==21&&!Has(A))s=q.L("太低");
+            if(n==22)s=Has(Tool)?q.L("冰桥"):q.L("缺杖");
+            if(n==23)s=!Has(B)?q.L("喷流"):Has(C)||Has(D)?q.L("融化"):Has(A)?q.L("锁高"):q.L("锁低");
+            if(n==24&&(!Has(D)||Has(A)))s=q.L("水下");
         }
         if(c==4)
         {
-            if(n==20)s="回风环带回一枚脱模销。";
-            if(n==21)s=Has(A)?"铸模冷了，锤柄能撬开外壳。":"先取出脱模销。";
-            if(n==22&&!Has(B))s="外壳还烫着。";
-            if(n>=23&&!Has(Tool))s="先在铸模旁取锤。";
-            else if(n==23||n==24)s=n==23?"近挡松开。这里离支点很近。":"远挡松开。链条在桥下绷直了。";
-            else if(n==25)s=Has(D)?"车到桥端了。趁它还在，冷却制动。":"太靠近支点，门只抬起了一半。";
-            else if(n==26&&!Has(F))s="车还不在最远端，制动齿咬不到轴。";
-            else if(n==27)s="两声空响。    ·    支点越远，压得越深。";
+            if(n==20)s=q.L("脱销");
+            if(n==21)s=Has(A)?q.L("冷却"):q.L("锁定");
+            if(n==22&&!Has(B))s=q.L("灼热");
+            if(n>=23&&!Has(Tool))s=q.L("缺锤");
+            else if(n==23||n==24)s=n==23?q.L("近挡"):q.L("远挡");
+            else if(n==25)s=Has(D)?q.L("到位"):q.L("半开");
+            else if(n==26&&!Has(F))s=q.L("未咬合");
+            else if(n==27)s=q.L("空响");
         }
         if(c==5)
         {
-            if(n==21)s=Has(A)?"回到今日    ·    看看箭光落在哪里。":"昨日    ·    从桌上月光反推旧窗的位置。";
-            if(n>=22&&n<=24)s=!Has(Tool)?"镜框后缺了一把弓。":n==23?"箭尾与杯口的月光重合了。":"箭光没照到桌沿。可以换一扇窗试试。";
-            if(n==25)s=Has(C)?"画后藏着一只窗闩。":"画后没有亮光，从昨天的窗上留一箭。";
-            if(n==27)s="杯口映出正中的一轮月。";
+            if(n==21)s=Has(A)?q.L("今日"):q.L("昨日");
+            if(n>=22&&n<=24)s=!Has(Tool)?q.L("缺弓"):n==23?q.L("重合"):q.L("偏移");
+            if(n==25)s=Has(C)?q.L("窗闩"):q.L("暗");
+            if(n==27)s=q.L("月影");
         }
         if(c==6)
         {
-            if(n==21)s=Has(A)?"甲 → 地桩    ·    铜线传来低音。":"甲 → 乙    ·    甲灯暗了一半。";
-            if(n==22)s=Has(Tool)?"雷索枪接入乙，选另一头的端点。":"先取下可拆的导杆。";
-            if(n==23||n==24)s=!Has(B)?"先把枪尖接到乙。":n==23?"乙 → 丙    ·    桥锁微亮。":"乙 → 地桩    ·    电又漏进云里。";
-            if(n==25&&!Has(A|C))s="灯亮，桥不动。看看哪条线连着地桩。";
+            if(n==21)s=Has(A)?"A → ↓":"A → B";
+            if(n==22)s=Has(Tool)?"B → ?":q.L("缺杆");
+            if(n==23||n==24)s=!Has(B)?q.L("断路"):n==23?"B → C":"B → ↓";
+            if(n==25&&!Has(A|C))s=q.L("漏电");
         }
         if(c==7)
         {
-            if(n<=25)s=names[n-19]+"  ·  旧票孔照出一段岸线    "+Total(((q.state|A<<(n-20))>>10)&63)+" / 6";
-            if(n==26&&!Has(Tickets))s="还缺 "+(6-Total((q.state>>10)&63))+" 张船票。";
+            if(n<=25)s=q.L(names[n-19])+"  ·  "+Total(((q.state|A<<(n-20))>>10)&63)+" / 6";
+            if(n==26&&!Has(Tickets))s=q.L("船票 ")+Total((q.state>>10)&63)+" / 6";
             if(n>=27)
             {
                 int step=n==36?8:n-27;
-                if(!Has(Tool))s="先将六岸的火种装进旧提灯。";
-                else if(step%3!=0&&!Has((G<<step)>>1))s="这里少了前一步，沿这条路往回找。";
-                else s=step<3?"桅杆转向，回风托起旧帆。":step<6?"配重落下，铸壳发出一声脆响。":"影箭仍在，漏电的支路显形了。";
+                if(!Has(Tool))s=q.L("缺灯");
+                else if(step%3!=0&&!Has((G<<step)>>1))s=q.L("断开");
+                else s=step<3?q.L("起帆"):step<6?q.L("落锤"):q.L("显影");
             }
         }
         if(s!="")q.Toast(s);
@@ -863,66 +893,77 @@ public class Voyage : UdonSharpBehaviour
         if(inside)
         {
             int i=q.chapter-2;
-            q.Toast(Ready()?CoveGoal():riddle++%2==0?clues[i]:answers[i]);return;
+            q.Toast(Ready()?CoveGoal():riddle++%2==0?q.L(clues[i]):q.L(answers[i]));return;
         }
         if(hintAt!=q.state){hintAt=q.state;hint=0;}
         int c=q.chapter;
         string s=Goal();
         if(!q.fight && !Has(Solved) && hint++%2==1)
         {
-            if(c==2)s="停轮取环 → 西台驻环 → 南台召回。";
-            if(c==3)s="升水 → 浮仓取杖 → 冻西井 → 锁高齿 → 退水 → 推门闩。";
-            if(c==4)s="取销冷却，破壳得锤。砸远挡，发车，再冷却制动。";
-            if(c==5)s="取弓，在昨日射中窗。回今日移画，拉开旧闩。";
-            if(c==6)s="拿枪，甲转向乙。依次接乙、丙，再合闸。";
-            if(c==7)s="六张票点亮后取灯。三条路，任意一条沿岸依次完成。";
+            if(c==2)s=q.L("停轮取环 → 西台驻环 → 南台召回。");
+            if(c==3)s=q.L("升水 → 浮仓取杖 → 冻西井 → 锁高齿 → 退水 → 推门闩。");
+            if(c==4)s=q.L("取销冷却，破壳得锤。砸远挡，发车，再冷却制动。");
+            if(c==5)s=q.L("取弓，在昨日射中窗。回今日移画，拉开旧闩。");
+            if(c==6)s=q.L("拿枪，甲转向乙。依次接乙、丙，再合闸。");
+            if(c==7)s=q.L("六张票点亮后取灯。三条路，任意一条沿岸依次完成。");
         }
-        q.Toast("纸鸟    "+s);
+        q.Toast(q.L("纸鸟    ")+s);
+    }
+    public string Landmark()
+    {
+        if(inside)return Ready()?q.L("船印"):q.L(alcoves[q.chapter-2]);
+        if(Deckside())return Has(Lit)?q.L("黎明渡口"):q.L("归船");
+        if(Has(Lit))return q.L("归驿");
+        if(Has(Won))return q.L("界灯");
+        if(Has(Bound))return Boss();
+        if(Has(Solved))return Has(Elite)?q.L("锻台"):q.L("精粹");
+        if(q.chapter==7 && !Has(Tool))return q.L("旧票  ")+Total((q.state>>10)&63)+" / 6";
+        return Title(q.chapter);
     }
     public string Goal()
     {
         if(inside)return CoveGoal();
         int c=q.chapter;
-        if(Has(Lit))return c==7?"黎明渡口    ·    轻触船灯靠岸，自由合影":"界灯已点亮    ·    到庭院侧边归驿";
-        if(Deckside())return !Has(1<<25)?"归船    ·    把初火挂在船尾的灯杆上":((q.state>>26)&3)==2?"水尺和铜环对齐了    ·    解开连向岸桩的缆绳":"转动长屋里的木轮    ·    把金色航线对准铜环";
-        if(Has(Won))return c==7?"最后的守灯人    ·    取回初火，回到最初的铜钟":"守护者俯首    ·    去北面的界灯";
+        if(Has(Lit))return c==7?q.L("黎明渡口    ·    轻触船灯靠岸，自由合影"):q.L("界灯已点亮    ·    到庭院侧边归驿");
+        if(Deckside())return !Has(1<<25)?q.L("归船    ·    把初火挂在船尾的灯杆上"):((q.state>>26)&3)==2?q.L("水尺和铜环对齐了    ·    解开连向岸桩的缆绳"):q.L("转动长屋里的木轮    ·    把金色航线对准铜环");
+        if(Has(Won))return c==7?q.L("最后的守灯人    ·    取回初火，回到最初的铜钟"):q.L("守护者俯首    ·    去北面的界灯");
         if(q.fight)
         {
             if(Ward(3))
             {
-                if(q.phase==1)return "失序    ·    补亮余下两座灯台    "+Total(q.signal)+" / 3";
-                return "熄灯    ·    近身或隔空点亮灯座    "+Total(q.signal)+" / "+Mathf.Clamp(q.Living(),2,3)+"    "+Mathf.Max(0,Mathf.CeilToInt((float)(q.until-Networking.GetServerTimeInSeconds())))+" 秒";
+                if(q.phase==1)return q.L("失序    ·    补亮余下两座灯台    ")+Total(q.signal)+" / 3";
+                return q.L("熄灯    ·    近身或隔空点亮灯座    ")+Total(q.signal)+" / "+Mathf.Clamp(q.Living(),2,3)+"    "+(q.until==0?0:Mathf.Max(0,Mathf.CeilToInt((float)DawnClock.Delta(q.until,Networking.GetServerTimeInSeconds()))))+q.L(" 秒");
             }
-            if(Boost(3))return "灯核暴露    ·    趁破绽施放蓄力技";
-            if(c==2)return "裂翼石鹫    ·    用两座风闸截住真俯冲";
-            if(c==3)return "深铃水母    ·    封住两条吸水沟槽";
-            if(c==4)return "废炉巨匠    ·    引它砸进冷却区，或手动开阀";
-            if(c==5)return "无面舞者    ·    脚印成环的才是真身    "+(foes[3].LifePercent()>50?"东侧":"北侧");
-            if(c==6)return "断翼雷使    ·    诱雷或接通三柱    "+Total(q.signal)+" / 3";
+            if(Boost(3))return q.L("灯核暴露    ·    趁破绽施放蓄力技");
+            if(c==2)return q.L("裂翼石鹫    ·    用两座风闸截住真俯冲");
+            if(c==3)return q.L("深铃水母    ·    封住两条吸水沟槽");
+            if(c==4)return q.L("废炉巨匠    ·    引它砸进冷却区，或手动开阀");
+            if(c==5)return q.L("无面舞者    ·    脚印成环的才是真身    ")+(foes[3].LifePercent()>50?q.L("东侧"):q.L("北侧"));
+            if(c==6)return q.L("断翼雷使    ·    诱雷或接通三柱    ")+Total(q.signal)+" / 3";
             int stage=foes[3].FinalAct();
-            if(stage==0)return "一 · 守渡    群灯锁定后向前走";
-            if(stage==1)return "二 · 逆潮    靠近灯核，躲过环浪";
-            if(stage==2)return "三 · 断帆    千帆落下前横移到暗处";
-            if(stage==3)return "四 · 蚀月    找到日轮六道光隙";
-            return "五 · 归昼    金日落下时迎击，或化影";
+            if(stage==0)return q.L("一 · 守渡    群灯锁定后向前走");
+            if(stage==1)return q.L("二 · 逆潮    靠近灯核，躲过环浪");
+            if(stage==2)return q.L("三 · 断帆    千帆落下前横移到暗处");
+            if(stage==3)return q.L("四 · 蚀月    找到日轮六道光隙");
+            return q.L("五 · 归昼    金日落下时迎击，或化影");
         }
-        if(Has(Bound))return "圣所    ·    补充药瓶，前往"+beasts[c]+"的庭院";
-        if(Has(Solved))return Has(Elite)?"道路已通    ·    材料 16 / 12    精粹 3 / 3    前往锻台":"还缺 3 份精粹    ·    回头解决精英或使用侧边机关";
+        if(Has(Bound))return q.L("圣所    ·    补充药瓶，前往")+q.L(beasts[c])+q.L("的庭院");
+        if(Has(Solved))return Has(Elite)?q.L("道路已通    ·    材料 16 / 12    精粹 3 / 3    前往锻台"):q.L("还缺 3 份精粹    ·    回头解决精英或使用侧边机关");
         if(!Has(Tool))
         {
-            if(c==2)return Has(A)?"从停下来的磨坊取下回风环":"风蚀石峡    ·    先让磨坊停下来";
-            if(c==3)return Has(A)?"升起来的东浮仓里藏着一根杖":"沉潮回廊    ·    去北面泵房升水，回望东浮仓";
-            if(c==4)return Has(B)?"铸模已冷却    ·    借长柄破壳":Has(A)?"潮汐杖    ·    冷却通红的铸模":"赤炉铸城    ·    先用回风环取出脱模销";
-            if(c==5)return "镜月行馆    ·    先去镜框背面找弓";
-            if(c==6)return "雷冠高塔    ·    取下东侧的导杆";
-            return Has(Tickets)?"把六岸的初火装入归火灯":"舱底旧船票    ·    从票孔照出六岸    "+Total((q.state>>10)&63)+" / 6";
+            if(c==2)return Has(A)?q.L("从停下来的磨坊取下回风环"):q.L("风蚀石峡    ·    先让磨坊停下来");
+            if(c==3)return Has(A)?q.L("升起来的东浮仓里藏着一根杖"):q.L("沉潮回廊    ·    去北面泵房升水，回望东浮仓");
+            if(c==4)return Has(B)?q.L("铸模已冷却    ·    借长柄破壳"):Has(A)?q.L("潮汐杖    ·    冷却通红的铸模"):q.L("赤炉铸城    ·    先用回风环取出脱模销");
+            if(c==5)return q.L("镜月行馆    ·    先去镜框背面找弓");
+            if(c==6)return q.L("雷冠高塔    ·    取下东侧的导杆");
+            return Has(Tickets)?q.L("把六岸的初火装入归火灯"):q.L("舱底旧船票    ·    从票孔照出六岸    ")+Total((q.state>>10)&63)+" / 6";
         }
-        if(c==2)return Has(B)?"去程上劲，回程解锁    ·    看清叶片的背面":"从西台把环送到峡心风印";
-        if(c==3)return Has(C)?"卡齿冻在了底部    ·    解冻重试":!Has(B)?"西井喷流下能看见什么？":!Has(D)?"浮筒与闸门，谁应该留下？":Has(A)?"止回齿咬住了    ·    回泵房":"穿过退水的通道，推上门栓";
-        if(c==4)return Has(F)?"远端的制动器还在发红":"让矿车停在离支点最远的地方";
-        if(c==5)return Has(E)?"移开的画后，找昨天留下的窗闩":Has(C)?"回到今天    ·    追踪箭光":"借昨日的月光，在旧窗留下一箭";
-        if(c==6)return Has(A|C)?"桥锁持续发光    ·    合闸":"从甲追到丙，找出偷走电流的支路";
-        return "任选一岸登台    ·    根与风    /    潮与炉    /    镜与雷";
+        if(c==2)return Has(B)?q.L("去程上劲，回程解锁    ·    看清叶片的背面"):q.L("从西台把环送到峡心风印");
+        if(c==3)return Has(C)?q.L("卡齿冻在了底部    ·    解冻重试"):!Has(B)?q.L("西井喷流下能看见什么？"):!Has(D)?q.L("浮筒与闸门，谁应该留下？"):Has(A)?q.L("止回齿咬住了    ·    回泵房"):q.L("穿过退水的通道，推上门栓");
+        if(c==4)return Has(F)?q.L("远端的制动器还在发红"):q.L("让矿车停在离支点最远的地方");
+        if(c==5)return Has(E)?q.L("移开的画后，找昨天留下的窗闩"):Has(C)?q.L("回到今天    ·    追踪箭光"):q.L("借昨日的月光，在旧窗留下一箭");
+        if(c==6)return Has(A|C)?q.L("桥锁持续发光    ·    合闸"):q.L("从甲追到丙，找出偷走电流的支路");
+        return q.L("任选一岸登台    ·    根与风    /    潮与炉    /    镜与雷");
     }
 
     private void Set(GameObject o,bool yes)
@@ -971,8 +1012,8 @@ public class Voyage : UdonSharpBehaviour
         Set(keeps[21],!Has(Lit));Set(keeps[22],Has(Lit));
         q.wheel.localRotation=Quaternion.Euler(0,0,90*pos);
         course.localRotation=Quaternion.Euler(0,(pos-2)*18,0);
-        if(hung)caption.text=Has(Lit)?"天   已   亮     ·     引   灯   者":pos==2?"水尺  ◆  铜环    ·    第三声钟":"水尺在岸边    ·    舵偏 "+(pos-2)*18+"°";
-        else caption.text="把初火挂到灯杆上";
+        if(hung)caption.text=Has(Lit)?q.L("天   已   亮     ·     引   灯   者"):pos==2?q.L("水尺  ◆  铜环    ·    第三声钟"):q.L("水尺在岸边    ·    舵偏 ")+(pos-2)*18+"°";
+        else caption.text=q.L("把初火挂到灯杆上");
     }
     public void Paint()
     {
@@ -991,11 +1032,11 @@ public class Voyage : UdonSharpBehaviour
         if(past==q.state && wardOld==beat)return;
         if(q.fight && wardOld!=beat)
         {
-            if(q.phase==1)q.Toast("你的来路仍亮着    ·    去守住另两岸的灯");
-            if(q.phase==3)q.Toast(q.misses==0?(q.assist?"十三秒内，点亮不同的船灯":"八秒内，点亮不同的船灯"):"灯火又灭了    ·    从这轮重新点亮");
+            if(q.phase==1)q.Toast(q.L("你的来路仍亮着    ·    去守住另两岸的灯"));
+            if(q.phase==3)q.Toast(q.misses==0?(q.assist?q.L("十三秒内，点亮不同的船灯"):q.L("八秒内，点亮不同的船灯")):q.L("灯火又灭了    ·    从这轮重新点亮"));
             if(c==7 && wardOld>=0 && (q.phase==2 || q.phase==4) && (wardOld/8)%8==q.phase-1)
-                q.Toast(q.phase==2?"三灯齐明    ·    留意扑来的帆影":"灯阵已破    ·    看金日下落时机");
-            if(Boost(3))q.Toast("机关共鸣    ·    趁现在攻击灯核");
+                q.Toast(q.phase==2?q.L("三灯齐明    ·    留意扑来的帆影"):q.L("灯阵已破    ·    看金日下落时机"));
+            if(Boost(3))q.Toast(q.L("机关共鸣    ·    趁现在攻击灯核"));
         }
         beat=q.signal+q.phase*8+q.misses*64+(q.fight?2048:0);
         int previous=past;
@@ -1016,7 +1057,18 @@ public class Voyage : UdonSharpBehaviour
             Part(13,Has(B));Part(14,Has(D));Part(15,Has(C));
             Part(16,!Has(A)&&!Has(D)&&!Has(Solved));Part(17,Has(A)&&!Has(Solved));
             if(previous>=0 && ((previous^q.state)&A)!=0)
+            {
                 Slide(Has(A)?10:11,Vector3.up*(Has(A)?-2.238f:2.238f),1.12f);
+                pumpStart=PumpAngle();
+                pumpEnd=Has(A)?-171f:0f;
+                pumpAt=Time.time;
+            }
+            else if(previous<0)
+            {
+                pumpStart=pumpEnd=Has(A)?-171f:0;
+                pumpAt=-5f;
+                TurnPump(pumpEnd);
+            }
             parts[Index(c)+12].transform.localPosition=Vector3.up*(Has(A)?0:-1.24f);
         }
         if(c==4)
@@ -1124,9 +1176,21 @@ public class Voyage : UdonSharpBehaviour
         else if(eclipseStage==2)motion.localPosition=new Vector3(.47f*Mathf.Sin(11*a),.25f*Mathf.Cos(17*a),.31f*Mathf.Sin(8*a));
         else motion.localPosition=new Vector3(1.54f*Mathf.Sin(4*a),.35f*Mathf.Sin(8*a),0f);
     }
+    private float PumpAngle(){return Mathf.SmoothStep(pumpStart,pumpEnd,Mathf.Clamp01((Time.time-pumpAt)/1.12f));}
+    private void TurnPump(float angle)
+    {
+        Quaternion pose=Quaternion.Euler(0,0,angle);
+        capstans[0].localRotation=pose;
+        capstans[1].localRotation=pose;
+    }
     private void Update()
     {
         SkyAct();
+        if(displayed==3 && pumpAt>=0)
+        {
+            TurnPump(PumpAngle());
+            if(Time.time-pumpAt>=1.12f)pumpAt=-5f;
+        }
         if(inside&&Time.time<animateUntil)MovePuzzle(Time.deltaTime);
         if(Utilities.IsValid(shifting))
         {
@@ -1136,5 +1200,52 @@ public class Voyage : UdonSharpBehaviour
         }
         if(displayed==2&&!Has(A)&&Utilities.IsValid(parts[10]))
             parts[10].transform.localRotation=Quaternion.Euler(0,0,Time.time*78);
+    }
+}
+
+// Server seconds are signed. Use the SDK's short-interval difference, with
+// the same 32-bit millisecond wrap in editor/ClientSim implementations that
+// simply subtract. Only optional deadlines use zero for "not armed".
+public static class DawnClock
+{
+    public static double Delta(double now,double stamp)
+    {
+        double d=Networking.CalculateServerDeltaTime(now,stamp);
+        if(d>2147483.648)return d-4294967.296;
+        if(d< -2147483.648)return d+4294967.296;
+        return d;
+    }
+
+    public static bool Active(double now,double until)
+    {
+        return until!=0.0 && Delta(now,until)<0.0;
+    }
+
+    public static double After(double now,double seconds)
+    {
+        double end=now+seconds;
+        // A real expiry at t=0 must not be mistaken for an unarmed timer.
+        return end==0.0 ? -0.000001 : end;
+    }
+}
+
+public static class PartyFooting
+{
+    // Keep the centre for a lone player. Other seats land to either side
+    // and one row behind. Some exits have a ledge behind their threshold.
+    public static Vector3 Group(Vector3 centre,int seat,bool ahead)
+    {
+        if(seat==1)return centre+Vector3.left*1.6f;
+        if(seat==2)return centre+Vector3.right*1.6f;
+        if(seat==3)return centre+Vector3.forward*(ahead?1.6f:-1.6f);
+        return centre;
+    }
+    public static Vector3 ForestFight(int seat)
+    {
+        return new Vector3(14+((seat%2)*2-1)*.96f,.12f,106-(seat/2)*1.6f);
+    }
+    public static Vector3 ShoreFight(Vector3 origin,int seat)
+    {
+        return origin+new Vector3(seat%2==0?-1:1,.1f,82+seat/2*1.5f);
     }
 }

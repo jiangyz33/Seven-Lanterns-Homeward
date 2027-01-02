@@ -18,7 +18,11 @@ public static class DawnReview
     }
 
     [MenuItem("七灯归途/3  验证关卡与战斗")]
-    public static void Inspect()
+    public static void Inspect()=>Validate(true);
+    // A release check must be able to run without replacing the screenshots
+    // used in published comparison books.
+    public static void CheckSaved()=>Validate(false);
+    static void Validate(bool capture)
     {
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         var s=EditorSceneManager.OpenScene(Forge.Scene);
@@ -29,11 +33,22 @@ public static class DawnReview
         foreach(var b in Object.FindObjectsOfType<UdonBehaviour>(true))
             if(b.ProgramSize<=0) throw new Exception(b.name+" program is empty");
         for(int i=1;i<=45;i++) if(!q.codes.Contains(i))throw new Exception("Missing interaction "+i);
+        if(UdonSharp.UdonSharpProgramAsset.AnyUdonSharpScriptHasError())throw new Exception("UdonSharp compilation failed");
+        DawnComfort.Inspect(s);
+        DawnAtelier.Check(q);
+        LanternSculpt.Verify(q);
+        LanternShade.Apply(q,false);
         Debug.Log("DAWN references OK, "+q.targets.Length+" tags / scene "+s.name);
-        if(Application.isBatchMode && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null) Shots(q);
-        BladeSockets.Check(q.blade);GripProof.Check(q);
+        if(capture && Application.isBatchMode && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null) Shots(q);
+        NightProof.Check(q);
+        BladeSockets.Check(q.blade);GripProof.Check(q);ClockProof.Check(q);PointerProof.Check(q);
         BladeProof.Check(q);FoeProof.Check(q);PathProof.Check(q);
         ArmProof.Check(q);CrownProof.Check(q);TierProof.Check(q);LockerProof.Check(q);ArmorArt.Verify(q);GrowthProof.Check(q);IsleProof.Check(q);SecretProof.Check(q);
+        ThicketProof.CheckFights(q);
+        WispProof.Check(q);
+        FloodProof.Check(q.ramble.land);
+        PierProof.Check(q);PierArrivals.Check(q);
+        LocaleProof.Check(q);
         Debug.Log("DAWN verified");
     }
     private static void Shots(Quest q)
@@ -50,12 +65,17 @@ public static class DawnReview
         {
             cam.transform.position=from;cam.transform.LookAt(at);cam.fieldOfView=fov;
             Canvas.ForceUpdateCanvases();
+            DawnAtelier.Settle(q);
             cam.Render();RenderTexture.active=rt;
             t.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);t.Apply();RenderTexture.active=null;
             File.WriteAllBytes("Docs/Preview/"+name+".jpg",t.EncodeToJPG(92));
         }
         Shot("Camp",new Vector3(-2.5f,1.77f,-5),new Vector3(0,2.6f,5.9f),57);
         Shot("Foyer",new Vector3(0,1.7f,0),new Vector3(0,1.83f,7));
+        Shot("AtelierWheel",new Vector3(3.061f,1.643f,9.021f),new Vector3(3.609f,1.26f,10.62f),43);
+        Shot("AtelierFire",new Vector3(1.046f,1.147f,3.58f),new Vector3(0,.946f,6.17f),53);
+        Shot("AtelierArmory",new Vector3(6.42f,1.47f,8.47f),new Vector3(6.669f,1.209f,10.65f),48);
+        Shot("AtelierRest",new Vector3(.89f,1.41f,5.73f),new Vector3(3.76f,1.247f,7.44f),57);
         Shot("Lanterns",new Vector3(.5f,1.8f,9.8f),new Vector3(0,1.96f,16.68f));
         q.grove.gameObject.SetActive(true);q.camp.gameObject.SetActive(false);
         foreach(var f in q.foes)f.rig.SetActive(true);
@@ -64,6 +84,7 @@ public static class DawnReview
         Shot("Hollow",new Vector3(-8,1.57f,71),new Vector3(-13,1.47f,75));
         Shot("Bridge",new Vector3(-.9f,2.2f,90),new Vector3(0,2,81));
         Shot("Under",new Vector3(-.5f,-2.35f,73),new Vector3(0,-2.42f,80));
+        Shot("AtelierSpring",new Vector3(14.84f,1.824f,94.392f),new Vector3(15.67f,1.014f,95.88f),51);
         Shot("Hart",new Vector3(13,1.53f,107),new Vector3(14,2.36f,114),50);
         Shot("Grove",new Vector3(9.4f,2.54f,108),new Vector3(14,2.61f,114),60);
         q.grove.gameObject.SetActive(false);
@@ -74,6 +95,18 @@ public static class DawnReview
             Vector3 org=root.position;
             foreach(var f in q.v.foes)f.DisplayForm(c);
             Shot("Land"+c,org+new Vector3(-1.4f,1.77f,1),org+new Vector3(.5f,2.4f,15),63);
+            if(c<=3){
+                Shot("Chime"+c,org+new Vector3(-4.94f,1.63f,10.02f),org+new Vector3(-4.8f,2.38f,17.4f),42);
+                var prize=q.chimePrizes[c-2];
+                prize.gameObject.SetActive(true);
+                for(int j=0;j<3;j++)q.chimeLights[4*(c-2)+j].SetActive(true);
+                Shot("Song"+c,org+new Vector3(-2.8f,1.66f,9.07f),org+new Vector3(-4.8f,3.41f,17.4f),47);
+                prize.gameObject.SetActive(false);
+                for(int j=0;j<3;j++)q.chimeLights[4*(c-2)+j].SetActive(false);
+            }
+            if(c==3)Shot("AtelierSea",org+new Vector3(1.57f,1.47f,7.945f),org+new Vector3(5.44f,1.02f,10.4f),49);
+            if(c==2)Shot("AtelierCanyon",org+new Vector3(6.75f,1.68f,28.43f),org+new Vector3(19.2f,2.6f,36.7f),64);
+            if(c==7)Shot("AtelierMoon",org+new Vector3(2.55f,1.66f,95.14f),org+new Vector3(0,7.2f,113.26f),58);
             Shot("Vista"+c,org+new Vector3(1.9f,3.8f,24),org+new Vector3(0,1.48f,39),65);
             Shot("Boss"+c,org+new Vector3(-1.65f,1.62f,83.9f),org+new Vector3(0,2.05f,90),52);
             if(c==7){

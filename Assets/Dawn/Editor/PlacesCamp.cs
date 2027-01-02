@@ -49,7 +49,7 @@ public static partial class Places
                 b.Drum(Stone,P(x,-.67f,z),.38f,.385f,.19f,9);
                 for(int v=0;v<7;v++) b.Stone(Cream,P(x,-.84f+R(-.15f,.14f),z)+Turn(v*51)*.347f,.074f,.07f,.074f);
             }
-            b.Box(Clay,P(0,-3,-.5f),58,.3f,45);
+            b.grain=Grain.Sand;b.Box(Clay,P(0,-3,-.5f),58,.3f,45);b.grain=Grain.Auto;
             for(int i=0;i<220;i++){
                 Vector3 p=P(R(-16,16),-2.79f,R(-15,16));
                 b.Stone(Pick(0x977657,0x8e664d,0xae815d),p,R(.4f,1.7f),.12f,R(.62f,1.5f));
@@ -76,11 +76,79 @@ public static partial class Places
     }
     static void Plinth(Batch b,Batch g,Vector3 p,int id,string label,float yaw=0,bool hot=true,float width=1.35f){
         b.Push(p,yaw);
+        if(id>0)
+        {
+            // A different metalwork silhouette at each station. No board at
+            // eye level. The local floating caption appears only in reach.
+            g.Push(p,yaw);
+            b.Drum(Slate,P(),.354f,.303f,.115f,10);
+            b.Drum(Brass,Up*.11f,.314f,.262f,.073f,10);
+            b.Drum(Beam,Up*.179f,.215f,.135f,.49f,10);
+            b.Ring(Brass,Up*.338f,.205f,.022f);
+            b.Drum(Brass,Up*.663f,.147f,.227f,.148f,10);
+            b.Drum(Ink,Up*.792f,.265f,.216f,.047f,10);
+            g.Ring(hot?Turquoise:Gold,Up*.829f,.223f,.012f,21);
+            var hub=Up*1.086f;
+            if(id==46)
+            {
+                // An open, gilt-edged field guide, visible from the spawn.
+                for(int s=-1;s<=1;s+=2)
+                {
+                    var tip=hub+P(s*.227f,.104f,0);
+                    b.Bar(Red,hub,tip,.047f,.279f);
+                    b.Bar(Brass,hub+Up*.02f,tip+Up*.02f,.03f,.271f);
+                    for(int r=0;r<3;r++)
+                        b.Bar(Cream,hub+Up*(.034f+r*.007f),tip+Up*(.034f+r*.014f),.01f,.242f);
+                }
+                b.Pipe(Red,hub-P(0,.085f,.162f),hub+P(0,.034f,-.115f),.019f);
+                g.Stone(Turquoise,hub+Up*.211f,.049f,.091f,.049f);
+            }
+            else if(id==13)
+            {
+                for(int i=-1;i<=1;i++)
+                {
+                    var c=hub+Up*(i*.123f);
+                    b.Pipe(Gold,c-X*.201f,c+X*.201f,.015f);
+                    g.Stone(Turquoise,c+X*(i==0?-.109f:i<0?.029f:.125f),.041f,.041f,.041f);
+                }
+            }
+            else if(id==10 || id==15)
+            {
+                if(id==10)Bell(b,g,Up*.879f,.286f);
+                else
+                {
+                    b.Ring(Brass,hub,.195f,.022f,24,true);
+                    for(int r=0;r<3;r++)
+                        g.Pipe(Gold,hub+P(.093f,.057f-.057f*r,0),hub+P(-.058f,.147f-.147f*r,0),.026f);
+                }
+            }
+            else
+            {
+                for(int i=-1;i<=1;i+=2)
+                {
+                    if(id==11)
+                    {
+                        var a=hub+P(i*.083f,i*.066f,0);
+                        b.Pipe(Brass,a-Up*.081f,a+Up*.069f,.036f,.059f);
+                        g.Stone(Turquoise,a-Up*.111f,.043f,.034f,.043f);
+                    }
+                    else
+                    {
+                        var d=P(.71f*i,.71f,0);
+                        b.Pipe(Beam,hub-d*.251f,hub+d*.187f,.026f);
+                        g.Pipe(Turquoise,hub-d*.081f,hub+d*.293f,.042f,.005f);
+                        b.Bar(Brass,hub-d*.116f+P(-.053f,.053f*i,0),hub-d*.116f+P(.053f,-.053f*i,0),.04f);
+                    }
+                }
+            }
+            Name(b,Up*1.516f,label,Mathf.Min(.832f,width*.613f),yaw);
+            Tag(b,id,Up*1.02f,P(width+.09f,1.1f,.46f),label,yaw);
+            g.Pop();b.Pop();return;
+        }
         b.Drum(Slate,P(),.36f,.29f,.17f,6);b.Drum(Beam,Up*.16f,.104f,.085f,.96f,6);
         b.Box(Brass,Up*1.08f,width+.08f,.458f,.1f);b.Box(Ink,P(0,1.08f,-.022f),width,.406f,.11f);
         g.Box(hot?0xffc36b:0x8bb2a3,b.At(Up*1.35f),.25f,.031f,.05f,yaw);
         Name(b,P(0,1.08f,-.09f),label,width*.81f,yaw);
-        if(id>0) Tag(b,id,Up*1.02f,P(width+.09f,1.1f,.46f),label,yaw);
         b.Pop();
     }
     static void Anvil(Batch b,Batch g,Vector3 p,int id,float yaw=0){
@@ -197,13 +265,17 @@ public static partial class Places
         b.Pipe(Rope,P(0,3.6f,6.17f),P(0,4.47f,6.17f),.057f);
         Tag(b,1,P(0,2.15f,6.17f),P(1.69f,2.11f,1.45f),"敲响铜钟");
         // Fire pit & waiting bench
-        b.Drum(Soot,P(0,0,6.17f),1.1f,.97f,.197f,12);
+        b.grain=Grain.Basalt;
+        b.Drum(0x2f3237,P(0,0,6.17f),1.1f,.97f,.197f,12);
+        b.grain=Grain.Auto;
         b.Drum(Brass,P(0,.197f,6.17f),.978f,.975f,.046f,12);
-        b.Drum(Ink,P(0,.243f,6.17f),.94f,1.05f,.176f,12);
+        b.grain=Grain.Basalt;
+        b.Drum(0x272831,P(0,.243f,6.17f),.94f,1.05f,.176f,12);
+        b.grain=Grain.Auto;
         b.Block(P(0,.36f,6.17f),P(1.82f,.72f,1.83f));
         for(int j=0;j<13;j++){
             Vector3 l=P(0,.42f,6.17f)+Turn(j*137f)*R(0,.55f);
-            g.Stone(j%3==1?Cream:0xff7624,l,.177f,R(.19f,.418f),.144f);
+            g.Stone(j%3==1?0xff9e38:0xc8431c,l,.152f,R(.048f,.124f),.128f);
             b.Pipe(Beam,l-X*.246f,l+X*.25f+Up*.12f,.093f);
         }
         Tag(b,3,P(0,.512f,6.17f),P(2.35f,.862f,2.28f),"围炉 · 入队 / 等候");
@@ -217,6 +289,7 @@ public static partial class Places
         for(int j=-3;j<=3;j++) lid.Box(WoodTone(),center+P(.277f*j,.097f,0),.269f,.068f,1.28f);
         for(int i=-1;i<=1;i+=2){
             for(int j=-1;j<=1;j++) b.Drum(Brass,center+P(i*1.08f,.063f,j*.522f),.065f,.064f,.09f,6);
+            if(i>0)continue; // Right-hand seats belong to the tea service.
             b.Box(Cedar,P(3.43f*i,.417f,6.86f),.634f,.112f,2.47f);
             for(int k=-1;k<=1;k+=2)b.Box(Beam,P(3.43f*i,.211f,6.86f+k*.93f),.52f,.42f,.23f);
         }
@@ -348,7 +421,7 @@ public static partial class Places
         b.Drum(Ink,P(11.8f,0,7.31f),.947f,.724f,.57f,8);
         b.Drum(Cedar,P(11.8f,.57f,7.31f),.753f,.83f,.38f,8);
         g.Drum(Scarlet,P(11.8f,.95f,7.31f),.78f,.66f,.108f,8);
-        for(int j=0;j<10;j++)g.Stone(j%3==0?Gold:Scarlet,P(11.8f,1.035f,7.31f)+Turn(j*37)*.511f,.18f,R(.125f,.33f),.16f);
+        for(int j=0;j<10;j++)g.Stone(j%3==0?Gold:Scarlet,P(11.8f,1.035f,7.31f)+Turn(j*37)*.511f,.18f,R(.045f,.092f),.16f);
         b.Block(P(11.8f,.52f,7.31f),P(1.45f,1.04f,1.45f));
         b.Drum(Beam,P(11.8f,2.03f,7.31f),1,.38f,.81f,8);b.Drum(Ink,P(11.8f,2.84f,7.31f),.321f,.333f,2.74f);
         Plinth(b,g,P(-7,0,1),10,"听铃",-51);
@@ -399,6 +472,12 @@ public static partial class Places
         Tag(b,9,wheel,P(1.54f,1.58f,.61f),"转动旧木轮");
         b.Box(Cedar,P(6.7f,.265f,10.78f),1.96f,.527f,.773f,0,true);
         for(int j=-1;j<=1;j+=2)b.Box(Beam,P(6.7f+j*.68f,1.042f,10.93f),.136f,1.54f,.145f);
+        for(int j=-1;j<=1;j+=2)
+            for(int i=0;i<2;i++){
+                var perch=P(6.7f+j*.68f,1.091f+i*.255f,10.825f);
+                b.Box(Brass,perch,.071f,.04f,.214f);
+                b.Box(Brass,perch+P(0,.034f,-.094f),.071f,.094f,.023f);
+            }
         b.Box(Cedar,P(6.7f,.835f,10.92f),1.94f,.116f,.145f);
         Name(b,P(6.7f,2.192f,10.83f),"武 器 架",1.37f);
         var exhibit=Part(29,tr,"芽纹剑 · 展示");var gilt=Glow(exhibit);

@@ -70,28 +70,43 @@ public static partial class BladeArt
                 prev=next;
             }
         }
-        // Braided taper, in the camera-facing plane. It bows forward at the centre.
+        List<Vector2> stroke;
+        // A swept ribbon with a bright leading edge and broad, translucent
+        // brushwork behind it. The two eyes share the same bent surface.
         public void Cut(float size,float tilt,float arc,float width,float raise,int edge,int core)
         {
-            var rot=Quaternion.AngleAxis(tilt,Vector3.forward);
-            Vector3 last=default,mid=default,inside=default;
+            if(stroke==null)stroke=new List<Vector2>();
+            while(stroke.Count<v.Count)stroke.Add(Vector2.zero);
+            Quaternion rot=Quaternion.AngleAxis(tilt,Vector3.forward);
             for(int i=0;i<=32;i++)
             {
                 float t=i/16f-1f,h=1-t*t;
                 Vector3 p=rot*P(t*size,raise+h*arc,.21f*h);
-                Vector3 tip=rot*P(.08f*t*width,-width,0)*h;
-                Vector3 m=p+tip*.31f,n=p+tip;
-                if(i>0){
-                    Quad(last,p,m,mid,edge);Quad(mid,m,p,last,edge);
-                    Quad(mid,m,n,inside,core);Quad(inside,n,m,mid,core);
+                Vector3 tip=rot*P(.08f*t*width,-width,0)*Mathf.Max(.012f,h);
+                for(int j=0;j<3;j++)
+                {
+                    float radial=j==0?-.62f:j==1?.213f:2.38f;
+                    int col=j==0?edge:core;
+                    int n=v.Count;
+                    v.Add(p+radial*tip);
+                    stroke.Add(new Vector2(i/32f,radial+3));
+                    cs.Add(new Color32((byte)(col>>16),(byte)(col>>8),(byte)col,255));
+                    if(i==0||j==0)continue;
+                    idx.Add(n-4);idx.Add(n-1);idx.Add(n);
+                    idx.Add(n);idx.Add(n-3);idx.Add(n-4);
                 }
-                last=p; mid=m; inside=n;
             }
         }
         public Mesh Mesh(string name)
         {
             var mesh=new Mesh{ name="W-"+name };
-            mesh.SetVertices(v);mesh.SetTriangles(idx,0);mesh.SetColors(cs);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            mesh.SetVertices(v);
+            if(stroke!=null)
+            {
+                while(stroke.Count<v.Count)stroke.Add(Vector2.zero);
+                mesh.SetUVs(0,stroke);
+            }
+            mesh.SetTriangles(idx,0);mesh.SetColors(cs);mesh.RecalculateNormals();mesh.RecalculateBounds();
             return Forge.Save(mesh);
         }
     }

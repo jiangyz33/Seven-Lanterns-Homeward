@@ -36,7 +36,7 @@ public static class BladeProof
         Expect(b.bowLine.Length==2 && b.aimPoint && b.attune,"bowstring and sight");
         for(int j=0;j<8;j++)
         {
-            Expect(b.dialNames[j] && b.dialHints[j] && b.dialRims[j] && b.dialTiles[j],"wheel slot "+j);
+            Expect(b.dialNames[j] && b.dialHints[j] && b.dialRims[j] && b.dialRims[j].sprite && b.dialTiles[j],"wheel slot "+j);
             if(j<7)Expect(b.kit[j] && b.kit[j].GetComponent<MeshFilter>().sharedMesh.vertexCount>80,"weapon "+j);
         }
         for(int i=0;i<24;i++)
@@ -47,7 +47,7 @@ public static class BladeProof
 
         var saved=new Dictionary<FieldInfo,object>();
         foreach(var f in typeof(Blade).GetFields(Flags))if(!f.IsInitOnly)saved.Add(f,f.GetValue(b));
-        bool playing=q.playing,dead=q.dead,assist=q.assist,training=q.training;
+        bool inside=q.inForest,playing=q.playing,dead=q.dead,assist=q.assist,training=q.training;
         int trait=q.trait,max=q.maxHp;
         object Call(string name,params object[] args) => typeof(Blade).GetMethod(name,Flags).Invoke(b,args);
         bool Step(float t) => (bool)Call("SpendStep",t);
@@ -59,7 +59,7 @@ public static class BladeProof
         }
         try
         {
-            q.maxHp=100;q.playing=true;q.assist=false;q.dead=false;q.training=false;q.trait=0;
+            q.maxHp=100;q.inForest=true;q.playing=true;q.assist=false;q.dead=false;q.training=false;q.trait=0;
             Expect((int)Call("Sector",0f,0f)==-1,"neutral release closes without changing weapons");
             for(int j=0;j<8;j++)
             {
@@ -139,7 +139,7 @@ public static class BladeProof
         finally
         {
             foreach(var pair in saved)pair.Key.SetValue(b,pair.Value);
-            q.playing=playing;q.assist=assist;q.dead=dead;q.training=training;q.trait=trait;q.maxHp=max;
+            q.inForest=inside;q.playing=playing;q.assist=assist;q.dead=dead;q.training=training;q.trait=trait;q.maxHp=max;
         }
     }
 }

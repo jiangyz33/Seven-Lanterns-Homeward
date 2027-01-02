@@ -23,7 +23,9 @@ public static partial class Places
         int n=Mathf.CeilToInt(d/(timber?.507f:1.54f)),m=Mathf.CeilToInt(w/(timber?3.71f:1.94f));
         for(int j=0;j<n;j++)for(int k=0;k<m;k++){
             var point=P(west+(k+.5f)*w/m,y-.044f,south+(j+.5f)*d/n);
+            b.grain=Paving(timber);
             b.Box(bedrock+seed.Next(13)*0x010101,point,w/m-.016f,.086f,d/n-.014f);
+            b.grain=Grain.Auto;
             if(chap==4||chap==6)for(int s=-1;s<=1;s+=2)
                 b.Box(ore,point+P((w/m*.5f-.117f)*s,.045f,(d/n*.5f-.104f)*s),.073f,.019f,.073f,45);
         }
@@ -93,9 +95,12 @@ public static partial class Places
         b.Pop();
     }
     static void Board(Batch b,Vector3 p,string text,float yaw=0,float w=2.46f){
-        b.Box(black,p+Up*.769f,.094f,1.538f,.12f,yaw);
-        b.Box(ore,p+Up*.093f,.392f,.186f,.319f,yaw);
-        Label(b,p+Up*1.55f,text,w,yaw);
+        // Informational plaques used to state the solution, including
+        // which side of the wheel to visit. Keep a local landmark instead.
+        string clue=text.Contains("西井")?"西井":text.Contains("月")?"月影":
+            text.Contains("红旗")?"西台":text.Contains("东廊")?"东廊":text.Contains("西廊")?"西廊":
+            text.Contains("齿")?"潮痕":text.Contains("风")?"风口":text.Contains("电")?"断路":"";
+        if(clue!="")Forge.TraceAt(b.root,b.root.TransformPoint(b.At(p+Up*1.52f)),chap,clue);
     }
     static void Partition(Batch b,Vector3 p,float w,float h,float yaw=0,int color=0){
         b.Push(p,yaw);

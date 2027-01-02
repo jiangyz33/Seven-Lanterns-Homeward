@@ -28,7 +28,7 @@ public static partial class Places
     }
     static void LastFerry(){
         var b=new Batch(region,"02 · 六岸倒影");var g=Glow(b);
-        b.Box(0x163944,P(0,-2.77f,53),80,.168f,140);
+        b.grain=Grain.Water;b.Box(0x163944,P(0,-2.77f,53),80,.168f,140);b.grain=Grain.Auto;
         Disc(g,0xffbe59,P(0,10,118),10.843f,64);
         for(int k=0;k<260;k++) {
             Vector3 surface=P(R(-29,29),-2.64f,R(-9,118));

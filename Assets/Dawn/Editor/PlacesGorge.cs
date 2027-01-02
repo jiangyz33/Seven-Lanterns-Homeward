@@ -51,6 +51,9 @@ public static partial class Places
             for(int i=0;i<17;i++){
                 Vector3 foot=P(s*R(19.4f,30),R(-6,2),-8+i*7.67f);
                 if(s<0&&foot.z>30&&foot.z<62)foot.x=-R(30.2f,35.1f);
+                if(s>0 && foot.z>18 && foot.z<45)foot.x+=13.71f;
+                if(s<0 && foot.z>11 && foot.z<32)foot.x-=13.4f;
+                if(foot.z>94)foot.x+=12f*s;
                 Spire(b,foot,R(1.2f,2.789f));
                 if(i%3==1&&(s>0||i<6||i>9))Mill(b,g,P(s*R(15.57f,18.63f),R(-1.7f,2.6f),-7+i*7.194f),R(.73f,1.338f),s*55);
             }
@@ -83,7 +86,7 @@ public static partial class Places
         }
         Mill(b,g,P(-5,0,112),1.841f,12);
         Mill(b,g,P(9,-.5f,109),.936f,-27);
-        for(int i=0;i<9;i++)Spire(b,P(R(-18,18),-2,118),R(.679f,1.58f));
+        for(int i=0;i<9;i++)Spire(b,P(R(-18,18),-2,129),R(.679f,1.58f));
         for(int i=0;i<6;i++)Spire(b,P(R(-17,17),-4,-10),R(.84f,1.86f));
         for(int j=0;j<5;j++){
             Vector3 a=P(j*3.34f-6.47f,-.4f,28);

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>沿岸拾光 · 七灯归途</title>
+<style>
+:root{--ink:#101714; --white:#f6efdb; --soft:#b5beae; --gold:#e9c17f; --line:#b1be9f42;
+--song:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+--body:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--white);font:15px/1.6 var(--body);background:radial-gradient(at 10% 0,#21352c66,transparent 45%),var(--ink)}
+button,a{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-decoration:none}
+button:hover,a:hover{color:var(--gold)}
+:focus-visible{outline:2px solid #f5c581;outline-offset:4px}
+.wrap{width:min(1540px,93vw,calc(117vh + 284px));margin:auto}
+header,.row,.rowed,.foot,.stamp,.brand,nav,.play,.index,.adjust,.angle{display:flex;align-items:center}
+header,.row,.rowed,.foot{justify-content:space-between}
+header{height:86px;gap:1rem;border-bottom:1px solid var(--line)}
+.brand{gap:16px}
+.mark{height:39px;width:29px;border:1px solid #f4b18a;color:#fff0d1;background:#983824;display:grid;place-items:center;font:bold 24px var(--song)}
+h1{font:600 26px var(--song);margin:0;letter-spacing:.17em}
+.brand em{color:var(--soft);font-style:normal;letter-spacing:.21em;font-size:13px;white-space:nowrap}
+.brand em:before{content:"";display:inline-block;width:26px;height:1px;background:var(--line);vertical-align:middle;margin:0 16px 0 0}
+.play{gap:.7em;white-space:nowrap;font-size:14px;color:var(--gold);letter-spacing:.06em}
+.play:before{content:"";display:block;border-left:10px solid;border-top:6px solid transparent;border-bottom:6px solid transparent}
+nav{gap:clamp(18px,2.6vw,47px);white-space:nowrap;font-size:15px;overflow-x:auto;scrollbar-width:none;align-self:flex-start}
+nav button{padding:17px 1px 15px;position:relative;letter-spacing:.1em;color:var(--soft)}
+nav button[aria-pressed=true]{color:var(--gold)}
+nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;height:2px;background:var(--gold);left:0;right:.1em}
+.row{margin-bottom:18px;border-bottom:1px solid var(--line)}
+aside{min-width:0;border-top:1px solid var(--line)}
+.index{color:var(--soft);gap:.7em;font-variant-numeric:tabular-nums;font-size:13px;letter-spacing:.1em}
+.index b{font-weight:500;color:var(--gold)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 218px;gap:clamp(20px,2vw,38px);align-items:start}
+.stage{position:relative;aspect-ratio:16/9;isolation:isolate;background:#0a100e;overflow:hidden;margin:0;user-select:none}
+.stage img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#bar{position:absolute;inset:0 auto 0 var(--split);width:2px;transform:translateX(-1px);background:#fff7d9;box-shadow:0 0 10px #0009;pointer-events:none}
+#bar span{height:42px;width:42px;border:1px solid #fff7d9;background:#111b16d9;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(45deg);display:flex;align-items:center;justify-content:center}
+#bar svg{width:30px;height:30px;transform:rotate(-45deg)}
+#slider{position:absolute;inset:0;height:100%;width:100%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+.stage:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+.stamp{position:absolute;top:15px;font-size:12px;letter-spacing:.15em;line-height:1;color:#fff7e3;background:#09110fbd;padding:9px 12px;gap:7px;pointer-events:none}
+.stamp:before{content:"";height:5px;width:5px;transform:rotate(45deg);background:var(--gold)}
+#left{left:15px}#right{right:15px}
+.edge #bar span,.fullBefore #right,.fullAfter #left,.single #old,.single #left,.single #bar,.single #slider,.single .angle{display:none}
+.pane{min-width:0}
+#title{font:600 clamp(22px,2vw,32px)/1.36 var(--song);letter-spacing:.09em;margin:0}
+#detail{margin:8px 0 0;color:#c3c7b7;letter-spacing:.03em;font-size:14px;max-width:56em}
+.rowed{margin-top:20px;gap:14px}
+.angle button{line-height:1;font-size:13px;padding:8px 14px;border:1px solid var(--line);color:#d4dbce}
+.angle button+button{margin-left:-1px}
+.angle button[aria-pressed=true]{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+.side{display:grid;gap:0;max-height:calc(min(64vh,56vw) + 40px);scrollbar-width:thin;scrollbar-color:#cba36544 transparent;overflow-y:auto}
+.side button{position:relative;line-height:1.45;text-align:left;display:grid;align-items:center;grid-template-columns:76px 1fr;gap:13px;padding:11px 6px 11px 0;border-bottom:1px solid var(--line);color:#cbd0bf;font-size:14px}
+.side button:hover,.side [aria-pressed=true]{color:var(--gold)}
+.side img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#05110b;opacity:.65}
+.side button[aria-pressed=true] img{outline:2px solid var(--gold);outline-offset:-2px;opacity:1}
+.side small{display:block;font:12px/1.2 Georgia,serif;letter-spacing:.12em;color:var(--soft);margin-bottom:5px}
+.side button:focus-visible,nav button:focus-visible{outline-offset:-2px}
+.adjust{gap:.55em}
+.adjust button{border:1px solid var(--line);height:34px;width:44px;font-family:Georgia,serif;line-height:1;font-size:20px}
+.adjust button:hover{border-color:var(--gold)}
+.foot{gap:24px;border-top:1px solid var(--line);margin:23px 0 20px;padding-top:17px;color:var(--soft);font-size:12px;letter-spacing:.06em}
+.foot a{white-space:nowrap}
+.angle{flex:none}
+.error{position:absolute;inset:0;display:grid;place-items:center;background:#111a15;text-align:center;padding:20px}
+[hidden]{display:none!important}
+@media(max-width:975px){
+.wrap{width:min(94vw,116vh)}main{grid-template-columns:1fr;gap:18px}header{height:70px}.row{margin-bottom:14px}
+aside{border:0}.side{display:flex;overflow-x:auto;max-height:none;gap:14px;scrollbar-width:none}
+.side button{display:block;flex:none;width:128px;padding:0 0 8px;font-size:13px}.side img{margin-bottom:6px;aspect-ratio:16/9}
+.side small{display:none}.side span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.index{display:none}.rowed{margin-top:14px}#detail{min-height:44px}}
+@media(max-width:615px){
+.brand em{display:none}.brand{gap:9px}.mark{width:23px;height:31px;font-size:18px}
+.play{font-size:13px}h1{font-size:21px}.row{margin-bottom:12px}nav{font-size:14px;gap:21px}nav button{padding:12px 0}
+.stamp{font-size:11px;padding:6px 7px;letter-spacing:.04em;top:8px}#left{left:8px}#right{right:8px}
+#bar span{height:28px;width:28px}#bar svg{width:22px;height:22px}.rowed{flex-wrap:wrap;gap:9px;margin-top:12px}
+#detail{font-size:13px;min-height:42px}.angle button{font-size:12px;padding:7px 9px}
+.side button{width:108px}.side{gap:10px}.foot{align-items:flex-start;margin-top:15px;gap:12px}
+#title{font-size:20px;letter-spacing:.03em}.adjust button{height:34px;width:37px}}
+dialog{background:var(--ink);color:var(--white);border:1px solid var(--line);padding:0;width:min(93vw, calc(148vh - 132px),1320px);overflow:hidden}
+dialog::backdrop{background:#070e0ced}
+dialog video{display:block;width:100%;aspect-ratio:16/9;background:#040504}
+.cinema{display:flex;align-items:center;justify-content:space-between;padding:10px 17px;font-size:clamp(12px,1.35vw,16px);color:var(--soft);gap:1em}
+.cinema button{flex:none;line-height:1.7;color:var(--gold)}
+</style>
+<div class="wrap">
+<header><div class="brand"><span class="mark" aria-hidden="true">灯</span><h1>七灯归途</h1><em>沿岸拾光　·　美术对照</em></div>
+<a class="play" href="Preview/Atelier.mp4">看实机片段</a></header>
+<div class="row"><nav aria-label="图册分类"></nav><div class="index"><b id="cur"></b> / <span id="num"></span></div></div>
+<main>
+<section class="pane" aria-label="查看画面">
+<figure class="stage" style="--split:33%">
+<img id="now" alt=""><img id="old" alt="">
+<div id="left" class="stamp">原版</div><div id="right" class="stamp">新版</div>
+<div id="bar"><span><svg viewBox="0 0 30 30" fill="none" stroke="#fff4d4" stroke-width="1.7" aria-hidden="true"><path d="M10 10L5 15L10 20 M20 10L25 15L20 20"/></svg></span></div>
+<input id="slider" aria-label="图片分界线" type="range" min="0" max="100" value="33">
+<div id="fail" class="error" role="alert" hidden>未找到对应图片，请保留图册旁边的 Preview 与 Atelier 两个文件夹。</div>
+</figure>
+<div class="rowed">
+<h2 aria-live="polite" id="title"></h2>
+<div class="angle"><button id="before">原版</button><button id="compare">对比</button><button id="after">新版</button></div>
+<div class="adjust"><button id="prev" aria-label="上一张" title="上一张">←</button><button id="next" aria-label="下一张" title="下一张">→</button></div>
+</div>
+<p id="detail"></p>
+</section>
+<aside aria-label="场景目录"><div class="side"></div></aside>
+</main>
+<footer class="foot"><span id="hint">拖动画面看变化，方向键切换场景。</span><a id="open" href="#" target="_blank" rel="noopener">查看原图 ↗</a></footer>
+</div>
+<dialog id="film" aria-label="七灯归途实机片段"><div class="cinema"><span>沿岸拾光版 · 怪物重塑前录制，原声按事件重混</span><button type="button" autofocus id="dismiss">关闭　×</button></div><video controls playsinline preload="none"></video></dialog>
+<script>
+const catalog=[
+ [
+  "沿岸",
+  [
+   [
+    "Camp",
+    "余灯驿",
+    "抬头看梁上的金漆与仙鹤挂轴，再看两侧的枫叶和有木纹的栈道。"
+   ],
+   [
+    "Foyer",
+    "火塘前",
+    "钟身刻了花纹，风吹过檐下的纱灯。新手牌保留原来的字号和交互范围。"
+   ],
+   [
+    "Arrival",
+    "苔铃林庭",
+    "石板路从银杏树下穿过。鹿角面具、青铜铠片与草木有各自的表面。"
+   ],
+   [
+    "Land2",
+    "风蚀石峡",
+    "斜阳照着木台，金羽长卷挂在谷口，远处换成了有裂隙的岩壁。"
+   ],
+   [
+    "Land3",
+    "沉潮回廊",
+    "踩上冷灰石板，门边的铜鲸与海浪挂轴指向量水机关。"
+   ],
+   [
+    "Land4",
+    "赤炉铸城",
+    "炉火照亮了玄武岩地面，烟尘和灰烬在管道间升起。"
+   ],
+   [
+    "Land5",
+    "镜月行馆",
+    "檐下的花灯、折屏与狐纹挂轴组成月廊入口。"
+   ],
+   [
+    "Land6",
+    "雷冠高塔",
+    "冷云、石台与铜箍衬出电弧的亮度。雷塔的战斗节奏和机关保持原样。"
+   ],
+   [
+    "Land7",
+    "归灯圣所",
+    "从船舱向外看，灯笼的暖光与舱外的月色交叠，护航的船帆上画着白鹤。"
+   ]
+  ]
+ ],
+ [
+  "守护者",
+  [
+   [
+    "Hart",
+    "缠根鹿王",
+    "留意胸口的铜纹与角上的提灯，背后是有透光叶隙的树冠。"
+   ],
+   [
+    "Boss2",
+    "裂翼石鹫",
+    "赤金色覆羽一路排到翼尖，背后是风车与有层理的砂岩。"
+   ],
+   [
+    "Boss3",
+    "深铃水母",
+    "银蓝的伞冠下垂着发光触须，巨钟换上了海浪浮雕。"
+   ],
+   [
+    "Boss4",
+    "废炉巨匠",
+    "锤头、肩甲和炉腹上的金属各有不同的光泽，炉芯仍然醒目。"
+   ],
+   [
+    "Boss5",
+    "无面舞者",
+    "一轮有山脊与月海的满月映着绣扇和紫色衣摆。"
+   ],
+   [
+    "Boss6",
+    "断翼雷使",
+    "银甲压着云雷纹，蓝色羽片沿着原有的飞翼骨架展开。"
+   ],
+   [
+    "Boss7",
+    "最后的守灯人",
+    "红锦袍、笠下的面具与远处的鹤帆，在金色月面前形成剪影。"
+   ]
+  ]
+ ],
+ [
+  "隐岸",
+  [
+   [
+    "Cove2",
+    "倒吹岩窟",
+    "风琴管口绕着铜饰，地面的凤鸟纹记录这间密室的主题。"
+   ],
+   [
+    "Cove3",
+    "船底量水间",
+    "卷贝嵌在阀轮中央。读数与罐里的水面保持在装饰前方。"
+   ],
+   [
+    "Cove4",
+    "四眼息炉",
+    "四座炉膛都有兽面铜饰。判断机关的状态时请看炉芯的明暗。"
+   ],
+   [
+    "Cove5",
+    "背镜小宴",
+    "屏风、卷轴与吊灯沿中线对称摆放，烛台仍是解谜主角。"
+   ],
+   [
+    "Cove6",
+    "失星台",
+    "银星留在深蓝的底盘上。星轨、指针与北向标记仍然各自独立。"
+   ],
+   [
+    "Cove7",
+    "袖珍渡口",
+    "海图镶着细边，两侧栈桥添上海浪纹。礁石和航路标记仍用原有的形状。"
+   ]
+  ]
+ ],
+ [
+  "夜航",
+  [
+   [
+    "Dock1",
+    "绯叶渡",
+    "枫叶层层叠开，浮灯从檐角经过，中心留给战斗和预警。"
+   ],
+   [
+    "Dock2",
+    "鲸落湾",
+    "海蓝色的夜空里，铜鲸与鳐鱼游在战场周围。"
+   ],
+   [
+    "Dock3",
+    "千灯台",
+    "灯塔两旁挂起长卷，孔明灯飞过夜幕。"
+   ]
+  ]
+ ],
+ [
+  "七职业",
+  [
+   [
+    "AtelierSkill0",
+    "剑卫 · 芽纹剑",
+    "短按看刃风，蓄力看交叉斩痕。观察火花在触碰鹿角桩之后向外散开。"
+   ],
+   [
+    "AtelierSkill1",
+    "御风者 · 回风环",
+    "青色羽片跟着风环飞过，命中时再扬起一圈风。"
+   ],
+   [
+    "AtelierSkill2",
+    "法师 · 潮汐杖",
+    "蓝白水花从落点迸开，蓄力会在地面掀起一圈浪花。"
+   ],
+   [
+    "AtelierSkill3",
+    "重卫 · 炉心锤",
+    "锤面压着兽纹。重击落地扬起金红碎屑，一圈炉火从脚边向外扩散。"
+   ],
+   [
+    "AtelierSkill4",
+    "射手 · 照影弓",
+    "弓弦离手和箭矢命中各有一道光，弦月与星点环绕落点。"
+   ],
+   [
+    "AtelierSkill5",
+    "枪士 · 雷索枪",
+    "沿枪尖看向目标，蓝白电弧在命中的一瞬分岔。"
+   ],
+   [
+    "AtelierSkill6",
+    "守灯者 · 归火灯",
+    "普攻点亮落点。右侧镜头往下看，能看见脚边的金莲和保护范围的边缘。"
+   ]
+  ]
+ ],
+ [
+  "细看",
+  [
+   [
+    "AtelierFire",
+    "余灯驿 · 火塘",
+    "石炉边沿着火光浮起细烟。铜钟、余烬和炉中的火舌各有自己的节奏。"
+   ],
+   [
+    "AtelierWheel",
+    "余灯驿 · 舵轮",
+    "漆木轮轴中央嵌入海浪与明月的徽记。"
+   ],
+   [
+    "AtelierRest",
+    "余灯驿 · 茶歇",
+    "茶几、花器、矮凳与屏风摆在屋檐下，桌面也能看到漆木纹路。"
+   ],
+   [
+    "AtelierArmory",
+    "余灯驿 · 刀架",
+    "展架上的双刀落在两组铜托上。这里的陈设与玩家手中的可握武器相互独立。"
+   ],
+   [
+    "AtelierSea",
+    "沉潮回廊 · 铜鲸",
+    "青铜鲸跃出水柱。更远的水位柱顶，另一只鳐鱼正从海底升起。"
+   ],
+   [
+    "AtelierCanyon",
+    "风蚀石峡 · 岩层",
+    "风琴外侧的悬壁有砂岩侵蚀形成的层理，石面随阳光产生明暗。"
+   ],
+   [
+    "Parry",
+    "鹿角桩 · 精准弹反",
+    "副手适时举盾，金色火花在接触点炸开。火花沿盾面向外散开。"
+   ],
+   [
+    "AtelierDodge",
+    "鹿角桩 · 化影闪避",
+    "淡青色风痕跟随闪身动作，退开的瞬间仍能看清面前的攻击。"
+   ]
+  ]
+ ]
+]
+
+const q=(k)=>document.querySelector(k), byId=(s)=>document.getElementById(s)
+const stage=q('.stage'), side=q('.side'), bar=byId('slider'), previous=byId('old'), current=byId('now'),pane=q('.pane')
+const mediaFile=path=>path
+const arr2=(n)=>('0'+n).slice(-2), pathOf=(name,old=false)=>mediaFile((old?'Atelier/Before/':'Preview/')+name+'.jpg')
+const film=byId('film'), player=q('video')
+q('.play').onclick=e=>{
+    if(!film.showModal)return
+    e.preventDefault()
+    if(!player.getAttribute('src'))player.src=mediaFile(q('.play').getAttribute('href'))
+    film.showModal()
+    player.play().catch(()=>{})
+}
+byId('dismiss').onclick=()=>film.close()
+film.onclose=()=>player.pause()
+film.onclick=e=>{if(e.target===film)film.close()}
+const press=(button,on)=>button.setAttribute('aria-pressed',String(on))
+let group=-1, index=-1, split=33, lastSplit=33, request=0, single=false, pair=false
+function button(text,to,fn) {
+    const e=document.createElement('button')
+    e.textContent=text
+    e.onclick=fn
+    to.append(e)
+    return e
+}
+function setSplit(n) {
+    split=Math.max(0,Math.min(100,Number(n)))
+    if(split>0&&split<100)lastSplit=split
+    stage.style.setProperty('--split',split+'%')
+    bar.value=split
+    bar.setAttribute('aria-valuetext',byId('left').textContent+' '+split+'%，'+byId('right').textContent+' '+(100-split)+'%')
+    stage.classList.toggle('edge',split===0||split===100)
+    stage.classList.toggle('fullBefore',!single && split===100)
+    stage.classList.toggle('fullAfter',!single && split===0)
+    press(byId('before'),split===100)
+    press(byId('after'),split===0)
+    press(byId('compare'),split!==0&&split!==100)
+    byId('open').href=split===100&&!single?previous.src:current.src
+}
+function reveal(to,el) {
+    let p=to.getBoundingClientRect(), child=el.getBoundingClientRect()
+    if(child.right>p.right)to.scrollLeft+=child.right-p.right+5
+    if(child.left<p.left)to.scrollLeft-=p.left-child.left+5
+    if(child.bottom>p.bottom)to.scrollTop+=child.bottom-p.bottom+1
+    if(child.top<p.top)to.scrollTop-=p.top-child.top+1
+}
+function choose(g,i,save=true) {
+    let [section,list]=catalog[g]
+    i=(i+list.length)%list.length
+    const [key,title,remark]=list[i]
+    if(g!==group) {
+        group=g
+        single=section==='细看'
+        pair=section==='七职业'
+        pane.classList.toggle('single',single)
+        ;[...q('nav').children].forEach((e,j)=>press(e,j===g))
+        reveal(q('nav'),q('nav').children[g])
+        side.replaceChildren()
+        list.forEach(([id,label],j)=>{
+            let b=button('',side,()=>choose(g,j))
+            let img=new Image()
+            img.alt=''
+            img.loading='lazy'
+            img.src=pathOf(id)
+            let col=document.createElement('span'),num=document.createElement('small')
+            num.textContent=arr2(j+1)
+            col.append(num,document.createTextNode(label))
+            b.append(img,col)
+            b.title=label
+        })
+        side.scrollLeft=side.scrollTop=0
+        byId('num').textContent=arr2(list.length)
+        byId('hint').textContent=single?'Unity 实景与 ClientSim 战斗截图。方向键切换画面。':pair?'拖动分界线，左右对照同一职业的普攻与蓄力。画面取自 ClientSim。':'在图片上左右拖动看变化，或用方向键切换场景。双方均为 Unity 同机位画面。'
+        byId('left').textContent=byId('before').textContent=pair?'普攻':'原版'
+        byId('right').textContent=single?'细看':pair?'蓄力':'新版'
+        byId('after').textContent=pair?'蓄力':'新版'
+        if(pair)split=50
+        else if(!single)split=lastSplit
+    }
+    index=i
+    const serial=++request
+    byId('fail').hidden=true
+    ;[...side.children].forEach((b,j)=>press(b,j===i))
+    reveal(side,side.children[i])
+    byId('cur').textContent=arr2(i+1)
+    byId('title').textContent=title
+    byId('detail').textContent=remark
+    document.title=title+' · 七灯归途美术对照'
+    function attach(img,source,version) {
+        img.alt=title+'，'+version
+        img.onerror=()=>{ if(serial===request)byId('fail').hidden=false }
+        img.src=source
+    }
+    if(!single)attach(previous,pair?pathOf(key.replace('Skill','Hit')):pathOf(key,true),byId('left').textContent)
+    attach(current,pathOf(key),byId('right').textContent)
+    if(single)byId('right').textContent=key==='Parry'||key==='AtelierDodge'?'ClientSim':'Unity'
+    setSplit(split)
+    if(save&&location.hash!=='#'+key)location.hash=key
+}
+function lookup() {
+    const key=location.hash.slice(1)
+    for(let j=0;j<catalog.length;j++) {
+        let k=catalog[j][1].findIndex(s=>s[0]===key)
+        if(k>=0){ if(j!==group||index!==k)choose(j,k,false);return }
+    }
+    choose(0,0,false)
+}
+catalog.forEach(([name],i)=>button(name,q('nav'),()=>choose(i,0)))
+bar.oninput=()=>setSplit(bar.value)
+byId('prev').onclick=()=>choose(group,index-1)
+byId('next').onclick=()=>choose(group,index+1)
+byId('before').onclick=()=>setSplit(100)
+byId('compare').onclick=()=>setSplit(lastSplit)
+byId('after').onclick=()=>setSplit(0)
+window.addEventListener('keydown',e=>{
+    if(film.open||e.target===bar||e.metaKey||e.altKey||e.ctrlKey)return
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault()
+        choose(group,index+(e.key==='ArrowLeft'?-1:1))
+    }
+})
+window.addEventListener('hashchange',lookup)
+lookup()
+</script>
+</html>

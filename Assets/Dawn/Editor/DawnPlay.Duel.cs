@@ -41,7 +41,7 @@ public static partial class DawnPlay
         internal float start,wall,prevHP,prevShield,lastParry,lastEvade,report,lastProgress;
         internal float releaseAt,nextInput,guardUntil,nextNode,nextField,distance;
         internal int node=-1;
-        internal bool guarding,press;
+        internal bool guarding,press,contactPhoto;
         internal Collider[] points=new Collider[3];
         internal string weaponName,name;
     }
@@ -117,6 +117,11 @@ public static partial class DawnPlay
     static bool Fighting()=>quest.GetProgramVariable<bool>("fight");
     static VRCPlayerApi.TrackingData Eye()=>player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
 
+    public static void CoastPair()
+    {
+        SessionState.SetBool(Key+".coastPair",true);
+        Duels();
+    }
     static void BeginDuels(UdonBehaviour[] all)
     {
         SessionState.EraseBool(Key+".duels");
@@ -171,6 +176,12 @@ public static partial class DawnPlay
             int single=int.Parse(File.ReadAllText(filter).Trim());
             Assert(single>=2 && single<=7,"DawnDuel.txt expects one chapter 2..7");
             duelChapter=duelEnd=single;
+        }
+        if(SessionState.GetBool(Key+".coastPair",false))
+        {
+            SessionState.EraseBool(Key+".coastPair");
+            Assert(!Comparing,"coast pair needs an isolated test project");
+            duelChapter=2;duelEnd=3;
         }
         Assert(!quest.GetProgramVariable<bool>("assist"),"duels require standard difficulty");
         Assert(Mathf.Approximately(Time.timeScale,1f),"duels require normal play clock");
@@ -536,6 +547,30 @@ public static partial class DawnPlay
         int move=EnemyInt("move"),serial=EnemyInt("stroke");
         float now=Time.time,age=now-d.start;
         ObserveDuel(move,serial);
+        // Inspect the real, local impact pool while the flash is on screen.
+        // The first lantern move can be a ward with no hit. Wait for a strike.
+        if(!Comparing && !imperfect && !d.contactPhoto && d.swings>0)
+        {
+            float strike=HeroFloat("knockAt");
+            if(strike>=d.start && now-strike>=.058f && now-strike<=.139f)
+            {
+                int j=1-HeroInt("localLand");
+                if(blade.GetProgramVariable<int[]>("flower")[j]==d.weapon)
+                {
+                    var origin=quest.GetProgramVariable<Vector3>("impact");
+                    var place=blade.GetProgramVariable<Vector3[]>("landAt")[j];
+                    var factor=blade.GetProgramVariable<float[]>("flashScale")[j];
+                    float depth=Vector3.Distance(origin,place);
+                    float gap=Vector3.Distance(Eye().position,place);
+                    var ps=blade.GetProgramVariable<ParticleSystem[]>("scatter")[d.weapon];
+                    Debug.Log($"WEAVE CONTACT chapter={d.chapter} offset={depth:F3} eye={gap:F2} scale={factor:F2} sparks={ps.particleCount}");
+                    Assert(factor>0 && factor<=1f && ps.particleCount>0 && depth>.01f && depth<1.5f,
+                        "bad hit plane "+d.chapter);
+                    Photo("AtelierImpact"+d.chapter);
+                    d.contactPhoto=true;
+                }
+            }
+        }
         if(d.captureAt>0 && now>=d.captureAt)
         {
             d.captureAt=0;photographed|=1<<d.chapter;

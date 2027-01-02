@@ -1,0 +1,122 @@
+[主工程 · 资源、交互、关卡与战斗]
+WEAVE SITE 0 dressedTriangles=67977 batches=19 loops=10 capacity=326
+WEAVE SITE 1 dressedTriangles=45874 batches=12 loops=4 capacity=385
+WEAVE SITE 2 dressedTriangles=82926 batches=10 loops=6 capacity=219
+WEAVE SITE 3 dressedTriangles=38554 batches=12 loops=7 capacity=489
+WEAVE SITE 4 dressedTriangles=6262 batches=9 loops=8 capacity=657
+WEAVE SITE 5 dressedTriangles=57946 batches=20 loops=6 capacity=513
+WEAVE SITE 6 dressedTriangles=4110 batches=8 loops=6 capacity=270
+WEAVE SITE 7 dressedTriangles=19932 batches=12 loops=4 capacity=491
+WEAVE SITE 8 dressedTriangles=10568 batches=5 loops=2 capacity=239
+WEAVE SITE 9 dressedTriangles=17012 batches=3 loops=2 capacity=234
+WEAVE SITE 10 dressedTriangles=1952 batches=3 loops=2 capacity=253
+WEAVE AUDIT PASS sites=11 photos=13 shaders=9 meshes=113 textileParts=17 triangles=353113 peakTris=82926 peakBatches=20 ambient=57 weatherCap=657 bursts=38 sceneSystems=108
+DAWN references OK, 288 tags / scene Homeward
+DAWN Arsenal gallery: 7 originals + 21 rewards
+NIGHT LANDING PASS 2784 trajectories retain full contact, split stacked attackers
+NIGHT RUSH PASS 1200 companies and placements, unique symbols, 100 masks per circuit
+NIGHT HUNT RULES PASS carriers, relay, deadline, seal pairs, no repeats, 5 charms and 4 sockets
+NIGHT RULES PASS 1800 wave/party/tier cases, deadlines, 14 action volumes, 3 storms and 30 road gates
+NIGHT CHECK 24 patrols (68 masks), 6 bounties (23 masks), 35 parts, 3 venues, 7 flares, personal log, HUD, atlas
+DAWN GRIP geometry PASS 612 checks / 31 sockets / 6 poses
+DAWN CLOCK PASS · 2-player II/III opening attacks, contact, 6.5s exposure, signed time, zero, wrap, VII ward
+DAWN PATROL PASS · II/III west gallery and forge, floor, one wave per milestone, optional, no XP, clear before boss
+DAWN POINTER PASS 86 checks including both hands, contact, weapon axes and grove progression
+DAWN PATH PASS · 1451 ground/headroom samples, 8 locked crossings and 49 interaction rays
+DAWN FINAL PASS 5 acts / 5 new attacks / 2 light gates / 6 cues / 56 effect layers / tower intact
+DAWN TIER PASS · 5 distinct boss patterns on I–V and VII, all 5 movements, original VI and non-boss turns, archer reveal, damage and telegraph limits
+DAWN LOCKER PASS 616 checks · 21 models, five marks, ticket cap, deferred claims, duplicate and prototype
+DAWN ISLES PASS · 23783 walk samples · 156 target rays · 39 locked crossings
+DAWN COVES PASS 6499 connected walk cells, 45 interaction volumes, 45 rays, 6 return pads
+DAWN verified
+
+[主工程 · 夜航通行]
+NIGHT WALK samples=11575 starts=91 blocked=0 issues=0
+
+[主工程 · 帧检查]
+NIGHT SHELF PASS 31 arms, 7 creatures, 5 trinkets, 1832252 chars
+NIGHT CONTACT PASS shield 67/100 -> 42/100 -> break, no early text, bar or shatter
+NIGHT FRAMES READY
+
+[主工程 · Windows 本地 SDK 构建。保留中间输出，最终报告和成品在后面]
+DAWN SDK local validation and build
+Build Finished, Result: Failure.
+WEAVE PACKED files=303 bytesBeforeContainerCompression=72271128
+DAWN REPORT PASS result=Succeeded target=StandaloneWindows64 errors=0 warnings=0 worldBytes=69387147
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+DAWN EXPORT PASS Builds/Homeward.vrcw bytes 69387147
+
+[主工程 · 重新启动 Unity 后复检]
+WEAVE AUDIT PASS sites=11 photos=13 shaders=9 meshes=113 textileParts=17 triangles=353113 peakTris=82926 peakBatches=20 ambient=57 weatherCap=657 bursts=38 sceneSystems=108
+DAWN verified
+DAWN BUNDLE PASS Assets/Dawn/World/Homeward.unity
+
+[美术副本 · SDK 导出后的 ClientSim · 七种武器与清爽模式]
+DAWN CLIENTSIM PASS WEAVE seven Udon weapons, 14 normal/charged actions, hit and field, no optional effects in light mode
+
+[美术副本 · SDK 导出后的 ClientSim · 第一关与进度]
+WEAVE FLANK samples=70 nearerThan26cm=0 nearest=0.465 eye=(14.00, 1.76, 105.41)
+WEAVE SIGHT chestY=0.488 eye=(13.03, 1.76, 104.15) target=(12.99, 1.73, 105.55)
+WEAVE STAG chest through mask blocked=0/8 distance=1.41
+DAWN CLIENTSIM PASS bell, parry, evade, branch, tilt, reset, craft, shrine, skill, wipe, second pull, lamp, return, refine, PlayerData, resume, hatch, bag, replay, spore
+
+[美术副本 · SDK 导出后的 ClientSim · 夜航双手操作]
+DAWN CLIENTSIM PASS NIGHT HANDS simulated VR left sword, right parry, empty wheel, right staff 3/3, mastery 1+1, both menu hands
+
+[ClientSim 副本 · 取放与轮盘]
+DAWN CLIENTSIM PASS GRIP simulated VR, four attacks, shield, handoff, recall, three rack grips, brace, stick wheel seconds=19.07
+
+[ClientSim 副本 · 远端替身]
+DAWN CLIENTSIM PASS PEER ClientSim remote player, decoded samples, left sword + guard 78/120, bow 26/120, down, removal
+
+[ClientSim 副本 · 新手教学]
+DAWN CLIENTSIM PASS LESSON left hand, actual hit, missed and successful dodge, block, early guard, parry, restart, exit
+
+[第二至第七关 · 鹿王肩甲最后微调前]
+DAWN DUEL RUN 2..7 solo normal shrine checkpoints; scripted walking, aiming, guard timing; Udon InputUse/Drop/Jump and Heal; imperfect=False cycle=0 timeScale=1
+DAWN DUEL WIN chapter=2 boss=裂翼石鹫 weapon=回风环 attempt=1 retries=0 seconds=46.90 wallSec=46.90 enemyHP=0/1320 dealt=1320 playerHP=110/110 taken=0 healed=0 potions=0 attackInputs=31 attacks=31 skills=6 damageTicks=62 ripostes=2 guardInputs=7 blocks=0 parries=5 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=7 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=22.5 imperfect=False opportunities=7 intentionalMiss=0 earlyInputs=0 weaponId=1 trial=1
+DAWN DUEL WIN chapter=3 boss=深铃水母 weapon=潮汐杖 attempt=1 retries=0 seconds=61.59 wallSec=61.59 enemyHP=0/1466 dealt=1466 playerHP=120/120 taken=0 healed=0 potions=0 attackInputs=51 attacks=51 skills=14 damageTicks=51 ripostes=0 guardInputs=3 blocks=0 parries=3 dodgeInputs=8 dodged=5 perfect=5 windups=15 resolves=11 openings=5 nodeInputs=6 nodeActivations=6 phase=0 metres=39.9 imperfect=False opportunities=11 intentionalMiss=0 earlyInputs=0 weaponId=2 trial=1
+DAWN DUEL WIN chapter=4 boss=废炉巨匠 weapon=炉心锤 attempt=1 retries=0 seconds=57.07 wallSec=57.07 enemyHP=0/1612 dealt=1612 playerHP=130/130 taken=0 healed=0 potions=0 attackInputs=25 attacks=25 skills=10 damageTicks=25 ripostes=1 guardInputs=7 blocks=0 parries=7 dodgeInputs=5 dodged=5 perfect=5 windups=13 resolves=12 openings=5 nodeInputs=8 nodeActivations=8 phase=0 metres=29.1 imperfect=False opportunities=12 intentionalMiss=0 earlyInputs=0 weaponId=3 trial=1
+DAWN DUEL WIN chapter=5 boss=无面舞者 weapon=照影弓 attempt=1 retries=0 seconds=62.21 wallSec=62.20 enemyHP=0/1758 dealt=1758 playerHP=140/140 taken=0 healed=0 potions=0 attackInputs=49 attacks=49 skills=17 damageTicks=49 ripostes=3 guardInputs=9 blocks=0 parries=5 dodgeInputs=0 dodged=0 perfect=0 windups=9 resolves=9 openings=7 nodeInputs=3 nodeActivations=3 phase=0 metres=33.6 imperfect=False opportunities=9 intentionalMiss=0 earlyInputs=0 weaponId=4 trial=1
+DAWN DUEL WIN chapter=6 boss=断翼雷使 weapon=雷索枪 attempt=1 retries=0 seconds=94.31 wallSec=94.31 enemyHP=0/1904 dealt=1904 playerHP=150/150 taken=0 healed=0 potions=0 attackInputs=62 attacks=62 skills=15 damageTicks=62 ripostes=3 guardInputs=11 blocks=0 parries=11 dodgeInputs=13 dodged=13 perfect=13 windups=26 resolves=24 openings=7 nodeInputs=14 nodeActivations=14 phase=0 metres=79.1 imperfect=False opportunities=24 intentionalMiss=0 earlyInputs=0 weaponId=5 trial=1 lanceSaves=0 lanceSaved=0
+DAWN DUEL WIN chapter=7 boss=最后的守灯人 weapon=归火灯 attempt=1 retries=0 seconds=97.07 wallSec=97.07 enemyHP=0/2800 dealt=2800 playerHP=160/160 taken=0 healed=0 potions=0 attackInputs=136 attacks=136 skills=6 damageTicks=130 ripostes=36 guardInputs=18 blocks=0 parries=18 dodgeInputs=19 dodged=18 perfect=18 windups=40 resolves=37 openings=5 nodeInputs=4 nodeActivations=4 phase=4 metres=17.7 imperfect=False opportunities=37 intentionalMiss=0 earlyInputs=0 weaponId=6 trial=1 act=4 actMask=31 minGap=2.51 under1m30=0 actSeconds0to4=19.34,19.70,18.53,19.78,19.72 casts15to19=3,5,4,7,2 lamps1=2 lamps2=2
+DAWN DUEL COMPLETE wins=6 failed=0 retries=0 total=6 wallSec=443.1
+
+[夜航回归副本 · 早期美术版本 · Tour]
+DAWN CLIENTSIM PASS II-VII active rays, six accelerated boss battles, 2 wards, deck, 7 lights / weapons / pages / forge and quick draw
+
+[夜航回归副本 · 早期美术版本 · NightPatrol]
+DAWN CLIENTSIM PASS NIGHT PATROL packs=24 bounties=6 units=68+23 masks=127 oil=138 xp=180 skills=23 parries=24 evades=16 seconds=190.1
+
+[夜航回归副本 · 早期美术版本 · Night]
+DAWN CLIENTSIM PASS NIGHT waves=10 peak=10 masks=40 jobs=127 attacks=74 skills=17 chains=27 parries=15 evadeInputs=12 damageTaken=0 missed=0 cracks=4 wipes=0 grossOil=63 spent=12 xp=90 seconds=129.97
+
+[夜航回归副本 · 早期美术版本 · NightGuide]
+DAWN CLIENTSIM PASS NIGHT waves=6 peak=6 masks=21 jobs=4 attacks=40 skills=13 chains=13 parries=6 evadeInputs=1 damageTaken=0 missed=0 cracks=2 wipes=0 grossOil=40 spent=12 xp=60 seconds=71.43
+
+[夜航回归副本 · 早期美术版本 · NightWipe]
+DAWN CLIENTSIM PASS NIGHT waves=5 peak=4 masks=19 jobs=29 attacks=15 skills=4 chains=7 parries=8 evadeInputs=1 damageTaken=92 missed=0 cracks=1 wipes=1 grossOil=23 spent=12 xp=30 seconds=68.20
+
+[夜航回归副本 · 早期美术版本 · NightCircuit]
+DAWN CLIENTSIM PASS NIGHT waves=14 peak=14 masks=60 jobs=127 attacks=109 skills=26 chains=40 parries=19 evadeInputs=22 damageTaken=101 missed=11 cracks=5 wipes=0 grossOil=80 spent=12 xp=90 seconds=190.20
+
+[夜航回归副本 · 早期美术版本 · NightCrew]
+DAWN CLIENTSIM PASS NIGHT waves=4 peak=4 masks=16 jobs=29 attacks=25 skills=6 chains=14 parries=11 evadeInputs=2 damageTaken=0 missed=0 cracks=1 wipes=0 grossOil=23 spent=12 xp=30 seconds=79.47
+
+[夜航回归副本 · 早期美术版本 · NightAsh]
+DAWN CLIENTSIM PASS NIGHT waves=9 peak=9 masks=42 jobs=127 attacks=88 skills=18 chains=38 parries=24 evadeInputs=19 damageTaken=0 missed=0 cracks=4 wipes=0 grossOil=87 spent=12 xp=90 seconds=137.44
+
+[夜航回归副本 · 早期美术版本 · NightHundred]
+DAWN CLIENTSIM PASS NIGHT waves=9 peak=9 masks=100 jobs=127 attacks=138 skills=36 chains=50 parries=22 evadeInputs=27 damageTaken=0 missed=0 cracks=4 wipes=0 grossOil=97 spent=12 xp=90 seconds=221.95
+
+[夜航回归副本 · 早期美术版本 · NightReturn]
+NIGHT RETURN bank=1 waves=18 bodies=80 oil=90 bonus=0 xp=90 stars=9 wins=18 mastery=18 wipes=0
+DAWN CLIENTSIM PASS NIGHT RETURN checkpoint 1
+NIGHT RETURN restore=1 normal=18 hundred=0 oil=90 xp=90 stars=9 wins=18 ink=1 guide=3 charm=1
+NIGHT RETURN bank=2 waves=9 bodies=100 oil=169 bonus=7 xp=90 stars=9 wins=27 mastery=30 wipes=0
+DAWN CLIENTSIM PASS NIGHT RETURN checkpoint 2
+NIGHT RETURN restore=2 normal=18 hundred=9 oil=169 xp=90 stars=9 wins=27 ink=1 guide=3 charm=1
+DAWN CLIENTSIM PASS NIGHT RETURN restores=2 normal=18 hundred=9 wins=27 xp=90 ink, charm, guide, mastery, stars, ring
+
+[主工程 · Windows PC]
+SHA256 ccc63c447edcff2fdac7dbfe301ddf4733195e62c90a868ebe268443d0e01d85  Builds/Homeward.vrcw

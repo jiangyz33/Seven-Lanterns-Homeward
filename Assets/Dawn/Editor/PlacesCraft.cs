@@ -34,7 +34,9 @@ public static partial class Places
             for(int j=0;j<m;j++){
                 float right=j==m-1?width*.5f:(j+1)*w-width*.5f+((i%2==0?.11f:-.11f)+R(-.06f,.06f))*w;
                 var pos=top+P((x+right)*.5f,-.041f,(i+.5f)*h-depth*.5f);
+                b.grain=wood?Grain.Deck:Grain.Path;
                 b.Box(wood?WoodTone():Rock(),pos,right-x-.014f,.08f,h-.015f);
+                b.grain=Grain.Auto;
                 if(wood&&i%3==1)for(int k=-1;k<=1;k+=2)b.Box(Brass,pos+P(k*((right-x)*.5f-.13f),.042f,0),.046f,.01f,.046f,45);
                 x=right;
             }
@@ -122,12 +124,17 @@ public static partial class Places
             b.Pipe(bark,start,mid,r*.47f,r*.27f,6,false);
             b.Pipe(bark,mid,tip,r*.28f,r*.074f,5,false);
             float size=height*R(.145f,.284f);
-            b.Stone(yellow?Honey():far?Deep:Green(),tip,size,size*.5f,size*.84f,R(0,2));
+            // Preserve the old seed sequence: some branches share a batch
+            // with the walkable sets and conditional garden state.
+            int tint=yellow?Honey():far?Deep:Green();
+            float tilt=R(0,2);
+            DawnAtelier.Leaf(b.root,b.At(tip),size*bScale(b)*1.19f,yellow?1:0,far);
+            b.Stone(tint,tip,size*.46f,size*.21f,size*.391f,tilt);
             if(far)continue;
-            b.Stone(yellow?Honey():Green(),tip+P(size*.57f,size*.13f,size*.25f),size*.78f,size*.465f,size*.73f);
-            b.Stone(yellow?Honey():Green(),tip+P(-size*.55f,size*.22f,-size*.25f),size*.68f,size*.45f,size*.6f);
+            b.Stone(yellow?Honey():Green(),tip+P(size*.29f,size*.13f,size*.18f),size*.395f,size*.19f,size*.34f);
+            b.Stone(yellow?Honey():Green(),tip+P(-size*.31f,size*.189f,-size*.11f),size*.291f,size*.20f,size*.306f);
             for(int j=0;j<13;j++){
-                float s=R(.12f,.35f)*size;
+                float s=R(.12f,.35f)*size*.36f;
                 var a=tip+Turn(j*28f)*size*.83f;
                 Vector3 d=Turn(j*137)*s;
                 b.Tri(yellow?Honey():Green(),a+d,a-d,a-Vector3.Cross(Up,d)*.9f-Up*s*.63f,true);
@@ -155,7 +162,9 @@ public static partial class Places
         }
         b.Drum(Ink,Up*.77f,.29f,.32f,.09f,8);
         b.Drum(iron,Up*.86f,.254f,.254f,.034f,8);
+        g.grain=Grain.Paper;
         g.Drum(active?0xffc959:0x354546,Up*.894f,.235f,.235f,.456f,8);
+        g.grain=Grain.Auto;
         for(int i=0;i<8;i++) b.Box(Ink,Turn(i*45)*.234f+Up*1.115f,.026f,.46f,.026f);
         b.Drum(iron,Up*1.35f,.28f,.28f,.057f,8);
         b.Drum(Ink,Up*1.4f,.405f,.084f,.214f,8);
@@ -198,7 +207,9 @@ public static partial class Places
                 var q=P(t*w*.43f,rise*.33f+c*.47f,s*d*.23f);
                 var r=P(x*w*.43f,rise*.33f+a*.47f,s*d*.23f);
                 var h=P(t*w*.311f,rise,0);var k=P(x*w*.311f,rise,0);
+                b.grain=Grain.Roof;
                 b.Quad(tile,u,v,q,r,true);b.Quad(tile,r,q,h,k,true);
+                b.grain=Grain.Auto;
                 b.Bar(Soot,u,v,.18f);b.Bar(Gold,u-Up*.105f,v-Up*.105f,.045f);
                 b.Pipe(Blue,u,r,.039f,.04f,5,false);
                 b.Pipe(Blue,r,k,.038f,.04f,5,false);
@@ -207,7 +218,9 @@ public static partial class Places
             var h1=P(w*.43f*s,.49f*rise,-d*.23f);
             var h2=P(h1.x,h1.y,-h1.z);var l2=P(l.x,l.y,-l.z);
             var h3=P(w*.311f*s,rise,0);
+            b.grain=Grain.Roof;
             b.Quad(tile,l,l2,h2,h1,true);b.Tri(tile,h1,h2,h3,true);
+            b.grain=Grain.Auto;
             b.Bar(Soot,l,l2,.18f);
             b.Bar(Gold,l-Up*.105f,l2-Up*.105f,.036f);
             b.Bar(Blue,h3,h3+P(.33f*s,.23f,0),.21f);

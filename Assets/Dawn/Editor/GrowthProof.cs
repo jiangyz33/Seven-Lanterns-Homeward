@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -54,7 +55,7 @@ public static class GrowthProof
             Expect(pack(int.MinValue,0,0)==0 && pack(int.MaxValue,0,0)==1900,"XP clamp");
             unpack(2047);
             Expect(v.xp==1900 && v.Level()==20 && v.gear==63,"raw XP overflow");
-            q.chapter=7;q.assist=false;q.training=false;q.playing=true;q.dead=false;q.trait=0;
+            q.chapter=7;q.inForest=true;q.assist=false;q.training=false;q.playing=true;q.dead=false;q.trait=0;
             q.maxHp=160;q.ids=new[]{1,0,0,0};
             v.locker=new int[7];
             b.lanceReady=false;b.selecting=false;
@@ -98,7 +99,7 @@ public static class GrowthProof
             // tracking and the scene's live HUD when testing a real weapon swap.
             sink=new GameObject("GrowthProof HUD",typeof(RectTransform)){hideFlags=HideFlags.HideAndDontSave};
             sink.SetActive(false);
-            q.menu=sink;q.note=sink.AddComponent<Text>();
+            q.menu=sink;q.note=sink.AddComponent<TextMeshProUGUI>();
             b.sfx=null;b.haptics=false;
             typeof(Blade).GetField("me",Local).SetValue(b,null);
             typeof(Blade).GetField("inField",Local).SetValue(b,false);
@@ -201,6 +202,16 @@ public static class GrowthProof
             Expect(!follows(3,17,1f),"tower wind baseline");
             Expect(!flow(Vector3.right) && Mathf.Approximately(charge(),.44f) &&
                    step(t) && !Held("pressing") && b.flowEvades==0,"tower staff baseline");
+            // A visitor can spar in camp while a full party is in the tower.
+            q.inForest=false;q.training=true;q.ids=new[]{1,2,3,4};q.assist=true;
+            Fresh();raise(t,true);
+            Expect(solo() && gearDamage(5,3)==7 && outgoing(100)==107 && incoming(100f,0)==90,"camp keeps solo kit during tower");
+            Expect(Hit(.21f)==1 && !b.lanceReady,"camp has its own parry window");
+            Expect(follows(3,17,1f) && Mathf.Approximately(recovery(4,false),.76f),"camp wind and bow during tower");
+            q.training=false;q.roaming=true;
+            StartStaff(.3f);
+            Expect(flow(Vector3.right) && outgoing(100)==107,"marsh keeps mobile cast during tower");
+            Debug.Log("PIER SEPARATION PASS camp kit, practice timing, marsh during tower");
             Debug.Log("[PeakProof] PASS bow interval, wind target and generation, moving staff, held dodge, lamp cadence, Tower exclusions");
             Debug.Log($"[GrowthProof] PASS {checks} checks, 320 level/armor records, reed set, solo lance and Tower");
         }

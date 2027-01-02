@@ -14,3 +14,20 @@
 *.wav binary
 *.mp3 binary
 *.ogg binary
+*.bin binary
+*.mp4 binary
+*.zip binary
+*.gz binary
+*.gif binary
+*.hdr binary
+*.ttf binary
+*.otf binary
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.tsv text eol=lf
+*.csv text eol=lf
+*.js text eol=lf
+*.txt text eol=lf
+*.cginc text eol=lf
+*.shader text eol=lf

@@ -65,7 +65,7 @@ public static partial class Places
         for(int i=0;i<2;i++){
             var sea=Bit(10+i,i==0?"涨潮 · 抬闸":"落潮 · 降闸",i==1);var sg=Glow(sea);
             float surface=i==0?-.292f:-2.53f;
-            sea.Box(0x19748a,P(0,surface-.14f,51),80,.25f,140);
+            sea.grain=Grain.Water;sea.Box(0x19748a,P(0,surface-.14f,51),80,.25f,140);sea.grain=Grain.Auto;
             for(int j=0;j<365;j++){
                 var p=P(R(-24,24),surface,R(-7,111));
                 sg.Box(j%4==0?0x8fdecf:0x549ba7,p,R(.42f,2.18f),.023f,.075f,13);
@@ -92,10 +92,25 @@ public static partial class Places
         Label(b,staffPos+Up*2.761f,"浮仓 · 等涨潮",2.25f);
         staff.Flush();pearl.Flush();
         // A second pump beside the cargo hold avoids a forced double back.
+        quest.v.capstans=new Transform[2];
         for(int j=0;j<2;j++){
             var p=j==0?P(0,0,43):P(4.6f,0,22);
             DrumStand(b,g,p);
-            Pulley(b,g,p+Up*1.32f,.61f);
+            b.Drum(0x17454b,p+Up*.014f,.583f,.542f,.143f,16);
+            b.Drum(0xc38442,p+Up*.125f,.565f,.561f,.046f,16);
+            b.Drum(0xc38442,p+Up*.668f,.504f,.478f,.047f,16);
+            for(int i=0;i<12;i++){
+                var foot=Turn(30*i);
+                b.Pipe(0x9c6c3c,p+Up*.161f+foot*.539f,p+Up*.682f+foot*.472f,.029f,.025f,6);
+                b.Stone(0xe0ac5a,p+Up*.355f+foot*.53f,.031f,.055f,.031f);
+            }
+            var yoke=p+Up*1.32f;
+            b.Box(0x124556,p+P(0,1.061f,.186f),.28f,.81f,.275f);
+            b.Pipe(0x9f6330,yoke+Z*.409f,yoke-Z*.097f,.129f,.198f,10);
+            var tr=Root(b.root,"潮轮 · "+j,yoke-Z*.196f);
+            quest.v.capstans[j]=tr;
+            var shell=new Batch(tr);var ember=Glow(shell);
+            Pulley(shell,ember,P(),.591f,0,6,true);shell.Flush();ember.Flush();
             Label(b,p+Up*2.328f,"泵轮 · 升降水",1.961f);
             Action(b,20,p,"升降水位");
         }

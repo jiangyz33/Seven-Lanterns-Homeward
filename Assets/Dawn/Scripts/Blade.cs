@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UdonSharp;
@@ -13,9 +14,50 @@ public class Blade : UdonSharpBehaviour
     public Transform hand,buckler,focusBar,cue;
     public Transform[] rack;
     public Vector3[] tips;
+    // Three reusable visual rigs, with references to the same meshes as the
+    // first-person models. Only the grip state travels over the network.
+    public Mesh[] companionModels;
+    public MeshFilter[] companionArms;
+    public Transform[] companionGuards;
+    public GameObject[] companionStrings;
+    public Transform[] companionBars;
+    public Image[] companionFill;
+    public TextMeshProUGUI[] companionStatus;
+    [HideInInspector] public bool stillEvade;
     [HideInInspector] public bool mainLeft,shieldGrip,braced;
     private bool passing;
     private float looseUntil;
+    // Grip space is local to the hand that actually picked up the hilt.
+    // Capturing both rotation and distance along the handle keeps a loose
+    // weapon in place when it is picked up palm-down or in reverse grip.
+    private Quaternion gripOffset=Quaternion.identity;
+    private float gripSlide;
+    private void DefaultGrip()
+    {
+        gripOffset=Quaternion.identity;gripSlide=0;tipValid=false;
+    }
+    public void RecenterGrip()
+    {
+        DefaultGrip();
+        passing=false;braced=false;looseUntil=0;
+        quietUntil=Time.time+.25f;
+        Pulse(true,.23f);
+        q.Toast(q.L("握姿已回中    ·    松手后换角度握住柄，可自由调整"));
+    }
+    private Vector3 HandRoot(Vector3 at,Quaternion rotation)
+    {
+        return at-rotation*Vector3.up*gripSlide;
+    }
+    private bool Regrip(Vector3 at,Quaternion controller)
+    {
+        Vector3 local=Quaternion.Inverse(hand.rotation)*(at-hand.position);
+        float slide=weapon==2||weapon==5?Mathf.Clamp(local.y,-.23f,.36f):
+            weapon==0||weapon==3?Mathf.Clamp(local.y,-.11f,.09f):0f;
+        if((local-Vector3.up*slide).sqrMagnitude>.135f*.135f)return false;
+        gripOffset=Quaternion.Inverse(controller)*hand.rotation;
+        gripSlide=slide;
+        return true;
+    }
     public Transform[] buds,arcs,bits;
     public GameObject shortSword,sprout;
     public GameObject[] gauges;
@@ -58,7 +100,7 @@ public class Blade : UdonSharpBehaviour
     private int stopped;
     private bool SoloLance()
     {
-        return weapon==5 && q.chapter!=6 && q.Count()==1 && q.playing && drawn;
+        return weapon==5 && LocalChapter()!=6 && (!q.inForest || q.Count()==1) && q.playing && drawn;
     }
     private void ChargeGuard()
     {
@@ -68,7 +110,7 @@ public class Blade : UdonSharpBehaviour
     {
         stopped=0;
         int actual=Mathf.CeilToInt(loss);
-        if(q.chapter==6 || actual<=0)return actual;
+        if(LocalChapter()==6 || actual<=0)return actual;
         int defense=q.v.GuardBonus(q.v.helm,q.v.mail);
         actual=Mathf.Max(1,actual-(actual*defense+50)/100);
         // Spend one charge on a missed defence or a broken guard. Ordinary
@@ -87,7 +129,7 @@ public class Blade : UdonSharpBehaviour
     private int outfit=-1,markIndex=-1;
     private int Sigil()
     {
-        return q.chapter==6 ? -1 : q.v.Crest(weapon);
+        return LocalChapter()==6 ? -1 : q.v.Crest(weapon);
     }
     private int Temper(int w,int action,int style)
     {
@@ -99,11 +141,11 @@ public class Blade : UdonSharpBehaviour
     // Every offensive bonus is suppressed in the Tower, even on replays.
     private int GearDamage(int w,int action)
     {
-        if(q.chapter==6)return 0;
+        if(LocalChapter()==6)return 0;
         bool counter=action==3 || action==4;
         int plus=Temper(w,action,q.v.Style(w));
         if(counter && Sigil()==4)plus+=4;
-        if(w==6 && q.Count()==1){
+        if(w==6 && (!q.inForest || q.Count()==1)){
             if(counter)plus+=7;
             if(inField && Time.time<fieldEnd)plus+=4;
         }
@@ -117,8 +159,9 @@ public class Blade : UdonSharpBehaviour
     public RectTransform dial,dialCursor;
     public RectTransform[] dialTiles;
     public Image[] dialRims;
-    public Text[] dialNames,dialHints;
-    public Text dialTitle,dialNote,dialKey;
+    public RawImage[] dialIcons;
+    public TextMeshProUGUI[] dialNames,dialHints;
+    public TextMeshProUGUI dialTitle,dialNote,dialKey;
     public Mesh[] forms,wakes,petals;
     public MeshFilter bloom,orbit,ripple;
     public MeshFilter[] pathsFX,impacts;
@@ -129,6 +172,7 @@ public class Blade : UdonSharpBehaviour
     private int[] flower={-1,-1,-1,-1};
     private float[] appears=new float[4];
     private Vector3[] landAt=new Vector3[4];
+    private float[] flashScale=new float[4];
     private Quaternion[] facingFX=new Quaternion[4];
     private bool[] chargedFX=new bool[4],solid=new bool[4];
     private int localLand,otherLand,formShown=-1;
@@ -171,11 +215,11 @@ public class Blade : UdonSharpBehaviour
     }
     private string Relic(int id)
     {
-        if(id==0 && !q.bladeReady) return "旅者短剑";
-        if(id==2 && !q.Mastered(2)) return "溪流杖";
-        if(id==4 && !q.Mastered(4)) return "练习弓";
+        if(id==0 && !q.bladeReady) return q.L("旅者短剑");
+        if(id==2 && !q.Mastered(2)) return q.L("溪流杖");
+        if(id==4 && !q.Mastered(4)) return q.L("练习弓");
         if(id<7 && q.v.Style(id)>0)return q.v.Model(id,q.v.Style(id));
-        return names[id];
+        return q.L(names[id]);
     }
     public string WeaponName()
     {
@@ -204,37 +248,37 @@ public class Blade : UdonSharpBehaviour
             }
         }
         if(id<7 && !CanDraw(id)){
-            q.Toast("前往"+gates[id]+"取得"+names[id]);CloseDial();return;
+            q.Toast(q.L("前往")+q.L(gates[id])+q.L("取得")+q.L(names[id]));CloseDial();return;
         }
         if(WeaponLocked())return;
         looseUntil=0;
-        if(vr && (id!=weapon || id==7)){braced=false;passing=false;}
+        if(vr && (id!=weapon || id==7)){braced=false;passing=false;DefaultGrip();}
         bool held=guardHeld;
         CancelInput();
         float now=Time.time;
         if(held) guardReleased=now;
         quietUntil=now+.23f;
-        if(id!=weapon && q.chapter!=6)returnAt=0;
+        if(id!=weapon && LocalChapter()!=6)returnAt=0;
         if(id==7)
         {
-            lanceReady=false;drawn=false;Sound(7);q.Toast("已收起兵器");return;
+            lanceReady=false;drawn=false;Sound(7);q.Toast(q.L("已收起兵器"));return;
         }
         if(id!=weapon) { lanceReady=false;combo=0; comboExpires=0; riposteTo=0; attackAt=-10;catchAt=0; }
         weapon=id;
         if(!vr)drawn=true;
         model=-1;tipValid=false;summonTime=now;
         Sound(9);Pulse(true,.14f);
-        if(vr && !drawn){q.Toast(WeaponName()+"    ·    任一手按住握把键取用");return;}
+        if(vr && !drawn){q.Toast(WeaponName()+q.L("    ·    任一手按住握把键取用"));return;}
         if(Utilities.IsValid(me)){
             var h=me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
             Launch(8,h.position+h.rotation*new Vector3((vr?mainLeft:leftHanded)?-.29f:.29f,-.19f,.62f),h.rotation*Vector3.forward,false);
         }
-        q.Toast(WeaponName()+"   ·   "+paths[id]+"   /   长按 "+arts[id]);
+        q.Toast(WeaponName()+"   ·   "+q.L(paths[id])+q.L("   /   长按 ")+q.L(arts[id]));
     }
     private bool WeaponLocked()
     {
         if(Time.time>=brokenTo) return false;
-        CloseDial();q.Toast("破防中 · 稍后再换");return true;
+        CloseDial();q.Toast(q.L("破防中 · 稍后再换"));return true;
     }
     private void ToggleWeapon(){Pick(drawn?87:80+weapon);}
     private void OpenDial(bool releaseToPick)
@@ -248,7 +292,8 @@ public class Blade : UdonSharpBehaviour
         for(int i=0;i<8;i++){
             bool usable=i==7 || CanDraw(i);
             dialNames[i].text=Relic(i);
-            dialHints[i].text=!usable?"未得":(i==weapon && drawn?"在手":(vr?"◇":keys[i]));
+            dialIcons[i].color=usable?Color.white:new Color(.56f,.64f,.68f,.65f);
+            dialHints[i].text=!usable?q.L("未得"):(i==weapon && drawn?q.L("在手"):(vr?"◇":keys[i]));
             dialNames[i].color=usable?new Color(1f,.94f,.75f):new Color(.49f,.58f,.55f);
         }
         hover=-2;
@@ -291,20 +336,20 @@ public class Blade : UdonSharpBehaviour
             if(j==n)c=new Color(1f,.87f,.44f);
             dialRims[j].color=c;
         }
-        dialTitle.text=n<0?"七 灯 盘":Relic(n);
-        string accept=releasePick?(vr?"摇杆回中选取":"松开选取"):(vr?"扣扳机选取":"点击选取");
+        dialTitle.text=n<0?q.L("七 灯 盘"):Relic(n);
+        string accept=releasePick?(vr?q.L("摇杆回中选取"):q.L("松开选取")):(vr?q.L("扣扳机选取"):q.L("点击选取"));
         if(n<0){
-            dialNote.text=vr?"主手指向兵器\n"+accept:"视线对准兵器\n"+accept;
-            dialKey.text=releasePick?(vr?"指向中心回杆取消":"居中松开取消"):"点击中心关闭";
+            dialNote.text=vr?q.L("主手指向兵器\n")+accept:q.L("视线对准兵器\n")+accept;
+            dialKey.text=releasePick?(vr?q.L("指向中心回杆取消"):q.L("居中松开取消")):q.L("点击中心关闭");
         }
         else if(n==7){
-            dialNote.text="兵器归鞘\n保留当前选择"; dialKey.text=accept;
+            dialNote.text=q.L("兵器归鞘\n保留当前选择"); dialKey.text=accept;
         }
         else if(!CanDraw(n)){
-            dialNote.text=paths[n]+"\n前往"+gates[n]+"取得";dialKey.text="尚未解锁";
+            dialNote.text=q.L(paths[n])+q.L("\n前往")+q.L(gates[n])+(q.lang==0?"取得":"");dialKey.text=q.L("尚未解锁");
         }
         else{
-            dialNote.text=paths[n]+"\n"+(n==0&&!q.bladeReady?"拔出芽纹剑解锁技能":arts[n]+"  ·  "+costs[n]+" 专注");
+            dialNote.text=q.L(paths[n])+"\n"+(n==0&&!q.bladeReady?q.L("拔出芽纹剑解锁技能"):q.L(arts[n])+"  ·  "+costs[n]+q.L(" 专注"));
             dialKey.text=accept;
         }
     }
@@ -357,7 +402,7 @@ public class Blade : UdonSharpBehaviour
             if(left==mainLeft || shieldGrip || braced || passing)return;
             Vector3 separation=at-other;
             passing=separation.sqrMagnitude<.16f*.16f;
-            braced=!passing && OnShaft(Quaternion.Inverse(otherRotation)*separation);
+            braced=!passing && OnShaft(Quaternion.Inverse(otherRotation*gripOffset)*separation+Vector3.up*gripSlide);
             shieldGrip=!passing && !braced;
             tipValid=false;Pulse(false,.16f);
             return;
@@ -365,6 +410,9 @@ public class Blade : UdonSharpBehaviour
         if(shieldGrip && left!=mainLeft)return;
         mainLeft=left;
         int offered=StandWeapon(at);
+        bool caught=offered<0 && Time.time<looseUntil && hand.gameObject.activeInHierarchy && Regrip(at,Pose(true).rotation);
+        if(!caught)DefaultGrip();
+        else q.Toast(q.L("已按当前角度握住    ·    行囊左侧可回中"));
         if(offered>=0 && offered!=weapon && Time.time>=brokenTo)
         {
             drawn=true;Pick(80+offered);
@@ -392,7 +440,10 @@ public class Blade : UdonSharpBehaviour
         if(guardHeld && (!shieldGrip || transfer))Guard(false);
         if(transfer && !q.dead && !selecting && !q.menu.activeSelf)
         {
-            mainLeft=!left;quietUntil=now+.22f;Pulse(true,.19f);return;
+            mainLeft=!left;
+            var receiver=Pose(true);
+            if(!Regrip(receiver.position,receiver.rotation))DefaultGrip();
+            quietUntil=now+.22f;Pulse(true,.19f);return;
         }
         drawn=false;lanceReady=false;
         looseUntil=visible && !q.dead && !selecting && !q.menu.activeSelf?now+1.25f:0f;
@@ -489,7 +540,7 @@ public class Blade : UdonSharpBehaviour
         float now=Time.time;
         hp=Mathf.Max(1,Mathf.Ceil(q.maxHp*Mathf.Clamp01(fraction)));
         lanceReady=false;stopped=0;
-        if(q.chapter!=6)returnAt=0;
+        if(LocalChapter()!=6)returnAt=0;
         previousArrow=-10f;
         if (fraction>=1f){
             bottles=2;lanceSaves=0;lanceSaved=0;
@@ -506,15 +557,15 @@ public class Blade : UdonSharpBehaviour
     {
         float now=Time.time;
         if (!q.playing || q.dead || hp<=0 || now<healAt) return;
-        if (q.training) {q.Toast("演练不消耗药瓶");return;}
-        if (hp>=q.maxHp){q.Toast("生命已满");return;}
-        if (bottles<=0){q.Toast("药瓶已空，前往圣所补充");return;}
+        if (q.training) {q.Toast(q.L("演练不消耗药瓶"));return;}
+        if (hp>=q.maxHp){q.Toast(q.L("生命已满"));return;}
+        if (bottles<=0){q.Toast(q.L("药瓶已空，前往圣所补充"));return;}
         bottles--;
         hp=Mathf.Min(q.maxHp,hp+q.maxHp*.4f+(Sigil()==0?8f:0f));
         healAt=now+.8f;
         Sound(12);Pulse(false,.19f);
         if(Utilities.IsValid(me)) Launch(9,me.GetPosition()+Vector3.up*.3f,Vector3.up,false);
-        q.Toast("饮下药露 · 余 "+bottles+" 瓶");
+        q.Toast(q.L("饮下药露 · 余 ")+bottles+q.L(" 瓶"));
     }
 
     // Only body movement during this press counts. Hand tremor, aiming and
@@ -522,11 +573,11 @@ public class Blade : UdonSharpBehaviour
     private bool FlowingCast(Vector3 here)
     {
         Vector3 delta=here-castStart;
-        return weapon==2 && q.chapter!=6 && delta.x*delta.x+delta.z*delta.z>=.04f;
+        return weapon==2 && LocalChapter()!=6 && delta.x*delta.x+delta.z*delta.z>=.04f;
     }
     private float ChargeTime()
     {
-        if(weapon!=2 || q.chapter==6)return charges[weapon];
+        if(weapon!=2 || LocalChapter()==6)return charges[weapon];
         if(!flowing && FlowingCast(me.GetPosition()))flowing=true;
         return flowing?.34f:charges[2];
     }
@@ -544,10 +595,15 @@ public class Blade : UdonSharpBehaviour
         {
             if (now-lastPress<.045f) return;
             lastPress=now;pressing=false;charged=false;queued=false;
-            if(q.Use(a.position,dir,false))return;
+            if(vr && drawn && !q.menu.activeSelf)
+            {
+                PointAt(a);
+                if(q.Use(pointFrom,pointDir,false))return;
+            }
+            else if(q.Use(a.position,dir,false))return;
             if(q.menu.activeSelf || q.dead || hp<=0) return;
             if(!drawn){
-                if(vr)q.Toast("按住任一手握把键取用"+WeaponName()+"    ·    扣扳机攻击");
+                if(vr)q.Toast(q.L("按住任一手握把键取用")+WeaponName()+q.L("    ·    扣扳机攻击"));
                 else if(q.playing)Pick(80+weapon);
                 return;
             }
@@ -555,7 +611,7 @@ public class Blade : UdonSharpBehaviour
             // button or desktop H, even when seated with both hands together.
             heldUse=true;
             pressing=true;pressTime=now;flowing=false;
-            if(weapon==2 && q.chapter!=6)castStart=me.GetPosition();
+            if(weapon==2 && LocalChapter()!=6)castStart=me.GetPosition();
         }
         else if (pressing)
         {
@@ -581,6 +637,16 @@ public class Blade : UdonSharpBehaviour
     public override void InputUse(bool value,UdonInputEventArgs args)
     {
         if (!Utilities.IsValid(me)) return;
+        if(vr && q.menu.activeSelf)
+        {
+            if(value)
+            {
+                q.menuLeft=args.handType==HandType.LEFT;
+                var pointerHand=Pose(q.menuLeft==mainLeft);
+                q.Use(pointerHand.position,pointerHand.rotation*Vector3.forward,false);
+            }
+            return;
+        }
         if (!vr || (args.handType==HandType.LEFT)==mainLeft) MainPress(value);
         else if(q.menu.activeSelf || selecting)return;
         else if(q.playing && (drawn || shieldGrip || guardHeld))Guard(value);
@@ -592,6 +658,15 @@ public class Blade : UdonSharpBehaviour
     public override void InputJump(bool value,UdonInputEventArgs args)
     {
         if(value) Evade();
+    }
+    private float stepX,stepZ;
+    public override void InputMoveHorizontal(float value,UdonInputEventArgs args)
+    {
+        stepX=value;
+    }
+    public override void InputMoveVertical(float value,UdonInputEventArgs args)
+    {
+        stepZ=value;
     }
     public override void InputDrop(bool value,UdonInputEventArgs args)
     {
@@ -620,7 +695,7 @@ public class Blade : UdonSharpBehaviour
     private void Raise(float now,bool precise)
     {
         blocking=true;guardFrom=now;guardTo=now+3600f;
-        parryTo=precise?now+(q.assist ? .26f:.16f):now-1f;
+        parryTo=precise?now+((q.inForest && q.assist) ? .26f:.16f):now-1f;
     }
     private void Lower(float now)
     {
@@ -633,7 +708,7 @@ public class Blade : UdonSharpBehaviour
         if(steps==2)stepReset=now+1.7f;
         steps--;evadeAt=now;queued=false;
         // A dodge can carry a held staff cast, never a queued release.
-        if(weapon==2 && q.chapter!=6 && pressing && holdingKey && now-pressTime<5f)
+        if(weapon==2 && LocalChapter()!=6 && pressing && holdingKey && now-pressTime<5f)
             flowEvades++;
         else pressing=false;
         return true;
@@ -648,13 +723,95 @@ public class Blade : UdonSharpBehaviour
     {
         if (q.menu.activeSelf || selecting || !q.playing || q.dead || hp<=0 || !Utilities.IsValid(me)) return;
         if(!SpendStep(Time.time)){
-            if(steps==0 && q.training)q.Toast("闪避次数用完了    ·    等蓝灯恢复");
+            if(steps==0 && q.training)q.Toast(q.L("闪避次数用完了    ·    等蓝灯恢复"));
             return;
         }
         Vector3 p=me.GetPosition()+Vector3.up*.27f;
+        BeginStepMotion();
         Launch(7,p,Vector3.up,false);q.Flash(7,p,Vector3.up);
         Pulse(false,.11f);Sound(7);
-        if(q.training)q.Toast("化影    ·    剩余 "+steps+" 次    /    原地避开一击");
+        if(q.training)q.Toast(q.L("化影    ·    剩余 ")+steps+q.L(" 次    /    ")+(stepping?q.L("滑步避开一击"):q.L("原地避开一击")));
+    }
+
+    // Movement is optional and independent from the original timed defense.
+    // A stationary step still spends the same pip and keeps the same hit window.
+    private bool stepping;
+    private Vector3 stepStart,stepDirection;
+    private float stepDistance,stepAge;
+    private int stepChapter;
+    private const float SlideTime=.24f;
+    private Vector3 StepOffset(float x,float z,float yaw,bool battle)
+    {
+        var input=new Vector3(x,0,z);
+        bool directed=input.sqrMagnitude>=.04f;
+        if(!directed && !battle)return Vector3.zero;
+        return Quaternion.Euler(0,yaw,0)*(directed?input.normalized*.92f:Vector3.back*.54f);
+    }
+    private bool Footing(Vector3 p)
+    {
+        RaycastHit floor;
+        return Physics.Raycast(p+Vector3.up*.21f,Vector3.down,out floor,.39f,1,
+            QueryTriggerInteraction.Ignore) && floor.normal.y>.8f;
+    }
+    private bool StepPath(Vector3 start,Vector3 direction,float distance)
+    {
+        // Exclude interaction triggers and require continuous support to the
+        // far edge of the landing footprint, not just under the player's origin.
+        Vector3 bottom=start+Vector3.up*.34f,top=start+Vector3.up*1.54f;
+        if(Physics.CapsuleCast(bottom,top,.245f,direction,distance+.04f,1,
+            QueryTriggerInteraction.Ignore))return false;
+        Vector3 delta=direction*distance;
+        if(Physics.CheckCapsule(bottom+delta,top+delta,.245f,1,QueryTriggerInteraction.Ignore))return false;
+        for(int j=1;j<=5;j++)if(!Footing(start+delta*(j*.2f)))return false;
+        Vector3 side=Vector3.Cross(Vector3.up,direction)*.17f;
+        Vector3 edge=start+delta+direction*.18f;
+        return Footing(edge) && Footing(edge+side) && Footing(edge-side);
+    }
+    private void BeginStepMotion()
+    {
+        if(stillEvade || LocalChapter()==6 || q.lesson>0 || !me.IsPlayerGrounded())return;
+        Vector3 offset=StepOffset(stepX,stepZ,me.GetRotation().eulerAngles.y,q.inForest&&q.fight||q.atNight);
+        if(offset.sqrMagnitude<.01f)return;
+        stepStart=me.GetPosition();
+        stepDirection=offset.normalized;
+        stepDistance=offset.magnitude;
+        // A doorway can have continuous flooring across a travel boundary.
+        // Crossing it would teleport the player during the dodge.
+        if(q.fight && q.inForest){
+            Vector3 landing=stepStart+offset;
+            if(LocalChapter()==1 && landing.z<103.18f)return;
+            if(LocalChapter()>1 && (landing.z<77.18f || landing.z>103.82f ||
+                Mathf.Abs(landing.x-(LocalChapter()-1)*180f)>12.82f))return;
+        }
+        if(!StepPath(stepStart,stepDirection,stepDistance))return;
+        stepChapter=LocalChapter();stepAge=0;stepping=true;
+    }
+    private void FixedUpdate()
+    {
+        if(!stepping)return;
+        if(!Utilities.IsValid(me)){stepping=false;return;}
+        Vector3 pos=me.GetPosition(),diff=pos-stepStart;
+        // The shrine and chapter transports own the player's velocity from here.
+        if(stepChapter!=LocalChapter() || diff.sqrMagnitude>1.8f || Mathf.Abs(diff.y)>.25f)
+        {
+            stepping=false;return;
+        }
+        float dt=Time.fixedDeltaTime;
+        float remaining=stepDistance-Vector3.Dot(diff,stepDirection);
+        bool stop=stepAge>=SlideTime || remaining<=.005f || !q.playing || q.dead ||
+            hp<=0 || q.menu.activeSelf || selecting || stillEvade || q.lesson>0;
+        Vector3 vel=me.GetVelocity();
+        // SetVelocity clears the grounded flag, so recheck the floor directly.
+        if(stop || !Footing(pos+stepDirection*.24f))
+        {
+            stepping=false;
+            me.SetVelocity(Vector3.up*Mathf.Min(0,vel.y));return;
+        }
+        float before=Mathf.SmoothStep(0,stepDistance,stepAge/SlideTime);
+        stepAge+=dt;
+        float after=Mathf.SmoothStep(0,stepDistance,stepAge/SlideTime);
+        float speed=Mathf.Min(after-before,remaining)/dt;
+        me.SetVelocity(stepDirection*speed+Vector3.down*.16f);
     }
 
     // Only show a short acknowledgement for an accepted action. Do not
@@ -662,9 +819,9 @@ public class Blade : UdonSharpBehaviour
     public string DefenseCue()
     {
         float now=Time.time;
-        if(now<brokenTo)return "<color=#FFBCA5>破防   ·   暂时不能格挡</color>";
-        if(now<evadeAt+.42f)return "化影    ·    剩余 "+steps+" / 2";
-        if(blocking && now<guardFrom+.64f)return "格挡中    ·    盾势 "+Mathf.CeilToInt(shield);
+        if(now<brokenTo)return q.L("<color=#FFBCA5>破防   ·   暂时不能格挡</color>");
+        if(now<evadeAt+.42f)return q.L("化影    ·    剩余 ")+steps+" / 2";
+        if(blocking && now<guardFrom+.64f)return q.L("格挡中    ·    盾势 ")+Mathf.CeilToInt(shield);
         return "";
     }
 
@@ -679,7 +836,7 @@ public class Blade : UdonSharpBehaviour
         if(lastSpentStep!=evadeAt && hit>=evadeAt+.04f && hit<=evadeAt+.30f)
         {
             lastSpentStep=evadeAt;
-            if(hit<=evadeAt+(q.assist ? .24f : .16f))
+            if(hit<=evadeAt+((q.inForest && q.assist) ? .24f : .16f))
             {
                 focus=Mathf.Min(100f,focus+(Sigil()==1?15f:10f));
                 ChargeGuard();
@@ -688,7 +845,7 @@ public class Blade : UdonSharpBehaviour
             }
             return 3;
         }
-        float loss=damage*(q.assist ? .7f : 1f);
+        float loss=damage*((q.inForest && q.assist) ? .7f : 1f);
         int result=0;
         if(!unblockable && front && hit>=guardFrom && hit<=guardTo && hit>=brokenTo)
         {
@@ -732,11 +889,11 @@ public class Blade : UdonSharpBehaviour
         if(q.lesson>0)q.LessonDefense(result);
         if(result==4)
         {
-            Sound(8); Pulse(true,.18f); q.Toast(lanceReady?"极限闪避    ·    雷护已就绪":"极限闪避 · 出剑追斩");
+            Sound(8); Pulse(true,.18f); q.Toast(lanceReady?q.L("极限闪避    ·    雷护已就绪"):q.L("极限闪避 · 出剑追斩"));
             Launch(4,head.position+look*.88f-Vector3.up*.43f,look,false);
             return 4;
         }
-        if(result==3){q.Toast("闪过");return 3;}
+        if(result==3){q.Toast(q.L("闪过"));return 3;}
         if(result>0)
         {
             blockAt=now;
@@ -747,23 +904,24 @@ public class Blade : UdonSharpBehaviour
                 Sound(6);Pulse(false,.54f);Pulse(true,.19f);
                 Contact(7,contact,look,.042f,true,false);
                 Launch(6,contact,look,false);q.Flash(6,contact,look);
-                q.Toast(lanceReady?"精准招架    ·    雷护已就绪":"精准招架 · 出剑反斩");return 2;
+                q.Toast(lanceReady?q.L("精准招架    ·    雷护已就绪"):q.L("精准招架 · 出剑反斩"));return 2;
             }
             if(result==6)
             {
-                Sound(5);q.Toast("盾势耗尽 · 暂时破防");
+                Sound(5);q.Toast(q.L("盾势耗尽 · 暂时破防"));
             }
             else
             {
                 Sound(4);
                 if(q.training)
                 {
-                    int early=Mathf.Max(0,Mathf.RoundToInt((hit-guardFrom-(q.assist ? .26f : .16f))*1000f));
-                    q.Toast(early>0?"格挡 · 早了约 "+early+" 毫秒":"格挡 · 等铜铃再举盾");
+                    int early=Mathf.Max(0,Mathf.RoundToInt((hit-guardFrom-((q.inForest && q.assist) ? .26f : .16f))*1000f));
+                    q.Toast(early>0?q.L("格挡 · 早了约 ")+early+q.L(" 毫秒"):q.L("格挡 · 等铜铃再举盾"));
                 }
-                else q.Toast("格挡");
+                else q.Toast(q.L("格挡"));
             }
             Pulse(false,.28f);
+            Spray(guardDust,contact,look,result==6?15:8);
             Launch(8,contact,look,false);
         }
         else
@@ -771,10 +929,10 @@ public class Blade : UdonSharpBehaviour
             Sound(11); Pulse(false,.37f);
             Launch(10,head.position+look*.74f-Vector3.up*.35f,look,false);
             if(q.training || unblockable)
-                q.Toast(unblockable?"震地不可挡 · 走开或闪避":"迎向鹿角，碰盾前按下防御");
+                q.Toast(unblockable?q.L("震地不可挡 · 走开或闪避"):q.L("迎向鹿角，碰盾前按下防御"));
         }
         if(stopped>0 && !q.training && hp>0){
-            q.Toast("雷护    ·    抵消 "+stopped+" 点伤害"+(result==6?"    /    破防":""));
+            q.Toast(q.L("雷护    ·    抵消 ")+stopped+q.L(" 点伤害")+(result==6?q.L("    /    破防"):""));
             Sound(8);Pulse(false,.2f);
             Contact(5,head.position+look*.79f-Vector3.up*.27f,look,.03f,true,false);
         }
@@ -803,6 +961,10 @@ public class Blade : UdonSharpBehaviour
         return value;
     }
 
+    public float ContactTime(int weaponId,bool high)
+    {
+        return Flight(weaponId,Vector3.Distance(q.impact,hand.position),high);
+    }
     private float Flight(int id,float length,bool high)
     {
         if(id==0)return high?.112f:.073f;
@@ -826,6 +988,86 @@ public class Blade : UdonSharpBehaviour
         float phase=elapsed/span;
         return Mathf.Sin(phase*6.283185f)*(1f-phase)*(1f-phase)*1.64f;
     }
+    public MeshFilter[] slashFilters;
+    public Mesh[] slashForms,styleSeals,styleCharges,styleTrails;
+    // The shared grip packet already identifies the exact reward model.
+    // Pick a mesh when a pooled channel starts, never while it is in flight.
+    private int RewardVisual(bool other)
+    {
+        if(!other)return outfit>=0 && outfit/3==weapon ? outfit%3 : -1;
+        if(q.lightFX)return -1;
+        var sender=VRC.SDK3.UdonNetworkCalling.NetworkCalling.CallingPlayer;
+        if(!Utilities.IsValid(sender))return -1;
+        for(int j=0;j<3;j++)if(peers[j]==sender && peerUntil[j]>Time.time)
+        {
+            int socket=(peerLooks[j]&31)-1;
+            return socket>=7 && socket<28 ? (socket-7)%3 : -1;
+        }
+        return -1;
+    }
+    // Local, finite Shuriken pools. The existing shot and impact events
+    // choose the socket, visual family and exact contact frame for all peers.
+    public ParticleSystem[] kindling,scatter,imprint,motes;
+    private float[] nextMote=new float[2];
+    public ParticleSystem evadeWind,guardDust,wardStars,breakSeal;
+
+    private void Spray(ParticleSystem ps,Vector3 point,Vector3 axis,int count)
+    {
+        if(q.lightFX || !Utilities.IsValid(ps))return;
+        Quaternion rot=Quaternion.identity;
+        if(axis.sqrMagnitude>.00001f)
+        {
+            axis=axis.normalized;
+            rot=Quaternion.LookRotation(axis,Mathf.Abs(axis.y)>.96f?Vector3.forward:Vector3.up);
+        }
+        ps.transform.SetPositionAndRotation(point,rot);
+        ps.Emit(count);
+    }
+    public ParticleSystem[] aftershock;
+    public ParticleSystem dissolve;
+    // Cosmetic and local. Crown and GroveFoe already time their recoil
+    // from the synchronized hit. Do not broadcast another combat event.
+    public void Echo(Vector3 at,int route,int count,bool fallen)
+    {
+        if(q.lightFX || aftershock==null || aftershock.Length<7)return;
+        if(route<1 || route>7)route=7;
+        Spray(aftershock[route-1],at,Vector3.up,count);
+        if(fallen)Spray(dissolve,at,Vector3.up,count>20?12:5);
+    }
+    private void SparkContact(int id,int slot,bool high,bool peer)
+    {
+        if(q.lightFX||id<0||id>7)return;
+        int count=id==7?22:high?15:8;
+        if(peer)count=id==7?9:high?7:4;
+        Vector3 normal=facingFX[slot]*Vector3.forward;
+        Vector3 point=landAt[slot];
+        Vector3 surface=id==7?point:point-normal*.098f;
+        Spray(scatter[id],surface,normal,count);
+        if(!peer||high)Spray(imprint[id],surface,normal,1);
+    }
+    // The damage query supplies a centre, sometimes deep inside a large
+    // guardian. Move only the visible spark plane to the incoming surface.
+    // This is recalculated from existing data for a remote strike too.
+    private float ShellDepth(Vector3 point)
+    {
+        if(q.atNight || q.training || q.lesson>0)return 0;
+        int c=LocalChapter();
+        if(c==1 && !q.atSea && (point-q.foes[6].Center()).sqrMagnitude<.1225f)
+        {
+            // The open lamp recedes with the stag's shoulders after a rush.
+            // Only move the sparks. Keep the network hit point at Center().
+            if(q.foes[6].Broken())return Mathf.Clamp(Vector3.Distance(q.foes[6].heart.position,point)+.156f,.53f,1.218f);
+            return 1.218f;
+        }
+        if(!q.atSea || c<2 || c>7 || (point-q.v.foes[3].Center()).sqrMagnitude>.1225f)return 0;
+        // Distance to the decorated mask or breastplate, in world metres.
+        if(c==2)return 1.028f;
+        if(c==3)return .962f;
+        if(c==4)return 1.412f;
+        if(c==5)return .574f;
+        if(c==6)return .889f;
+        return .645f;
+    }
     private void Contact(int id,Vector3 point,Vector3 dir,float delay,bool high,bool other)
     {
         if(other && q.lightFX)return;
@@ -836,11 +1078,29 @@ public class Blade : UdonSharpBehaviour
         else dir=dir.normalized;
         var f=impacts[slot];
         if(f.gameObject.activeSelf)f.gameObject.SetActive(false);
-        f.sharedMesh=petals[id];
+        int style=id<7 && !q.lightFX?RewardVisual(other):-1;
+        f.sharedMesh=style<0?petals[id]:styleSeals[style];
         flower[slot]=id;chargedFX[slot]=high;
         appears[slot]=Time.time+delay;
         float setback=Mathf.Min(.49f,Vector3.Distance(point,hand.position)*.17f);
-        landAt[slot]=point-dir*(id==7 ? 0:setback);
+        float shell=id!=7?ShellDepth(point):0;
+        flashScale[slot]=1f;
+        if(shell>0)
+        {
+            Vector3 toSurface=dir;
+            if(!other && Utilities.IsValid(me))
+            {
+                Vector3 incoming=point-me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+                float gap=incoming.magnitude;
+                if(gap>.001f)toSurface=incoming/gap;
+                // Do not bring the burst past the player's eyes at contact range.
+                shell=Mathf.Min(shell,Mathf.Max(0,gap-.817f));
+                flashScale[slot]=Mathf.Clamp((gap-shell)*.49f,.38f,1);
+            }
+            landAt[slot]=point-toSurface*shell;
+            dir=toSurface;
+        }
+        else landAt[slot]=point-dir*(id==7 ? 0:setback);
         facingFX[slot]=Quaternion.LookRotation(dir,Mathf.Abs(dir.y)>.96f?Vector3.right:Vector3.up);
     }
     private void ContactFrame(int slot,float now)
@@ -859,6 +1119,7 @@ public class Blade : UdonSharpBehaviour
         if(!f.gameObject.activeSelf)
         {
             f.gameObject.SetActive(true);
+            SparkContact(id,slot,high,foreign);
             if(!foreign && id!=7)
             {
                 knockAt=now;knock=high ? 1f:.67f;
@@ -878,7 +1139,7 @@ public class Blade : UdonSharpBehaviour
         Vector3 drift=Vector3.up*((id==3?.66f:.26f)*fly-(id==3?.82f:.29f)*t*t);
         if(id==7)drift=Vector3.zero;
         if(id==6)drift=Vector3.up*fly*.41f;
-        float extent=power*expansion;
+        float extent=power*expansion*flashScale[slot];
         tr.SetPositionAndRotation(landAt[slot]+drift,facingFX[slot]*Quaternion.AngleAxis(twist*fly,Vector3.forward));
         tr.localScale=new Vector3(extent,extent,extent*(.43f+fly));
     }
@@ -887,12 +1148,12 @@ public class Blade : UdonSharpBehaviour
     // ranged attack carries the selected point to every player for rendering.
     private float RecoveryTime(int w,bool skill)
     {
-        if(w==4 && !skill && q.chapter!=6)return .76f;
+        if(w==4 && !skill && LocalChapter()!=6)return .76f;
         return recovery[w]+(skill?.20f:0f);
     }
     private int ArrowFalloff(int action,float now)
     {
-        return q.chapter!=6 && action<=2 && now-previousArrow<1.5f?2:0;
+        return LocalChapter()!=6 && action<=2 && now-previousArrow<1.5f?2:0;
     }
     private bool AlongHandle()
     {
@@ -915,8 +1176,9 @@ public class Blade : UdonSharpBehaviour
     }
     private Quaternion WeaponRotation(VRCPlayerApi.TrackingData grip)
     {
-        if(!braced)return grip.rotation;
-        return Steer(grip.rotation,Pose(false).position-grip.position);
+        Quaternion held=grip.rotation*gripOffset;
+        if(!braced)return held;
+        return Steer(held,Pose(false).position-grip.position);
     }
     private Vector3 CastAxis(Quaternion rotation)
     {
@@ -931,6 +1193,16 @@ public class Blade : UdonSharpBehaviour
     private Vector3 SightOrigin(Vector3 grip,Vector3 tip,Vector3 dir)
     {
         return tip-dir*Vector3.Dot(tip-grip,dir);
+    }
+    // Keep the hover cursor, trigger press and the eventual slash on the
+    // same socket, including off-axis bow grips and two-handed staff poses.
+    [HideInInspector] public Vector3 pointFrom,pointDir;
+    public void PointAt(VRCPlayerApi.TrackingData grip)
+    {
+        if(model!=weapon)Mount(weapon==0?q.bladeReady:q.Mastered(weapon));
+        Quaternion turn=WeaponRotation(grip);
+        pointDir=CastAxis(turn);
+        pointFrom=SightOrigin(grip.position,TipAt(HandRoot(grip.position,turn),turn),pointDir);
     }
     private void Attack(Vector3 origin, Vector3 dir,bool skill)
     {
@@ -947,7 +1219,7 @@ public class Blade : UdonSharpBehaviour
             var grip=Pose(true);
             Quaternion turn=WeaponRotation(grip);
             dir=CastAxis(turn);
-            socket=TipAt(grip.position,turn);
+            socket=TipAt(HandRoot(grip.position,turn),turn);
             origin=SightOrigin(grip.position,socket,dir);
         }
         bool vine=q.Use(origin,dir,true);
@@ -955,16 +1227,16 @@ public class Blade : UdonSharpBehaviour
         if(skill && !vine && focus<costs[w] && !q.training)
         {
             if(!charged)Sound(34);
-            q.Toast(arts[w]+"需要 "+costs[w]+" 专注");return;
+            q.Toast(q.L(arts[w])+q.L("需要 ")+costs[w]+q.L(" 专注"));return;
         }
         move=NextMove(now,skill);
         int dmg=Damage(w,move,w==0?q.bladeReady:upgraded)+GearDamage(w,move);
-        if(w==4 && !vine && q.chapter!=6)
+        if(w==4 && !vine && LocalChapter()!=6)
         {
             dmg-=ArrowFalloff(move,now);
             previousArrow=now;
         }
-        if(w==2 && skill && !vine && flowing && q.chapter!=6)flowCasts++;
+        if(w==2 && skill && !vine && flowing && LocalChapter()!=6)flowCasts++;
         int stagger=move==5?crush[w]:pressure[w];
         if(move==2&&w==0)stagger=15;
         if(move==3)stagger+=16;
@@ -983,10 +1255,11 @@ public class Blade : UdonSharpBehaviour
         if(w==6 && skill && !vine)
         {
             Vector3 p=me.GetPosition()+Vector3.up*.08f;
-            bool lasting=q.chapter!=6 && q.v.Style(6)==2;
+            bool lasting=LocalChapter()!=6 && q.v.Style(6)==2;
             Field(p,lasting);q.Flash(lasting?46:45,p,Vector3.up);
+            if(!q.roaming && !q.training && !q.fight && LocalChapter()!=6)q.watch.Lantern(p);
             Sound(12);Pulse(false,.36f);
-            q.Toast((lasting?"七秒光域":"五秒光域")+"  ·  下一击减半"+(q.Count()==1&&q.chapter!=6?"  /  独行灯火 +4":""));
+            q.Toast((lasting?q.L("七秒光域"):q.L("五秒光域"))+q.L("  ·  下一击减半")+((!q.inForest || q.Count()==1)&&LocalChapter()!=6?q.L("  /  独行灯火 +4"):""));
             return;
         }
         bool hit=vine || (q.playing && q.Strike(origin,dir,dmg,stagger,move));
@@ -1038,7 +1311,7 @@ public class Blade : UdonSharpBehaviour
             Sound(13+w);
             if(w==1)
             {
-                if(q.chapter!=6)windThrows++;
+                if(LocalChapter()!=6)windThrows++;
                 windAnchor=end;windHeld=skill;returnAt=now+(skill?1.26f:.44f);
                 nextAttack=Mathf.Max(nextAttack, returnAt+.29f);
             }
@@ -1055,7 +1328,7 @@ public class Blade : UdonSharpBehaviour
         bool hit=d.sqrMagnitude>.001f && q.playing &&
             q.Strike(windAnchor,d.normalized,windHeld?18:11,windHeld?13:6,6);
         if(hit){
-            if(q.chapter!=6)windReturns++;
+            if(LocalChapter()!=6)windReturns++;
             float frac=Mathf.Clamp01(Vector3.Distance(q.impact,windAnchor)/d.magnitude);
             Contact(1,q.impact,-d,frac*.36f,windHeld,false);
         }
@@ -1068,6 +1341,7 @@ public class Blade : UdonSharpBehaviour
         float now=Time.time;
         if(fieldEnd<=now)fieldSpent=false;
         fieldCenter=p;fieldEnd=now+(lasting?7f:5f);fieldAt=now;
+        Spray(wardStars,p,Vector3.up,28);
         wardRing.SetPositionAndRotation(p,Quaternion.Euler(90,0,0));
         wardRing.localScale=Vector3.one*3.2f;
         wardRing.gameObject.SetActive(true);
@@ -1082,11 +1356,15 @@ public class Blade : UdonSharpBehaviour
         if(remote){slot=2+foreignShot;foreignShot=1-foreignShot;}
         else localShot=1-localShot;
         ClearBolt(slot);
+        if(slot<2)nextMote[slot]=.017f;
         volley[slot]=code;launchAt[slot]=from;trajectory[slot]=delta;fired[slot]=Time.time;
         int id=code==20?1:1+(code-8)/2;
+        if(code!=20 && !q.lightFX)
+            Spray(kindling[id],from,axis.sqrMagnitude>.001f?axis:delta,remote?1:(code%2==1?4:2));
         departure[slot]=id==3?Vector3.zero:axis;
         solid[slot]=hit;
-        pathsFX[slot].sharedMesh=wakes[id-1];
+        int style=q.lightFX?-1:RewardVisual(remote);
+        pathsFX[slot].sharedMesh=style<0?wakes[id-1]:styleTrails[style];
         var shot=shots[slot*6+id-1];
         shot.position=from;shot.gameObject.SetActive(true);
         DrawBolt(slot,0f);
@@ -1196,6 +1474,14 @@ public class Blade : UdonSharpBehaviour
             }
             else shot.localScale=Vector3.one*size;
             shot.SetPositionAndRotation(p,rot);
+            // Only the owner's projectile leaves this faint trail. The point
+            // is on the existing curve, including the wind blade return.
+            if(slot<2 && !q.lightFX && age>=nextMote[slot] && (hanging || k<1f))
+            {
+                nextMote[slot]=age+(hanging?.091f:skill?.027f:.041f);
+                int hue=id==3||id==6?1:id==4||id==5?2:0;
+                Spray(motes[hue],id==5?launchAt[slot]+k*delta:p,Vector3.zero,hanging?1:2);
+            }
         }
         else if(shot.gameObject.activeSelf)shot.gameObject.SetActive(false);
         if(k<1 || hanging)return;
@@ -1240,7 +1526,7 @@ public class Blade : UdonSharpBehaviour
         if(fieldEnd>now)
         {
             inField=(me.GetPosition()-fieldCenter).sqrMagnitude<=10.24f;
-            wardRing.rotation=Quaternion.Euler(90f,(fieldEnd-now)*23f,0);
+            wardRing.rotation=Quaternion.Euler(90f,(fieldEnd-now)*2.6f,0);
             wardRing.localScale=Vector3.one*Mathf.Min(3.2f,(fieldEnd-now)*10f);
             float age=now-fieldAt,spent=now-wardAt;
             bool show=!q.lightFX && !fieldSpent;
@@ -1272,7 +1558,8 @@ public class Blade : UdonSharpBehaviour
     private void TrackEdge()
     {
         var grip=Pose(true);
-        var tip=TipAt(grip.position,WeaponRotation(grip))-me.GetPosition();
+        Quaternion orientation=WeaponRotation(grip);
+        var tip=TipAt(HandRoot(grip.position,orientation),orientation)-me.GetPosition();
         float now=Time.time;
         if(!tipValid)
         {
@@ -1303,16 +1590,24 @@ public class Blade : UdonSharpBehaviour
         prevTip=tip;
     }
 
+    private int LocalChapter(){return q.roaming?8:q.inForest?q.chapter:0;}
+    private bool inMeadow,loaned;
+    public void HideGear()
+    {
+        CancelInput();drawn=false;passing=false;braced=false;shieldGrip=false;looseUntil=0f;
+        returnAt=0;catchAt=0;fieldEnd=0;inField=false;
+    }
     private void Update()
     {
         if(!Utilities.IsValid(me))return;
         float now=Time.time;
-        if(seenChapter!=q.chapter || wasPlaying!=q.playing)
+        if(seenChapter!=LocalChapter() || wasPlaying!=q.playing)
         {
             CancelInput();
-            lanceReady=false;wasPlaying=q.playing;seenChapter=q.chapter;
+            lanceReady=false;wasPlaying=q.playing;seenChapter=LocalChapter();
             if(!CanDraw(weapon))weapon=0;
-            if(!vr)drawn=q.playing && !q.dead;
+            inMeadow=false;loaned=false;
+            if(!vr)drawn=q.playing && !q.dead && !q.roaming;
             if(weapon!=2 && weapon!=5)braced=false;
             model=-1;returnAt=0;catchAt=0;fieldEnd=0;inField=false;
             for(int s=0;s<4;s++){
@@ -1324,6 +1619,15 @@ public class Blade : UdonSharpBehaviour
                     active[s]=-1;
                 }
             }
+        }
+        // The desktop auto-draws only for an accepted challenge. Respect a
+        // deliberate summon. VR grips always remain under the player's hands.
+        if(!vr && q.roaming)
+        {
+            bool battle=q.ramble.hunt>=0;
+            if(battle && !inMeadow && !drawn){loaned=true;drawn=true;model=-1;summonTime=now;}
+            if(!battle && inMeadow && loaned){HideGear();loaned=false;}
+            inMeadow=battle;
         }
         if(vr && q.dead){drawn=false;braced=false;passing=false;shieldGrip=false;looseUntil=0;}
         if(!vr || (!drawn && !shieldGrip && !selecting))mainLeft=leftHanded;
@@ -1363,6 +1667,7 @@ public class Blade : UdonSharpBehaviour
         TickBolts(now);
         Recover(now,Time.deltaTime);
         if(haveShield)ShieldLights();
+        guardUp=Mathf.MoveTowards(guardUp,blocking?1f:0f,Time.deltaTime*10f);
         if(!visible)return;
         bool master=weapon==0?q.bladeReady:q.Mastered(weapon);
         if(model!=weapon || upgraded!=master) Mount(master);
@@ -1370,7 +1675,7 @@ public class Blade : UdonSharpBehaviour
         {
             queued=false;
             if(now<queueUntil && !pressing && !guardHeld){
-                if(weapon==2 && q.chapter!=6 && queuedSkill && !vr)queueOrigin=Pose(true).position;
+                if(weapon==2 && LocalChapter()!=6 && queuedSkill && !vr)queueOrigin=Pose(true).position;
                 Attack(queueOrigin,queueDir,queuedSkill);
             }
         }
@@ -1382,7 +1687,6 @@ public class Blade : UdonSharpBehaviour
             charged=true;lowFocus=shortfall;
             Sound(shortfall?34:27+weapon);Pulse(true,shortfall?.08f:.19f);
         }
-        guardUp=Mathf.MoveTowards(guardUp,blocking?1f:0f,Time.deltaTime*10f);
         if(vr && !triggerOnly && (weapon==0||weapon==3||weapon==5) && now>=quietUntil) TrackEdge();
         else tipValid=false;
         Instruments(now);
@@ -1419,12 +1723,14 @@ public class Blade : UdonSharpBehaviour
         if(bloom.gameObject.activeSelf!=show)bloom.gameObject.SetActive(show);
         if(!show)return;
         int id=denied?7:weapon;
-        if(formShown!=id){
-            formShown=id;bloom.sharedMesh=forms[id];
+        int style=denied || q.lightFX ? -1 : RewardVisual(false);
+        int form=style<0?id:8+style;
+        if(formShown!=form){
+            formShown=form;bloom.sharedMesh=style<0?forms[id]:styleCharges[style];
         }
         var t=bloom.transform;
         float elapsed=now-pressTime;
-        float beat=charged?Kick(elapsed-(weapon==2 && flowing && q.chapter!=6?.34f:charges[weapon]),.29f):0;
+        float beat=charged?Kick(elapsed-(weapon==2 && flowing && LocalChapter()!=6?.34f:charges[weapon]),.29f):0;
         float s=Mathf.SmoothStep(0f,1f,windup)*(1f+.23f*beat);
         if(charged)s+=.046f*Mathf.Sin(elapsed*11.3f);
         float y=weapon==0?.536f:weapon==1?.18f:weapon==2?.719f:weapon==3?.674f:weapon==5?1.072f:weapon==6?-.24f:.067f;
@@ -1510,32 +1816,295 @@ public class Blade : UdonSharpBehaviour
         }
     }
 
+    // Remote props follow avatar bones on this client. Send two integers and
+    // the grip correction only, without streaming players' world transforms.
+    private VRCPlayerApi[] peers=new VRCPlayerApi[3];
+    private int[] peerLooks=new int[3],peerLife=new int[3];
+    private float[] peerUntil=new float[3],peerRaise=new float[3];
+    private Quaternion[] peerOffset=new Quaternion[3];
+    private Quaternion lastOffset=Quaternion.identity;
+    private int lastLook=-1,lastLife=-1;
+    // A small rigid pendant is attached to a non-interactive socket. Settle
+    // toward gravity with a bounded lag on wrist movement. No networked bones,
+    // colliders, or adjustments to the trajectory origin are involved.
+    public Mesh[] jewels;
+    public MeshFilter[] pendants;
+    public Transform[] braids;
+    private Vector3[] weights=new Vector3[4],anchors=new Vector3[4],sway=new Vector3[4];
+    private void Dangle(int slot,int id,int w,bool left,Vector3 eye)
+    {
+        var gem=pendants[slot];
+        bool on=id>0 && id<=5 && !(q.playing && LocalChapter()==6);
+        var cord=braids[slot];
+        if(!on){
+            if(gem.gameObject.activeSelf)gem.gameObject.SetActive(false);
+            if(cord.gameObject.activeSelf)cord.gameObject.SetActive(false);
+            return;
+        }
+        Transform hook=gem.transform;
+        bool fresh=!gem.gameObject.activeSelf||gem.sharedMesh!=jewels[id-1];
+        if(fresh){gem.sharedMesh=jewels[id-1];gem.gameObject.SetActive(true);}
+        float direction=left?-1f:1f;
+        float height=w==0?.184f:w==1?.129f:w==4?.237f:w==6?.114f:w==5?.326f:.255f;
+        float side=w==0?.134f:w==1?.125f:w==6?.126f:.081f;
+        hook.localPosition=new Vector3(direction*side,height,w==0?-.058f:-.026f);
+        Vector3 attach=new Vector3(w==0?direction*.058f:w==4?-.049f:0f,height+.016f,w==4?-.026f:0f);
+        var link=hook.localPosition-attach;
+        cord.localPosition=attach;
+        cord.localRotation=Quaternion.FromToRotation(Vector3.up,link);
+        cord.localScale=new Vector3(1,link.magnitude,1);
+        Vector3 pivot=hook.position;
+        Vector3 view=pivot-eye;
+        if(view.sqrMagnitude<.04f){
+            gem.gameObject.SetActive(false);cord.gameObject.SetActive(false);return;
+        }
+        if(!cord.gameObject.activeSelf)cord.gameObject.SetActive(true);
+        float dt=Mathf.Clamp(Time.deltaTime,.001f,.045f);
+        Vector3 motion=pivot-anchors[slot];
+        anchors[slot]=pivot;
+        Vector3 offset=weights[slot],speed=sway[slot];
+        if(fresh||q.lightFX||motion.sqrMagnitude>.09f)
+        {
+            offset=Vector3.zero;speed=Vector3.zero;
+        }
+        else
+        {
+            motion.y=0;
+            offset-=Vector3.ClampMagnitude(motion*2.72f,.185f);
+            speed=(speed-offset*(145*dt))*Mathf.Exp(-7.6f*dt);
+            offset=Vector3.ClampMagnitude(offset+speed*dt,.57f);
+        }
+        weights[slot]=offset;sway[slot]=speed;
+        Vector3 up=Vector3.up-offset;
+        var face=Vector3.ProjectOnPlane(view,up);
+        if(face.sqrMagnitude<.0001f)face=Vector3.ProjectOnPlane(Vector3.forward,up);
+        hook.rotation=Quaternion.LookRotation(face,up);
+    }
+    private float shareAfter,refreshGrip;
+    public override void OnPlayerJoined(VRCPlayerApi player)
+    {
+        // Network events are not replayed to late joiners.
+        refreshGrip=0;
+    }
+    public override void OnPlayerLeft(VRCPlayerApi player)
+    {
+        for(int i=0;i<3;i++)
+            if(peerUntil[i]>0 && (!Utilities.IsValid(peers[i]) || peers[i]==player))FreePeer(i);
+    }
+    private void PublishGrip(float now)
+    {
+        if(now<shareAfter)return;
+        // Low five bits: socket + 1, zero while stowed or the ring is in flight.
+        bool armed=visible && drawn && !(weapon==1 && (returnAt>0 || now<catchAt));
+        // Store signed handle travel in millimetres, biased by its -230 mm limit.
+        int slide=armed && vr ? Mathf.RoundToInt(gripSlide*1000f) : 0;
+        Quaternion offset=armed && vr ? gripOffset : Quaternion.identity;
+        int look=(armed?TipIndex()+1:0) | (mainLeft?32:0) | (buckler.gameObject.activeSelf?64:0)
+            | (braced && armed?128:0) | (vr?256:0) | ((slide+230)<<9);
+        int cap=Mathf.Clamp(q.maxHp,1,255);
+        int life=Mathf.Clamp(Mathf.CeilToInt(hp),0,cap) | (cap<<8) |
+            (blocking?65536:0) | (q.dead || hp<=0?131072:0) | (armed?q.book.trinket<<18:0);
+        if(look==lastLook && life==lastLife && offset==lastOffset && now<refreshGrip)return;
+        lastLook=look;lastLife=life;lastOffset=offset;
+        refreshGrip=now+4f;shareAfter=now+.115f;
+        if(VRCPlayerApi.GetPlayerCount()>1)q.ShareGrip(look,life,offset);
+    }
+    private bool InParty(int id)
+    {
+        for(int i=0;i<4;i++)if(q.ids[i]==id)return true;
+        return false;
+    }
+    private void PeerVisible(int i,bool arm,bool shield,bool bar)
+    {
+        var weaponObject=companionArms[i].gameObject;
+        var shieldObject=companionGuards[i].gameObject;
+        var hudObject=companionBars[i].gameObject;
+        if(weaponObject.activeSelf!=arm)weaponObject.SetActive(arm);
+        if(shieldObject.activeSelf!=shield)shieldObject.SetActive(shield);
+        if(hudObject.activeSelf!=bar)hudObject.SetActive(bar);
+    }
+    private void FreePeer(int i)
+    {
+        PeerVisible(i,false,false,false);
+        peers[i]=null;peerLooks[i]=0;peerLife[i]=0;peerUntil[i]=0;peerRaise[i]=0;
+    }
+    public void PeerGrip(VRCPlayerApi source,int look,int life,Quaternion offset)
+    {
+        if(!Utilities.IsValid(source) || source.isLocal || (life&65280)==0)return;
+        int i=-1;
+        // A run keeps all three other combatants. In the lobby, table mates
+        // have priority, then nearby visitors. Distant players cannot evict a
+        // teammate's weapon and HP display from the three physical slots.
+        if(!Utilities.IsValid(me))return;
+        int local=me.playerId;
+        bool together=q.Mates(local,source.playerId);
+        Vector3 here=me.GetPosition();
+        float far=together?-1f:(source.GetPosition()-here).sqrMagnitude;
+        if(far>24f*24f || q.journey && !together && (InParty(local)||InParty(source.playerId)))return;
+        int extra=-1;
+        float now=Time.time;
+        for(int j=0;j<3;j++)
+        {
+            var p=peers[j];
+            if(!Utilities.IsValid(p) || now>peerUntil[j]){i=j;continue;}
+            if(p.playerId==source.playerId){i=j;break;}
+            if(q.Mates(local,p.playerId))continue;
+            float gap=(p.GetPosition()-here).sqrMagnitude;
+            if(gap>far+.20f){far=gap;extra=j;}
+        }
+        if(i<0)i=extra;
+        if(i<0)return;
+        if(peers[i]!=source || now>peerUntil[i])FreePeer(i);
+        peers[i]=source;peerUntil[i]=now+13f;
+        int modelId=(look&31)-1;
+        if((peerLooks[i]&31)!=(look&31) && modelId>=0)
+        {
+            companionArms[i].sharedMesh=companionModels[modelId];
+            companionStrings[i].SetActive(modelId==4 || (modelId>=19 && modelId<=21) || modelId==30);
+        }
+        if((peerLooks[i]&32)!=(look&32))peerRaise[i]=0;
+        peerLooks[i]=look;peerOffset[i]=offset;
+        if(peerLife[i]==life)return;
+        peerLife[i]=life;
+        int current=life&255,cap=(life>>8)&255;
+        bool down=(life&131072)!=0;
+        bool guard=(life&65536)!=0;
+        float fraction=down?0f:current/(float)cap;
+        var label=companionStatus[i];
+        label.text=(down?q.L("倒地"):guard?q.L("格挡"):q.L("同行"))+"   "+(down?0:current)+" / "+cap;
+        label.color=down?new Color(1,.52f,.42f):guard?new Color(1,.85f,.42f):new Color(1,.96f,.84f);
+        companionFill[i].transform.localScale=new Vector3(fraction,1,1);
+        companionFill[i].color=fraction<.3f?new Color(1,.35f,.26f):
+            fraction<.55f?new Color(1,.72f,.25f):new Color(.4f,.91f,.79f);
+    }
+
+    // Remote hand data is reconstructed by VRChat from the avatar bones.
+    // Keep grip corrections separate from the controller pose and source FX.
+    private Quaternion PeerTurn(Quaternion wrist,Quaternion body,bool left,bool tracked,int modelId,Quaternion offset)
+    {
+        if(tracked && Quaternion.Dot(wrist,wrist)>.99f)return wrist*offset;
+        float sign=left?-1f:1f;
+        bool bow=modelId==4 || (modelId>=19 && modelId<=21) || modelId==30;
+        return body*Quaternion.Euler(bow?2f:32f,sign*7f,-sign*16f);
+    }
+    private void MountShield(Transform shieldModel,Vector3 wrist,Quaternion rotation,Quaternion body,float raised)
+    {
+        // Lift and roll into the incoming strike without moving the avatar hand.
+        Vector3 offset=body*new Vector3(0,.086f,.055f)*raised;
+        shieldModel.SetPositionAndRotation(wrist+offset,Quaternion.RotateTowards(rotation,body,raised*42f));
+    }
+    private void TrackPeer(int i,VRCPlayerApi p,Vector3 eye,bool member)
+    {
+        Vector3 feet=p.GetPosition();
+        float gap=(feet-eye).sqrMagnitude;
+        bool ally=InParty(p.playerId);
+        if(gap>24f*24f || (q.journey && member!=ally))
+        {
+            PeerVisible(i,false,false,false);return;
+        }
+        int look=peerLooks[i],life=peerLife[i];
+        int modelId=(look&31)-1;
+        bool left=(look&32)!=0;
+        bool tracked=(look&256)!=0;
+        bool down=(life&131072)!=0;
+        bool arm=modelId>=0 && !down;
+        bool shield=(look&64)!=0 && !down;
+        bool bar=member && ally && gap<18f*18f;
+        PeerVisible(i,arm,shield,bar);
+        if(!arm && !shield && !bar)return;
+
+        Vector3 head=p.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        if(head==Vector3.zero || (head-feet).sqrMagnitude>64f)head=feet+Vector3.up*1.62f;
+        float height=Mathf.Clamp(head.y-feet.y,.5f,3.5f);
+        if(bar)
+        {
+            var display=companionBars[i];
+            float distance=Vector3.Distance(eye,head);
+            float scale=Mathf.Clamp(distance*.00044f,.00116f,.0041f);
+            Vector3 at=head+Vector3.up*(Mathf.Max(.245f,height*.16f)+scale*47f);
+            Vector3 view=at-eye;
+            if(view.sqrMagnitude>.001f)display.SetPositionAndRotation(at,Quaternion.LookRotation(view));
+            display.localScale=Vector3.one*scale;
+        }
+        if(!arm && !shield)return;
+        Quaternion body=p.GetRotation();
+        float side=left?-1f:1f;
+        Vector3 other=Vector3.zero;
+        if(shield || (look&128)!=0)
+        {
+            var off=p.GetTrackingData(left?VRCPlayerApi.TrackingDataType.RightHand:VRCPlayerApi.TrackingDataType.LeftHand);
+            other=off.position;
+            bool missing=other==Vector3.zero || (other-feet).sqrMagnitude>64f;
+            if(missing)other=feet+body*new Vector3(-side*.18f,.66f,.22f)*height;
+            if(shield){
+                float raised=Mathf.MoveTowards(peerRaise[i],(life&65536)!=0?1:0,Time.deltaTime*9f);
+                peerRaise[i]=raised;
+                bool good=tracked && !missing && Quaternion.Dot(off.rotation,off.rotation)>.99f;
+                MountShield(companionGuards[i],other,good?off.rotation:body,body,raised);
+            }
+        }
+        if(!shield)peerRaise[i]=0;
+        if(!arm)return;
+        var main=p.GetTrackingData(left?VRCPlayerApi.TrackingDataType.LeftHand:VRCPlayerApi.TrackingDataType.RightHand);
+        bool fallback=main.position==Vector3.zero || (main.position-feet).sqrMagnitude>64f;
+        Vector3 pos=fallback?feet+body*new Vector3(side*.18f,.66f,.22f)*height:main.position;
+        Quaternion turn=PeerTurn(main.rotation,body,left,tracked&&!fallback,modelId,peerOffset[i]);
+        if((look&128)!=0 && (other-pos).sqrMagnitude>.01f)
+            turn=Quaternion.FromToRotation(turn*Vector3.up,(other-pos).normalized)*turn;
+        if(tracked)pos-=turn*Vector3.up*(((look>>9)-230)*.001f);
+        companionArms[i].transform.SetPositionAndRotation(pos,turn);
+        int family=modelId<7?modelId:modelId<28?(modelId-7)/3:(modelId-28)*2;
+        Dangle(i+1,gap<14*14?(life>>18)&7:0,family,left,eye);
+    }
+    private void ShowPeers()
+    {
+        float now=Time.time;
+        PublishGrip(now);
+        if(peerUntil[0]==0 && peerUntil[1]==0 && peerUntil[2]==0)return;
+        Vector3 eye=me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        bool member=InParty(me.playerId);
+        for(int i=0;i<3;i++)
+        {
+            if(peerUntil[i]==0)continue;
+            if(!Utilities.IsValid(peers[i]) || now>peerUntil[i])FreePeer(i);
+            else TrackPeer(i,peers[i],eye,member);
+        }
+    }
+
     // Activation, draw string and windup are visible to the player, but the
     // camera and avatar are never rotated by combat or weapon switching.
     public override void PostLateUpdate()
     {
         if(!Utilities.IsValid(me))return;
+        ShowPeers();
         if(vr && buckler.gameObject.activeSelf){
             var off=Pose(false);
-            buckler.SetPositionAndRotation(off.position,off.rotation);
+            MountShield(buckler,off.position,off.rotation,me.GetRotation(),guardUp);
         }
-        if(!visible || !drawn)return;
+        if(!visible || !drawn)
+        {
+            if(pendants[0].gameObject.activeSelf)Dangle(0,0,weapon,mainLeft,Vector3.zero);
+            return;
+        }
         float now=Time.time;
         int w=weapon;
         float fade=.12f+.88f*Mathf.SmoothStep(0,1,(now-summonTime)/.19f);
         bool ranged=w==1||w==2||w==4||w==6;
-        bool dot=vr && (pressing || q.playing || ranged);
+        bool dot=vr && !q.pointer.gameObject.activeSelf && (pressing || q.playing || ranged);
         if(aimPoint.gameObject.activeSelf!=dot)aimPoint.gameObject.SetActive(dot);
         if(vr)
         {
             var a=Pose(true);
             Quaternion turn=WeaponRotation(a);
             hand.localScale=Vector3.one;
-            hand.SetPositionAndRotation(a.position,turn);
+            Vector3 gripRoot=HandRoot(a.position,turn);
+            hand.SetPositionAndRotation(gripRoot,turn);
+            if(q.book.trinket!=0||pendants[0].gameObject.activeSelf)
+                Dangle(0,(weapon==1 && (returnAt>0 || now<catchAt))?0:q.book.trinket,w,mainLeft,me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position);
             if(dot)
             {
                 Vector3 aim=CastAxis(turn);
-                Vector3 tip=TipAt(a.position,turn);
+                Vector3 tip=TipAt(gripRoot,turn);
                 Vector3 ray=SightOrigin(a.position,tip,aim);
                 float dist=3.3f+Vector3.Dot(tip-ray,aim);
                 RaycastHit wall;
@@ -1623,6 +2192,8 @@ public class Blade : UdonSharpBehaviour
         Vector3 pos=h.position+h.rotation*new Vector3(dx*side,dy,dz)*scale;
         hand.localScale=Vector3.one*(scale*carry[w]*fade);
         hand.SetPositionAndRotation(pos,h.rotation*Quaternion.Euler(pitch,side*yaw,side*roll));
+        if(q.book.trinket!=0||pendants[0].gameObject.activeSelf)
+            Dangle(0,(weapon==1 && (returnAt>0 || now<catchAt))?0:q.book.trinket,w,leftHanded,h.position);
         if(w==0||w==1)
         {
             float shift=.045f*shieldKick+.011f*counter;
@@ -1639,7 +2210,7 @@ public class Blade : UdonSharpBehaviour
     }
     public void RemoteAimed(int action,Vector3 point,Vector3 dir,Vector3 axis)
     {
-        if(action==45 || action==46){if(q.playing)Field(point,action==46 && q.chapter!=6);return;}
+        if(action==45 || action==46){if(q.playing)Field(point,action==46 && LocalChapter()!=6);return;}
         if(action>=8 && action<=33){
             bool hit=action>=21;
             int code=hit?action-13:action;
@@ -1674,6 +2245,8 @@ public class Blade : UdonSharpBehaviour
             arcs[i*11+old].gameObject.SetActive(false);
             bits[i*11+old].gameObject.SetActive(false);
         }
+        if(action==7)Spray(evadeWind,point,Vector3.up,other?6:14);
+        else if(action<6&&!q.lightFX)Spray(kindling[0],point,dir,other?1:action==5?3:2);
         active[i]=action;
         birth[i]=Time.time;
         startPoint[i]=point;
@@ -1685,6 +2258,10 @@ public class Blade : UdonSharpBehaviour
             alignment[i]=Quaternion.LookRotation(dir,up);
         }
         int idx=i*11+action;
+        if(action<6){
+            int style=RewardVisual(other);
+            slashFilters[i*6+action].sharedMesh=slashForms[(style+1)*6+action];
+        }
         arcs[idx].gameObject.SetActive(true);
         bits[idx].gameObject.SetActive(!q.lightFX);
         Animate(i,0f);

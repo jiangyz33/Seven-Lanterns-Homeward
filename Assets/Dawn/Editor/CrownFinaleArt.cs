@@ -55,7 +55,7 @@ public static partial class FoeArt
         }
     }
 
-    static class Sunset
+    static partial class Sunset
     {
         const int CoalRed=0x18f2032,Hot=0x1ff4225,Scorch=0x1ff8943,SunGold=0x1ffca48,
             Cream=0x1fffee6,Brass=0x1d88524,Turquoise=0x132d9dc,BlueInk=0x1276197,
@@ -262,16 +262,10 @@ public static partial class FoeArt
             }
             Oval(b[1],Cream,1.626f,1.67f,64);
             var lamp=b[2];
-            lamp.Lathe(Dawn,Vector3.zero,12,Vector3.zero,V(0,-.71f,0),
-                V(.335f,-.57f,.335f),V(.56f,0,.56f),V(.343f,.535f,.343f),V(0,.566f,0));
-            for(int i=0;i<12;i++){
+            SilkLight(lamp);
+            for(int i=0;i<12;i+=2)
+            {
                 float a=i*30;
-                lamp.Bar(Brass,P(a,.337f,-.57f),P(a,.563f),.023f,.037f,4);
-                lamp.Bar(Brass,P(a,.563f),P(a,.347f,.542f),.037f,.022f,4);
-                lamp.Point(i%2==0?Rose:Hot,P(a,.564f),.085f,.227f,.041f,V(0,a,0));
-                if(i%2!=0)continue;
-                lamp.Bar(Silk,P(a,.33f,-.54f),P(a,.393f,-.94f),.031f,.012f,4);
-                lamp.Point(SunGold,P(a,.393f,-.957f),.048f,.122f,.048f);
                 Plume(b[3],a,48,.964f,.642f,.51f,.096f,Rose,White);
                 LightStar(b[3],P(a,.847f,.158f),.117f,Light);
                 Plume(b[4],a,41,.161f,1.53f,1.398f,.354f,Hot,SunGold);
@@ -279,11 +273,6 @@ public static partial class FoeArt
                 b[4].Point(Cream,P(a,.61f,.827f),.067f,.99f,.067f,V(24,a,0));
                 Plume(b[6],a,-48,1.53f,1.61f,.31f,.159f,Rose,White);
             }
-            lamp.Bar(Gold,U(.523f),U(.596f),.409f,.462f,12);
-            lamp.Bar(0x1454754,U(.596f),U(.77f),.572f,.167f,12);
-            lamp.Bar(Brass,U(-.61f),U(-.55f),.3f,.413f,12);
-            lamp.Rim(SunGold,U(.817f),.16f,.029f,12);
-            lamp.Point(Scorch,U(-.84f),.112f,.284f,.112f);
             Sparks(b[5],33,.34f,1.59f,2.02f,Rose);
             Oval(b[6],Rose,1.67f,1.75f,72);
         }
@@ -304,22 +293,12 @@ public static partial class FoeArt
             Oval(b[1],Cream,13.808f,14,144);
             Oval(b[1],SunGold,13.05f,13.115f,144);
             var sun=b[2];
-            sun.Gem(Dawn,Vector3.zero,1.086f,1.08f,1.086f,default,24);
-            sun.Rim(SunGold,Vector3.zero,1.346f,.054f,48);
-            sun.Rim(Cream,Vector3.zero,1.522f,.023f,48);
             int[] seven={Spirit,Light,Aqua,Flame,Plum,Violet,Cream};
+            OpenSun(sun,seven);
             for(int j=0;j<28;j++)
             {
                 float a=j*360f/28;
-                Vector3 d=V(Mathf.Sin(a*Mathf.Deg2Rad),Mathf.Cos(a*Mathf.Deg2Rad),0);
-                float h=j%4==0?.668f:j%2==0?.397f:.251f;
-                sun.Point(SunGold,d*(1.428f+h),j%4==0?.146f:.071f,h,.137f,V(0,0,-a));
-                sun.Point(Cream,d*1.129f,.057f,.181f,.094f,V(0,0,-a));
-                if(j%4==0)
-                {
-                    sun.Point(seven[j/4],d*1.533f,.117f,.185f,.17f,V(0,0,-a));
-                    LightStar(b[3],P(a,2.01f),.3f,seven[j/4]);
-                }
+                if(j%4==0)LightStar(b[3],P(a,2.01f),.3f,seven[j/4]);
                 float height=j%4==0?2.46f:j%2==0?1.69f:1.21f;
                 Plume(b[4],a,17,.72f,10.84f,height,.314f,j%2==0?Scorch:SunGold,Cream);
                 b[4].Point(Cream,P(a,5.19f,.133f),.065f,3.97f,.057f,V(88,a,0));

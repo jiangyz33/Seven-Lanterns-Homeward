@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.IO;
 using System.Linq;
@@ -50,6 +51,7 @@ public static partial class DawnPlay
         string path=SessionState.GetString(Key,"");
         if(path.StartsWith("Assets/Dawn/World/PlayProbe") && path.EndsWith(".unity"))
         {
+            if(AnotherPass(path))return;
             EditorSceneManager.OpenScene(Forge.Scene);
             AssetDatabase.DeleteAsset(path);
         }
@@ -58,7 +60,7 @@ public static partial class DawnPlay
     }
     static void End(bool ok,string reason)
     {
-        finished=true;
+        finished=true;CloseReel();
         if(ok) Debug.Log("DAWN CLIENTSIM PASS "+reason);
         else Debug.LogError("DAWN CLIENTSIM STOP at "+step+" · "+reason);
         SessionState.SetInt(Key+".ok",ok?0:1);
@@ -69,7 +71,7 @@ public static partial class DawnPlay
         if(!ok)throw new Exception(reason);
     }
     static int State()=>quest.GetProgramVariable<int>("state");
-    static void Has(int bits)=>Assert((State()&bits)==bits,"expected "+bits+", got "+State()+" / "+quest.GetProgramVariable<Text>("note").text);
+    static void Has(int bits)=>Assert((State()&bits)==bits,"expected "+bits+", got "+State()+" / "+quest.GetProgramVariable<TextMeshProUGUI>("note").text);
     static void Port(float x,float z,float y=0f)
     {
         player.TeleportTo(new Vector3(x,y+.07f,z),Quaternion.identity);
@@ -85,7 +87,7 @@ public static partial class DawnPlay
             .OrderBy(j=>Vector3.Distance(from,targets[j].bounds.center)).FirstOrDefault();
         Assert(ids[target]==n,"inactive target "+n);
         var d=(targets[target].bounds.center-from).normalized;
-        if(n>=50 && n<=68 && n!=59){
+        if(n>=50 && n<=73 && n!=59){
             var menu=quest.GetProgramVariable<GameObject>("menu");
             var buttons=Physics.RaycastAll(from,d,4.4f,1<<28,QueryTriggerInteraction.Collide)
                 .Where(r=>r.collider.transform.IsChildOf(menu.transform)).OrderBy(r=>r.distance).ToArray();
@@ -115,7 +117,8 @@ public static partial class DawnPlay
             Debug.Log("DAWN duel PASS life=0, followup attack inputs="+attacks+" player hp="+blade.GetProgramVariable<float>("hp"));
             return true;
         }
-        Assert(!quest.GetProgramVariable<bool>("dead") && player.GetPosition().z>103,"lost duel at "+hp);
+        Assert(!quest.GetProgramVariable<bool>("dead") && player.GetPosition().z>103,
+            $"lost duel at {hp} pos={player.GetPosition():F3} hp={HeroFloat("hp")} wipe={QI("wipe")} step={GripFlag("stepping")}");
         float now=Time.time;
         if(hp<=645 && !phaseTwo)
         {
@@ -134,6 +137,8 @@ public static partial class DawnPlay
             blade.SendCustomEvent("Heal");
         Vector3 spot=boss.transform.position;
         float z=Mathf.Max(103.86f,spot.z-2.29f);
+        // Do not overlap a scripted reposition with a physical player step.
+        if(GripFlag("stepping"))return false;
         if((new Vector3(spot.x,0,z)-player.GetPosition()).sqrMagnitude>1 && now-lastPort>.4f &&
             !(action==4 && eta<.24 && eta>-.24))
         {
@@ -158,13 +163,13 @@ public static partial class DawnPlay
     {
         blade.RunInputEvent(name,new UdonInputEventArgs(pressed,HandType.RIGHT));
     }
-    static void Photo(string name)
+    static void Photo(string name,float pitch=0)
     {
         var eye=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
         var g=new GameObject("Capture");
         var camera=g.AddComponent<Camera>();camera.enabled=false;
         camera.cullingMask=1; // Just the authored scene and in-world HUD. Skip ClientSim's InternalUI.
-        camera.transform.SetPositionAndRotation(eye.position,eye.rotation);
+        camera.transform.SetPositionAndRotation(eye.position,eye.rotation*Quaternion.Euler(pitch,0,0));
         camera.fieldOfView=67;camera.nearClipPlane=.035f;camera.farClipPlane=185;
         var rt=new RenderTexture(1600,900,24){antiAliasing=4};
         camera.targetTexture=rt;
@@ -174,8 +179,13 @@ public static partial class DawnPlay
         RenderTexture.active=rt;
         tex.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);tex.Apply();
         RenderTexture.active=old;camera.targetTexture=null;rt.Release();
-        Directory.CreateDirectory("Docs/Preview");
-        File.WriteAllBytes("Docs/Preview/"+name+".jpg",tex.EncodeToJPG(94));
+        // The field guide uses selected frames. A random close-range lunge
+        // during a test must not replace the illustrations in the guide.
+        string folder="Docs/Preview";
+        if(name.StartsWith("Boarding",StringComparison.Ordinal) && File.Exists(Path.Combine(folder,name+".jpg")))
+            folder="Logs/Nightwatch/Capture";
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder,name+".jpg"),tex.EncodeToJPG(94));
         Object.Destroy(g);Object.Destroy(tex);Object.Destroy(rt);
     }
     static UdonBehaviour dummy;
@@ -187,6 +197,11 @@ public static partial class DawnPlay
     static void Frame()
     {
         if(EditorApplication.timeSinceStartup>deadline){Debug.LogError("DAWN CLIENTSIM timeout");EditorApplication.Exit(2);return;}
+        if(snapshots!=null && !finished)
+        {
+            try{GrabPicture();}
+            catch(Exception ex){Time.captureFramerate=0;End(false,ex.ToString());return;}
+        }
         if(!EditorApplication.isPlaying || finished || Time.time<wait || Time.time<3)return;
         try
         {
@@ -198,20 +213,42 @@ public static partial class DawnPlay
                 var all=Object.FindObjectsOfType<UdonBehaviour>();
                 quest=all.First(b=>b.name.Contains("Quest"));blade=all.First(b=>b.name.Contains("Blade"));
                 dummy=all.First(b=>b.name.EndsWith("· 0"));
+                if(SessionState.GetBool(Key+".languages",false)){BeginLanguages();return;}
+                if(quest.GetProgramVariable<int>("pick")==72 && !SessionState.GetBool(Key+".pier",false))
+                {
+                    Use(50);return;
+                }
                 Debug.Log("DAWN live player "+player.playerId+" at "+player.GetPosition());
-                Debug.Log("DAWN objective "+quest.GetProgramVariable<Text>("objective").text+" / "+quest.GetProgramVariable<Text>("note").text);
+                Debug.Log("DAWN objective "+quest.GetProgramVariable<TextMeshProUGUI>("objective").text+" / "+quest.GetProgramVariable<TextMeshProUGUI>("note").text);
+                if(SessionState.GetBool(Key+".pier",false)){DepartForPier(all);return;}
+                if(SessionState.GetBool(Key+".lakeCamera",false)){BeginCruise(all);return;}
+                if(SessionState.GetInt(Key+".night",0)!=0){BeginNight(all);step=105;return;}
+                OpenReel();
+                if(snapshots!=null)deadline=EditorApplication.timeSinceStartup+720;
+                if(SessionState.GetBool(Key+".palette",false)){StartArt(all);step=106;return;}
+                if(SessionState.GetBool(Key+".captains",false)){MeetCaptains(all);step=111;return;}
                 if(SessionState.GetBool(Key+".duels",false)){BeginDuels(all);step=101;return;}
                 if(SessionState.GetBool(Key+".tour",false)){BeginTour(all);step=100;return;}
                 if(SessionState.GetBool(Key+".grip",false)){BeginGrip();step=102;return;}
                 if(SessionState.GetBool(Key+".lesson",false)){BeginLesson();step=103;return;}
+                if(SessionState.GetBool(Key+".pair",false)){BeginPeerTest();step=104;return;}
+                if(SessionState.GetBool(Key+".lobby",false)){BeginLobby(all);step=110;return;}
                 Photo("Start");Port(0,3);break;
             case 100: TourStep();return;
             case 101: DuelStep();return;
             case 102: GripStep();return;
             case 103: LessonStep();return;
+            case 104: PeerStep();return;
+            case 105: NightStep();return;
+            case 106: BrushStep();return;
+            case 107: PierStep();return;
+            case 108: LanguageStep();return;
+            case 109: ShootLake();return;
+            case 110: LobbyStep();return;
+            case 111: CaptainStep();return;
             case 1: Button("_inputUse",true);Button("_inputUse",false);break;
             case 2:
-                Assert(quest.GetProgramVariable<Text>("note").text.Contains("纸鸟"),"bell via input");
+                Assert(quest.GetProgramVariable<TextMeshProUGUI>("note").text.Contains("纸鸟"),"bell via input");
                 Port(-6,1);break;
             case 3: Use(10);break;
             case 4:
@@ -222,8 +259,14 @@ public static partial class DawnPlay
                 if(blade.GetProgramVariable<int>("riposte")!=3)
                 {
                     if(OnBeat(2,.02f)){wait=Time.time;return;}
-                    throw new Exception("parry at dummy, "+quest.GetProgramVariable<Text>("note").text);
+                    throw new Exception("parry at dummy, "+quest.GetProgramVariable<TextMeshProUGUI>("note").text);
                 }
+                // Impact is scheduled 42 ms after the actual parry. Wait for a
+                // rendered frame after that delay, independent of the input lead.
+                float parryAge=Time.time-blade.GetProgramVariable<float>("deflectAt");
+                if(parryAge<.09f){wait=Time.time;return;}
+                Assert(blade.GetProgramVariable<ParticleSystem[]>("scatter")[7].particleCount>0,
+                    "parry sparks, age "+parryAge+", light mode "+quest.GetProgramVariable<bool>("lightFX"));
                 Photo("Parry");Button("_inputDrop",false);
                 Button("_inputUse",true);Button("_inputUse",false);
                 Assert(blade.GetProgramVariable<int>("move")==3,"riposte after block");
@@ -233,6 +276,8 @@ public static partial class DawnPlay
                 Button("_inputJump",true);Button("_inputJump",false);wait=Time.time+.19f;break;
             case 62:
                 Assert(blade.GetProgramVariable<int>("riposte")==4,"perfect evade");
+                Assert(blade.GetProgramVariable<ParticleSystem>("evadeWind").particleCount>0,"evade breeze");
+                Photo("AtelierDodge");
                 Button("_inputUse",true);Button("_inputUse",false);
                 Assert(blade.GetProgramVariable<int>("move")==4,"riposte after evade");
                 Debug.Log("DAWN counters PASS parry + riposte / evade + chase");
@@ -284,9 +329,15 @@ public static partial class DawnPlay
             case 81:
                 var stag=Object.FindObjectsOfType<UdonBehaviour>().First(b=>b.name.EndsWith("· 6"));
                 Assert(stag.GetProgramVariable<int>("move")==6,"stag broke on root");
+                Photo("AtelierFlank");
+                ExamineShoulder(stag);
                 Port(stag.transform.position.x,stag.transform.position.z-1.91f);
                 step=84;return;
-            case 84:Button("_inputUse",true);wait+=.23f;step=82;return;
+            case 84:
+                Photo("AtelierHeart");
+                var wounded=Object.FindObjectsOfType<UdonBehaviour>().First(b=>b.name.EndsWith("· 6"));
+                ExamineHeart(wounded);
+                Button("_inputUse",true);wait+=.23f;step=82;return;
             case 82:Button("_inputUse",false);break;
             case 83:
                 var enemy=Object.FindObjectsOfType<UdonBehaviour>().First(b=>b.name.EndsWith("· 6"));

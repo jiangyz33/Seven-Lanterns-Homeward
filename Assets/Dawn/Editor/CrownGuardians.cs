@@ -10,7 +10,8 @@ public static partial class FoeArt
             V(0,.009f,.815f),V(0,.85f,-.84f),V(0,.108f,-.73f),.287f);
         var b=d.body;var s=d.face;
         b.Gem(Slate,V(0,.046f,-.262f),.886f,.927f,1.367f,V(17,0,0),10);
-        b.Gem(0xb06e3f,V(0,.134f,.244f),.766f,.953f,.618f);
+        b.Armour(1,4,0xb06e3f,V(0,.134f,.244f),16,Vector3.zero,
+            V(0,-.953f,0),V(.605f,-.458f,.488f),V(.766f,0,.618f),V(.608f,.459f,.49f),V(0,.953f,0));
         b.Bar(Smoke,V(0,.197f,.127f),V(0,.728f,.666f),.736f,.459f,8);
         s.Gem(Bone,Vector3.zero,.572f,.503f,.691f,V(16,0,0),9);
         s.Point(Gold,V(0,.233f,.391f),.18f,.343f,.245f,V(-27,0,0));
@@ -37,7 +38,7 @@ public static partial class FoeArt
             b.Bar(Bronze,V(.619f*sgn,-.89f,-.167f),toe,.142f,.081f);
             b.Gem(Gold,toe,.158f,.1f,.215f);
             for(int n=-1;n<=1;n++) b.Twig(Gold,.066f,toe,V(toe.x+.111f*n,-1.374f,.625f),V(toe.x+.173f*n,-1.593f,.768f));
-            wing.Bar(Bronze,Vector3.zero,V(1.69f*sgn,1.027f,-.26f),.211f,.09f);
+            wing.Sleeve(3,2,Bronze,Vector3.zero,V(1.69f*sgn,1.027f,-.26f),.214f,.09f,12);
             wing.Bar(Gold,V(1.607f*sgn,1.005f,-.226f),V(3.55f*sgn,1.36f,-.565f),.119f,.005f);
             for(int n=0;n<8;n++)
             {
@@ -49,7 +50,7 @@ public static partial class FoeArt
                     wing.Bar(Light,shoulder,tip,.027f,.011f);
                     tip=Vector3.Lerp(shoulder,tip,.47f);
                 }
-                Tooth(wing,n%3==0?Silver:Slate,n%2==0?Ink:Smoke,shoulder,tip,.33f,.121f);
+                wing.Quill(4,n%3==0?Silver:Slate,shoulder,tip,.341f,.119f);
                 var lip=Vector3.Lerp(shoulder,tip,.81f);
                 Tooth(wing,Gold,Bronze,lip,tip,.124f,.064f);
                 shoulder.z+=.201f;
@@ -68,7 +69,7 @@ public static partial class FoeArt
         d.body.Lathe(Azure,Vector3.zero,13,Vector3.zero,V(0,-.523f,0),V(.58f,-.523f,.58f),V(.434f,.215f,.434f),V(0,.354f,0));
         d.body.Gem(Spirit,V(0,-.636f,0),.224f,.26f,.224f);
         var crown=d.face;
-        crown.Lathe(0x386899,Vector3.zero,16,Vector3.zero,V(0,-.201f,0),V(1.302f,-.086f,1.302f),
+        crown.Armour(0,4,0x386899,Vector3.zero,16,Vector3.zero,V(0,-.201f,0),V(1.302f,-.086f,1.302f),
             V(1.38f,.122f,1.38f),V(1.092f,.664f,1.092f),V(.645f,.978f,.645f),V(0,1.072f,0));
         crown.Bar(Spirit,V(0,1.024f,0),V(0,1.24f,0),.323f,.093f,9);
         crown.Point(Aqua,V(0,1.346f,0),.153f,.291f,.148f);
@@ -108,7 +109,7 @@ public static partial class FoeArt
         d.Rig(V(0,1.108f,.344f),V(-1.36f,.652f,.04f),V(1.36f,.652f,.04f),
             V(0,.062f,1.098f),V(0,1,-.971f),V(0,-1.022f,0),.459f);
         var b=d.body;
-        b.Lathe(Coal,Vector3.zero,12,Vector3.zero,V(0,-1.91f,0),V(1.652f,-1.91f,1.41f),
+        b.Armour(1,4,Coal,Vector3.zero,12,Vector3.zero,V(0,-1.91f,0),V(1.652f,-1.91f,1.41f),
             V(1.56f,-1.602f,1.27f),V(.951f,-1.337f,.874f),V(1.287f,.566f,1.124f),V(.99f,.93f,.861f),V(0,.93f,0));
         for(int k=0;k<5;k++)
         {
@@ -149,7 +150,7 @@ public static partial class FoeArt
             for(int k=-1;k<=1;k++)
                 arm.Bar(Silver,V((.08f+.19f*k)*s,-.19f,.168f),V((.53f+.19f*k)*s,-1.248f,.365f),.064f);
             var head=V(.553f*s,-1.512f,.389f);
-            arm.Bar(Coal,head+V(0,-.501f,0),head+V(0,.49f,0),.631f,.522f,8);
+            arm.Sleeve(1,2,Coal,head+V(0,-.501f,0),head+V(0,.49f,0),.631f,.522f,8);
             arm.Bar(Rust,head+V(0,-.477f,0),head+V(0,-.254f,0),.655f,.655f,8);
             arm.Bar(Flame,head+V(0,-.519f,0),head+V(0,-.465f,0),.659f,.659f,8);
             for(int k=-1;k<=1;k++)
@@ -164,7 +165,7 @@ public static partial class FoeArt
         d.Rig(V(0,.693f,.035f),V(-.414f,.385f,0),V(.414f,.385f,0),
             V(0,.065f,.383f),V(0,.754f,-.287f),V(0,-.206f,0),.165f);
         var b=d.body;
-        b.Lathe(Cobalt,Vector3.zero,10,Vector3.zero,V(0,-.389f,0),V(.468f,-.352f,.36f),V(.259f,-.066f,.232f),
+        b.Armour(2,2,Cobalt,Vector3.zero,10,Vector3.zero,V(0,-.389f,0),V(.468f,-.352f,.36f),V(.259f,-.066f,.232f),
             V(.479f,.382f,.348f),V(.164f,.519f,.169f),V(0,.533f,0));
         b.Bar(Gold,V(0,-.173f,0),V(0,-.127f,0),.354f,.342f);
         b.Bar(Mauve,V(0,-.228f,0),V(0,-.175f,0),.381f,.364f);
@@ -172,6 +173,7 @@ public static partial class FoeArt
         d.face.Gem(Pearl,V(0,.083f,.167f),.337f,.453f,.224f);
         d.face.Point(Plum,V(0,.205f,.399f),.05f,.111f,.043f);
         d.face.Point(Silk,V(0,-.123f,.334f),.057f,.024f,.036f);
+        d.trail.Mantle(2,Mauve,.418f,1.107f,.491f,Gold);
         Medallion(d.halo,Plum,.783f,12,Mauve);
         Crescent(d.halo,Gold,.902f,.62f,164,203);
         for(int j=0;j<2;j++)
@@ -199,6 +201,7 @@ public static partial class FoeArt
             float next=angle+10*Mathf.Deg2Rad;
             Vector3 x=V(Mathf.Cos(angle),Mathf.Sin(angle),0),y=V(Mathf.Cos(next),Mathf.Sin(next),0);
             d.a.Quad(j%2==0?Amethyst:Mauve,fan+x*.217f,fan+x*1.025f,fan+y*1.025f,fan+y*.217f);
+            d.a.Pleat(2,j/12f,(j+1)/12f);
             d.a.Bar(Gold,fan,fan+x*1.105f,.011f);
             d.a.Bar(Plum,fan+x*1.04f,fan+y*1.04f,.019f);
         }
@@ -223,7 +226,8 @@ public static partial class FoeArt
     {
         d.Rig(V(0,.715f,.032f),V(-.603f,.44f,0),V(.603f,.44f,0),
             V(0,.129f,.594f),V(0,.673f,-.772f),V(0,-.202f,0),.263f);
-        d.body.Gem(Cobalt,V(0,.036f,0),.73f,.956f,.601f);
+        d.body.Armour(6,3,Cobalt,V(0,.036f,0),18,Vector3.zero,
+            V(0,-.956f,0),V(.577f,-.459f,.475f),V(.73f,0,.601f),V(.576f,.457f,.476f),V(0,.956f,0));
         d.body.Gem(Slate,V(0,.275f,-.132f),.852f,.621f,.542f);
         d.face.Gem(Ink,V(0,.191f,0),.42f,.577f,.418f);
         d.face.Point(Silver,V(0,.351f,.308f),.378f,.51f,.251f);
@@ -238,7 +242,7 @@ public static partial class FoeArt
             d.body.Gem(Amethyst,V(.427f*s,-1.392f,.072f),.198f,.18f,.267f);
             for(int j=0;j<3;j++) Tooth(d.trail,j%2==0?Azure:Cobalt,Silver,V((.33f+.05f*j)*s,0,.162f-j*.127f),V((.56f+.235f*j)*s,-.835f+.16f*j,-.037f-.271f*j),.212f,.161f);
             var arm=s<0?d.a:d.b;
-            arm.Bar(Ink,Vector3.zero,V(s*.58f,-.69f,.385f),.188f,.108f);
+            arm.Sleeve(6,2,Ink,Vector3.zero,V(s*.58f,-.69f,.385f),.198f,.118f,12);
             arm.Gem(Amethyst,Vector3.zero,.416f,.393f,.429f);
             arm.Point(Gold,V(.051f*s,0,.354f),.162f,.255f,.147f);
             arm.Gem(Silver,V(s*.577f,-.673f,.354f),.18f,.173f,.18f);
@@ -248,11 +252,11 @@ public static partial class FoeArt
                 Vector3 heel=V(.42f*s,.116f+j*.076f,-.312f);
                 Vector3 end=V((3.5f-.248f*j)*s,-.718f+.58f*j,-.919f);
                 Vector3 shard=Vector3.Lerp(heel,end,fractured?.38f+.07f*(j%2):1f);
-                Tooth(d.body,j%2==0?Silver:Amethyst,Cobalt,heel,shard,.275f,.106f);
+                d.body.Quill(5,j%2==0?Silver:Amethyst,heel,shard,.273f,.107f);
                 if(fractured)
                 {
                     Vector3 broken=Vector3.Lerp(heel,end,.763f);
-                    Tooth(d.body,Silver,Cobalt,broken,end,.117f,.071f);
+                    d.body.Quill(5,Silver,broken,end,.118f,.071f);
                     d.body.Twig(Violet,.043f,shard,Vector3.Lerp(shard,broken,.4f)+V(0,.129f,.152f),broken);
                 }
                 else d.body.Bar(Violet,Vector3.Lerp(heel,end,.64f),end,.035f,.011f);
@@ -271,8 +275,9 @@ public static partial class FoeArt
     {
         d.Rig(V(0,.72f,.036f),V(-.461f,.421f,.018f),V(.461f,.421f,.018f),
             V(0,.141f,.431f),V(0,.318f,-.746f),V(0,-.184f,0),.196f);
-        d.body.Lathe(0x302e46,Vector3.zero,10,Vector3.zero,V(0,-.58f,0),V(.471f,-.435f,.419f),
+        d.body.Armour(3,2,0x302e46,Vector3.zero,16,Vector3.zero,V(0,-.58f,0),V(.471f,-.435f,.419f),
             V(.383f,-.086f,.281f),V(.559f,.397f,.391f),V(.27f,.542f,.282f),V(0,.589f,0));
+        d.trail.Mantle(3,Red,.461f,1.177f,.312f,Gold);
         d.body.Bar(Red,V(0,-.214f,0),V(0,-.057f,0),.439f,.418f);
         d.body.Bar(Gold,V(0,-.186f,0),V(0,-.151f,0),.454f);
         d.face.Gem(0x27182a,V(0,.055f,.014f),.321f,.409f,.337f);
@@ -308,7 +313,7 @@ public static partial class FoeArt
             d.body.Bar(Ink,V(.211f*s,-.331f,0),V(.279f*s,-1.396f,.117f),.158f,.118f);
             d.body.Gem(Bark,V(.281f*s,-1.417f,.162f),.138f,.154f,.242f);
             var arm=s<0?d.a:d.b;
-            arm.Bar(Silk,Vector3.zero,V(.386f*s,-.697f,.261f),.221f,.361f,9);
+            arm.Sleeve(3,2,Silk,Vector3.zero,V(.386f*s,-.697f,.261f),.232f,.361f,16);
             arm.Bar(Gold,V(.367f*s,-.65f,.226f),V(.398f*s,-.715f,.28f),.376f,.389f,9);
             arm.Gem(Ink,V(.429f*s,-.731f,.283f),.174f,.158f,.211f);
             Fray(arm,Red,V(0,0,.106f),V(1.335f*s,-.381f,-.462f),.087f,Light);

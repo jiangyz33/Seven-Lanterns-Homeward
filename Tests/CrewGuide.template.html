@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>七灯归途 · 一起上船</title>
+<style>
+:root{
+ --ink:#123637;--paper:#f7f2e6;--gold:#daa961;--red:#9c3825;--silver:#5c6e68;
+ --song:"Iowan Old Style","Palatino Linotype","Noto Serif CJK SC","Yu Mincho","Songti SC","Noto Serif CJK KR",STSong,SimSun,Georgia,serif;
+ --text:"Segoe UI Variable Text","Avenir Next","Segoe UI","PingFang SC","Hiragino Sans","Microsoft YaHei","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--text)}
+button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none;padding:0}
+button:focus-visible,select:focus-visible{outline:3px solid #d66a2a;outline-offset:4px}
+.wrap{width:min(1260px, 89%);margin-inline:auto}
+header{isolation:isolate;overflow:hidden;background:#1b4143;color:ivory;position:relative}
+#dusk,header:after{position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;object-position:50% 44%}
+header:after{z-index:-1;content:"";background:linear-gradient(90deg,rgba(4,31,35,.97),rgba(4,30,31,.73) 38%,rgba(9,37,38,.05) 81%),linear-gradient(0deg,rgba(9,29,29,.36),transparent 49%)}
+.top{display:flex;align-items:center;justify-content:space-between;padding-top:20px}
+.title{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--song);letter-spacing:.15em;color:#ffebbf}
+.title span{display:block;font:500 11px/1 var(--text);margin-left:5px;letter-spacing:.21em}
+.lang{position:relative;background:#103737df;display:flex;align-items:center;border:1px solid #ead3a782;border-radius:3px}
+.lang svg{position:absolute;pointer-events:none;left:12px;color:#ffe6b2}
+.lang svg:last-child{left:auto;right:12px}
+select{appearance:none;border:0;border-radius:0;background-color:transparent;padding:8px 33px 9px 41px;font-size:16px;min-height:44px;color:#fffbef}
+option{background:#143c3c;color:#fff}
+h1,h2,p{margin:0}
+h1{font:500 clamp(42px,4.55vw,70px)/1.16 var(--song);letter-spacing:-.022em;margin:clamp(22px,3.4vh,52px) 0 10px;text-wrap:balance}
+:lang(zh) h1,:lang(ja) h1{letter-spacing:.13em}
+#intro{font-size:clamp(16px,1.25vw,19px);max-width:min(62%,660px);text-wrap:pretty;line-height:1.65;color:#f9f3df;padding-bottom:32px}
+nav{background:#103637;color:#e6dec7}
+#tabs{display:flex;width:min(1260px,96%);margin:auto}
+#tabs button{flex:1;display:flex;gap:12px;justify-content:center;align-items:center;padding:16px 5px;position:relative;transition:background-color .25s}
+#tabs span{font:italic 17px Georgia,serif;color:#cba875}
+#tabs button+button:before{content:"";height:20px;width:1px;background:#9d9a7657;position:absolute;left:0}
+#tabs button:hover:not([aria-current]){background:#f2c98615}
+#tabs [aria-current="step"]{background:var(--paper);color:var(--red);font-weight:600}
+#tabs [aria-current="step"]:after{content:"";height:4px;inset:-4px 0 auto;position:absolute;background:var(--gold)}
+#tabs [aria-current="step"] span{color:var(--red)}
+#open{padding:24px 0;display:flex;align-items:center;gap:15px;font-size:16px}
+#open svg{flex:none;color:var(--red)}
+b{font-weight:650;color:#17605c;background:#e0eadd;box-shadow:0 0 0 1px #c6d5c7 inset;border-radius:3px;padding:.05em .35em .15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr);align-items:start;gap:clamp(25px,4vw,66px)}
+figure{margin:0}
+#board{display:block;container-type:inline-size;position:relative;overflow:hidden;width:100%;aspect-ratio:252 / 159;background:#183934;border:1px solid #936e44;box-shadow:0 6px 20px #32200016}
+#board img{position:absolute;left:-48.4127%;width:196.8254%;top:-40.8805%;height:175.4717%}
+.target,#glow{position:absolute;border-radius:3px}
+.target{z-index:1}
+.target:focus-visible,.target:hover{outline:2px solid #f8e599;outline-offset:0}
+#glow{pointer-events:none;border:2px solid #ffda7d;box-shadow:0 0 0 100vmax #00191845,0 0 14px #f9b844bb;transition:left .26s,top .26s,height .26s,width .26s}
+#glow:after{content:"";position:absolute;top:50%;left:-1.65cqw;width:2.2cqw;height:2.2cqw;transform:translateY(-50%) rotate(45deg);background:#ffe49d;border:1px solid #654c28}
+figcaption{color:var(--silver);display:flex;align-items:center;gap:8px;justify-content:center;margin:12px auto 5px;font-size:14px;text-align:center}
+figcaption svg{flex:none}
+.pageno{color:var(--red);display:flex;gap:15px;align-items:center;font:italic 17px/1.3 Georgia,serif;letter-spacing:.08em}
+.pageno:after{content:"";height:1px;background:#d7c9ae;flex:1}
+h2{font:600 clamp(26px,2.45vw,41px)/1.25 var(--song);margin:13px 0 21px;text-wrap:balance}
+:lang(zh) h2{letter-spacing:.05em}
+ol{padding:0;margin:0;list-style:none;counter-reset:step}
+li{margin:0 0 .83em;position:relative;padding-left:30px;counter-increment:step;line-height:1.7;text-wrap:pretty}
+li:before{position:absolute;content:counter(step);display:grid;place-items:center;top:.33em;left:0;border:1px solid #be9e65;color:#91612e;border-radius:50%;font:16px/1 Georgia,serif;width:1.16em;height:1.16em}
+#move{display:flex;align-items:center;justify-content:space-between;margin-top:22px;border-top:1px solid #d7c9ae;padding-top:16px}
+#move button{display:flex;align-items:center;gap:11px;min-height:44px;padding:9px 0}
+#move button:last-child{padding-inline:22px;color:#fff8e4;background:var(--ink);border-radius:3px}
+#move button:last-child:hover{background:#24615e}
+#back svg{transform:rotate(180deg)}
+#pages{min-height:310px}
+footer{padding:36px 0 24px;color:#677973;display:flex;gap:13px;align-items:center;justify-content:center;font:14px var(--song);letter-spacing:.13em}
+footer:before,footer:after{height:1px;background:#d4c6ae;content:"";width:min(120px,19%)}
+#paper{display:none}
+@media(max-width:980px){
+ body{font-size:16px}
+ .wrap{width:92%}#intro{max-width:min(78%,630px)}#tabs button{gap:6px;font-size:16px}
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+ li{padding-left:26px}
+}
+@media(max-width:760px){
+ .wrap{width:91%}#intro{max-width:100%;font-size:15px;padding-bottom:18px;line-height:1.51}
+ header:after{background:linear-gradient(90deg,#041d20cf,#041d201f),linear-gradient(0deg,#081d1fe0 1%,#081d1f33 71%)}
+ .top{padding-top:13px}.title{font-size:16px;gap:6px}.title svg{width:23px}
+ h1{margin:15px 0 9px;font-size:clamp(32px,7.5vw,47px)}
+ #tabs{width:100%}#tabs button{flex-direction:column;gap:4px;font-size:clamp(12px,3.45vw,15px);padding:10px 0 11px;line-height:1.2;min-width:0}
+ #tabs span{font-size:13px}#tabs button+button:before{height:15px}
+ #open{padding:16px 0;gap:10px;font-size:14px;line-height:1.7}#open svg{width:23px}
+ main{display:block}figure{max-width:540px;margin:auto}
+ figcaption{font-size:12px;margin:7px auto 0;gap:6px}
+ #pages{margin-top:15px;min-height:0}.pageno{font-size:15px}h2{margin:8px 0 14px}
+ ol{font-size:16px}li{margin-bottom:.6em}
+ #move{margin-top:13px;padding-top:9px}footer{padding-top:25px}
+ .target:not(.other){min-height:max(24px,6.8cqw)}
+}
+@media(max-width:390px){.title span{display:none}h1{font-size:31px}#tabs button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+ @page{size:A4;margin:13mm}body{background:white;color:#142e32;font-size:10pt}
+ header{background:white;color:inherit}header:after,#dusk,nav,main,footer,.lang,#open svg{display:none}
+ .wrap{width:100%}.title{font-size:13pt;color:#184847}.top{padding-top:0}
+ h1{font-size:23pt;margin:3mm 0}#intro{color:inherit;max-width:100%;font-size:10pt;padding:0}
+ #open{padding:2mm 0 3mm;font-size:10pt}#paper{display:block}#paper section{break-inside:avoid}
+ h2{border-top:1px solid #c5b794;padding-top:3mm;font-size:14pt;color:#93462b;margin:4mm 0 2mm}
+ ol{font-size:10pt}li{padding:0;margin:.75mm 0;line-height:1.42}li:before{display:none}
+ b{color:#154d4f;box-shadow:none;background:none;padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <img id="dusk" alt="">
+ <div class="wrap">
+  <div class="top">
+   <div class="title">
+    <svg width="28" height="41" viewBox="0 0 32 46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+     <path d="M16 0V6M7 6H25M16 7L2 13H30L16 7ZM4 13L8 32H24L28 13M13 14L14 32M19 14L18 32M7 35H25M13 36V42M16 36V46M19 36V42"/>
+    </svg>
+    七灯归途<span>VRCHAT</span>
+   </div>
+   <div class="lang">
+    <svg width="19" height="19" viewBox="0 0 22 22" stroke="currentColor" stroke-width="1.3" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9"/><ellipse cx="11" cy="11" rx="4" ry="9"/><path d="M2 11h18M4 5.5Q12 9 18 5.5M4 16.5Q12 13 18 16.5"/></svg>
+    <select id="lang" aria-label="语言 / Language"></select>
+    <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
+   </div>
+  </div>
+  <h1></h1><p id="intro"></p>
+ </div>
+</header>
+<nav><div id="tabs" class="wrap"></div></nav>
+<div id="open" class="wrap">
+ <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+ <path d="M2.5 20l2-9Q5 7 10 7H22Q27 7 27.5 11l2 9Q31 29 24 25L20 21H12L8 25Q1 29 2.5 20Z"/><path d="M8 14h6m-3-3v6"/><circle cx="21" cy="13" r="1.1"/><circle cx="24" cy="16" r="1.1"/></svg>
+ <p></p>
+</div>
+<main class="wrap">
+ <figure>
+  <div id="board"><img id="screen" alt=""><div id="glow"></div></div>
+  <figcaption>
+   <svg width="17" height="18" viewBox="0 0 20 21" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M4 3l2 14 3-5 5 7 2-2-5-6 5-1z"/></svg>
+   <span></span>
+  </figcaption>
+ </figure>
+ <article>
+  <div id="pages" aria-live="polite" aria-atomic="true"></div>
+  <div id="move">
+   <button id="back"><svg width="23" height="14" viewBox="0 0 23 14" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M0 7H22L15 1M22 7L15 13"/></svg><span></span></button>
+   <button id="next"><span></span><svg width="23" height="14" viewBox="0 0 23 14" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M0 7H22L15 1M22 7L15 13"/></svg></button>
+  </div>
+ </article>
+</main>
+<div id="paper" class="wrap"></div>
+<footer aria-hidden="true">七灯归途  ·  VRCHAT</footer>
+<script>
+"use strict";
+const {guide,pics}=__DATA__;
+const $=q=>document.querySelector(q), tabs=$("#tabs"), board=$("#board"), chooser=$("#lang");
+const crops=[[181.5,132.5,133,25],[273,174.5,49,12.5],[177,188,47,13],[164,96.5,47,13],[225.5,188,45,13]];
+function spot(el,n){
+ const [x,y,w,h]=crops[n];
+ Object.assign(el.style,{left:(x-122)/2.52+"%",top:(y-65)/1.59+"%",width:w/2.52+"%",height:h/1.59+"%"});
+}
+const marks=[],buttons=[];
+for(let i=0;i<crops.length;i++){
+ let b=document.createElement("button"),m=document.createElement("button");
+ b.type=m.type="button";m.className="target";
+ b.onclick=m.onclick=()=>pick(i);
+ tabs.append(b);board.append(m);spot(m,i);marks.push(m);buttons.push(b);
+}
+for(const item of guide){
+ const option=new Option(item.name,item.code);option.lang=item.tag;chooser.add(option);
+}
+// Also accept taps on Ready, Lock, Leave and the difficulty arrows.
+for(const [x,y,w,h,dest] of [[182,158,88,15,1],[272,158,44,15,0],[180,174,91,13,1],[272,188,48,13,0],[211,96,74,14,0]]){
+ const hit=document.createElement("button");
+ hit.tabIndex=-1;
+ hit.setAttribute("aria-hidden","true");
+ hit.type="button";hit.className="target other";
+ hit.style.cssText="left:"+((x-122)/2.52)+"%;top:"+((y-65)/1.59)+"%;width:"+w/2.52+"%;height:"+h/1.59+"%";
+ hit.onclick=()=>pick(dest);board.append(hit);
+}
+function language(key){return guide.find(x=>x.code===key)}
+let current,step=0;
+const number=n=>"0"+(n+1);
+function passage(a){return "<section><h2>"+a[1]+"</h2><ol>"+a.slice(2).map(t=>"<li>"+t+"</li>").join("")+"</ol></section>"}
+function pick(n,move=false){
+ step=(n+5)%5;
+ const data=current.sections[step];
+ for(let i=0;i<5;i++){
+  if(i===step)buttons[i].setAttribute("aria-current","step");
+  else buttons[i].removeAttribute("aria-current");
+  marks[i].setAttribute("aria-pressed",i===step?"true":"false");
+ }
+ spot($("#glow"),step);
+ $("#pages").innerHTML='<div class="pageno">'+number(step)+'　/　05</div>'+passage(data);
+ try{history.replaceState(null,"","#"+current.code+"/"+(step+1))}catch(e){}
+ if(move && matchMedia("(max-width:760px)").matches && tabs.getBoundingClientRect().top<0)
+  tabs.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+}
+function show(key,n){
+ current=language(key)||guide[0];chooser.value=current.code;
+ document.documentElement.lang=current.tag;
+ document.title="七灯归途 · "+current.title;
+ $("h1").textContent=current.title;$("#intro").textContent=current.intro;
+ $("#open p").innerHTML=current.controls;
+ $("#screen").alt=current.panel;$("#screen").src=pics["Locale"+current.code.toUpperCase()];
+ $("figcaption span").textContent=current.tap;
+ $("#back span").textContent=current.prev;$("#next span").textContent=current.next;
+ $("#paper").innerHTML=current.sections.map(passage).join("");
+ for(let i=0;i<5;i++){
+  buttons[i].innerHTML="<span>"+number(i)+"</span>"+current.sections[i][0];
+  marks[i].setAttribute("aria-label",current.sections[i][1]);marks[i].title=current.sections[i][1];
+ }
+ pick(n);
+}
+function start(){
+ const [requested,p]=location.hash.slice(1).split("/");
+ const auto=(navigator.language||"en").split("-")[0].toLowerCase();
+ show(language(requested)?requested:language(auto)?auto:"en",/^[1-5]$/.test(p)?Number(p)-1:0);
+}
+$("#dusk").src=pics.LakeDusk;
+chooser.onchange=()=>show(chooser.value,step);
+$("#back").onclick=()=>pick(step-1,true);$("#next").onclick=()=>pick(step+1,true);
+window.addEventListener("hashchange",start);
+window.addEventListener("keydown",e=>{
+ if(e.target===chooser||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+  e.preventDefault();pick(step+(e.key==="ArrowLeft"?-1:1));
+  if(tabs.contains(e.target))buttons[step].focus({preventScroll:true});
+ }
+});
+start();
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ public static partial class FoeArt
         t.SetParent(p, false); t.localPosition = at; return t;
     }
 
-    sealed class Carving
+    sealed partial class Carving
     {
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Color32> colors = new List<Color32>();
@@ -61,8 +61,25 @@ public static partial class FoeArt
                     for (int i = 0; i < count; i++)
                     {
                         int k = (i+1)%count;
-                        if (profile[j-1].x > 0f) Tri(c, previous[i], previous[k], ring[k]);
-                        if (f.x > 0f) Tri(c, previous[i], ring[k], ring[i]);
+                        float low=0,high=1;
+                        if(loom>=0)
+                        {
+                            int end=profile.Length-1;
+                            float from=profile[0].x==0?profile[1].y:profile[0].y;
+                            float to=profile[end].x==0?profile[end-1].y:profile[end].y;
+                            low=Mathf.InverseLerp(from,to,profile[j-1].y);
+                            high=Mathf.InverseLerp(from,to,f.y);
+                        }
+                        if (profile[j-1].x > 0f)
+                        {
+                            Tri(c,previous[i],previous[k],ring[k]);
+                            if(loom>=0 && f.x>0)Silk(loom,count,i,low,high,false);
+                        }
+                        if (f.x > 0f)
+                        {
+                            Tri(c,previous[i],ring[k],ring[i]);
+                            if(loom>=0 && profile[j-1].x>0)Silk(loom,count,i,low,high,true);
+                        }
                     }
                 }
                 var swap = ring; ring = previous; previous = swap;
@@ -95,7 +112,13 @@ public static partial class FoeArt
                 Vector3 dir = px*Mathf.Sin(a) + pz*Mathf.Cos(a);
                 Vector3 v0=start+last*r, v1=start+dir*r, v2=end+dir*s, v3=end+last*s;
                 Tri(c,start,v1,v0); Tri(c,v0,v1,v2);
-                if (s > 0f) { Tri(c,v0,v2,v3); Tri(c,end,v3,v2); }
+                if(loom>=0)Silk(loom,count,i-1,0,1,false);
+                if (s > 0f)
+                {
+                    Tri(c,v0,v2,v3);
+                    if(loom>=0)Silk(loom,count,i-1,0,1,true);
+                    Tri(c,end,v3,v2);
+                }
                 last = dir;
             }
         }
@@ -117,11 +140,27 @@ public static partial class FoeArt
             }
         }
 
+        public Mesh Bake(string name,bool separate)
+        {
+            var mesh=new Mesh{name=name};
+            mesh.SetVertices(vertices);mesh.SetColors(colors);
+            if(separate)
+            {
+                mesh.subMeshCount=2;mesh.SetTriangles(baseTris,0);mesh.SetTriangles(lightTris,1);
+            }
+            else
+            {
+                var both=new List<int>(baseTris);both.AddRange(lightTris);mesh.SetTriangles(both,0);
+            }
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            return Forge.Save(mesh);
+        }
         public Renderer Hang(Transform t)
         {
             var mesh = new Mesh { name = "Foe_" + t.name };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
+            SavePattern(mesh);
             bool lit = baseTris.Count > 0;
             bool emissive = lightTris.Count > 0;
             mesh.subMeshCount = lit && emissive ? 2 : 1;
